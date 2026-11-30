@@ -589,7 +589,8 @@
 // v157 (30-nov-2026) — «Informes de Airbnb» (informes-airbnb.html): el archivo de los informes de ingresos de Airbnb, con los
 //   números y el PDF (o la captura) adentro de la base, en `informes_airbnb/` (permiso finanzas; hay que publicar
 //   interno/firestore.rules). firebase-init.js init-5 exporta `Bytes`. nucleo.js: la entrada en el menú (Plata).
-const VERSION = 'cv2-shell-v157';
+// v158 (30-nov-2026) — tarifas-3: las reglas de origen «mercado» (precios de la zona en Airbnb) con su chip en «Tarifas».
+const VERSION = 'cv2-shell-v158';
 
 const SHELL = [
   './',

@@ -10,7 +10,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#2d5a27">
 <!--
-  tarifas.html — TODO lo de precios de cada cabaña, en un solo lugar. Sello: tarifas-2 (30-nov-2026).
+  tarifas.html — TODO lo de precios de cada cabaña, en un solo lugar. Sello: tarifas-3 (30-nov-2026).
+  tarifas-3: las reglas de origen «mercado» (búsquedas públicas de Airbnb en la zona) llevan su chip, y la nota dice de dónde salen.
   tarifas-2, Mauro: «centralicemos todo lo relativo a tarifas, limpiezas, bases y temporada dentro de la misma ventana,
   y que el sitio muestre y cargue a partir de esa información el precio que se sugiere automáticamente según el momento del año».
 
@@ -76,7 +77,7 @@
   .regla .imp { font-weight: 700; white-space: nowrap; text-align: right; }
   .regla .imp small { display: block; font-weight: 400; color: var(--gris); font-size: .72rem; }
   .chip { display: inline-block; font-size: .68rem; border-radius: 999px; padding: 1px 7px; margin-left: 4px; vertical-align: 1px; font-weight: 700; }
-  .chip.prov { background: #fff1c7; color: #7a5a00; } .chip.cal { background: #dff0e0; color: #1f5a22; }
+  .chip.prov { background: #fff1c7; color: #7a5a00; } .chip.cal { background: #dff0e0; color: #1f5a22; } .chip.mer { background: #e3ecfa; color: #1d4a8a; }
   .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .acciones .btn { min-height: 44px; }
 
@@ -351,10 +352,11 @@ function pintar() {
       <h2><span class="material-icons">tune</span>Temporadas y reglas<small>${t.reglas.length}</small></h2>
       ${provisorias ? `<div class="aviso">Las marcadas <span class="chip prov">provisoria</span> salen de fuentes públicas sobre Florianópolis, no de tus reservas.
         Se reemplazan al calibrar con el historial de Airbnb.</div>` : ''}
-      ${t.calibracion ? `<p class="nota">Calibrado el ${esc(String(t.calibracion.fecha || '').slice(0, 10))} con ${t.calibracion.reservas} reservas (${t.calibracion.noches} noches).</p>` : ''}
+      ${t.calibracion && t.calibracion.mercado ? `<p class="nota">Precios de mercado del ${esc(String(t.calibracion.mercado.fecha || '').slice(0, 10))}: ${esc(t.calibracion.mercado.fuente || '')}; ${esc(t.calibracion.mercado.metodo || '')}.</p>` : ''}
+      ${t.calibracion && t.calibracion.reservas && t.reglas.some((r) => r.origen === 'calibracion') ? `<p class="nota">Calibrado el ${esc(String(t.calibracion.fecha || '').slice(0, 10))} con ${t.calibracion.reservas} reservas (${t.calibracion.noches} noches).</p>` : ''}
       <div id="reglas">${t.reglas.length ? t.reglas.map((r) => `
         <div class="regla ${r.activa ? '' : 'off'}" data-r="${esc(r.id)}">
-          <div class="t"><b>${esc(r.nombre)}${r.provisoria ? '<span class="chip prov">provisoria</span>' : ''}${r.origen === 'calibracion' ? '<span class="chip cal">calibrada</span>' : ''}</b>
+          <div class="t"><b>${esc(r.nombre)}${r.provisoria ? '<span class="chip prov">provisoria</span>' : ''}${r.origen === 'calibracion' ? '<span class="chip cal">calibrada</span>' : ''}${r.origen === 'mercado' ? '<span class="chip mer">mercado</span>' : ''}</b>
             <small>${esc(textoCuando(r))}${r.minNoches > 1 ? ` · mínimo ${r.minNoches} noches` : ''}</small></div>
           <div class="imp">${esc(textoImpacto(r))}${precioTipico(r) != null ? `<small>≈ ${plata(precioTipico(r), t.moneda)}/noche</small>` : ''}</div>
         </div>`).join('') : '<p class="nota">Todavía no hay reglas: todas las noches valen la base.</p>'}</div>
@@ -549,7 +551,8 @@ $('cAplicar').addEventListener('click', () => {
   const anio = Number(hoy.slice(5, 7)) >= 4 ? Number(hoy.slice(0, 4)) : Number(hoy.slice(0, 4)) - 1;
   const nuevas = reglasDeCalibracion(cal, anio).map(leerRegla).filter(Boolean);
   t.reglas = aplicarCalibracion(t.reglas, nuevas);
-  t.calibracion = { fecha: new Date().toISOString(), reservas: cal.reservas, noches: cal.noches, referencia: cal.referencia,
+  // El resumen del mercado (calibracion.mercado) se conserva al calibrar con un CSV.
+  t.calibracion = { ...(t.calibracion && t.calibracion.mercado ? { mercado: t.calibracion.mercado } : {}), fecha: new Date().toISOString(), reservas: cal.reservas, noches: cal.noches, referencia: cal.referencia,
     meses: cal.meses.map((m) => ({ mes: m.mes, noches: m.noches, adr: m.adr, factor: m.factor })) };
   calLeido = null; $('cArchivo').value = '';
   $('dCal').close(); cambio();

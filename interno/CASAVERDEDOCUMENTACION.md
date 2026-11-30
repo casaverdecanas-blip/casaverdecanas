@@ -42,7 +42,7 @@ información en el historial de la base de datos para que los documentos no se p
   doce períodos (diciembre en dos partes, Réveillon, enero, Carnaval, febrero, marzo, Semana Santa, abril, mayo, julio, septiembre).
   De cada período se toma el **percentil 35** del total por noche que paga el huésped (lo que muestra Airbnb, con su comisión) y se le
   resta la limpieza propia repartida en la estadía: «competitivo» = más barato que dos de cada tres anuncios parecidos que siguen libres.
-  La base es la baja temporada (abril, mayo, septiembre); cada período es una regla «… (mercado)» en % sobre esa base; el piso queda
+  La base es la baja temporada (abril, mayo, septiembre); cada período es una regla con el chip «mercado», en % sobre esa base; el piso queda
   en el 80 % de la base; el fin de semana sigue provisorio. **Ojo con el sesgo**: en temporada alta ya se alquiló lo más barato, así
   que lo que sigue libre está más caro. El detalle por período (anuncios, percentiles) está en `tarifas/{id}.calibracion.mercado`; los
   montos, sólo en la base. **Airbnb no recibe estos precios solo**: se cargan a mano en su calendario.
