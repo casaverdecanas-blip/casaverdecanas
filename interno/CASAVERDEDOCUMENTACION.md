@@ -46,6 +46,22 @@ información en el historial de la base de datos para que los documentos no se p
   en el 80 % de la base; el fin de semana sigue provisorio. **Ojo con el sesgo**: en temporada alta ya se alquiló lo más barato, así
   que lo que sigue libre está más caro. El detalle por período (anuncios, percentiles) está en `tarifas/{id}.calibracion.mercado`; los
   montos, sólo en la base. **Airbnb no recibe estos precios solo**: se cargan a mano en su calendario.
+- **Tarifas COHERENTES (30-nov-2026, tarifas-3, Mauro: «que todo quede coherente… contempla las diferencias relativas de los precios
+  de base que ya existían entre los apartamentos»):** el relevamiento daba un % distinto por cabaña en cada temporada (ruido de la muestra).
+  Ahora: (1) **la proporción entre las cabañas es la de siempre** —las bases que había antes del 30-nov: bosque 100, Loft 83, Departamento
+  83, Tiny 60— multiplicada por UN nivel de mercado (media geométrica, entre las cuatro, de cuánto está el mercado de cada perfil sobre
+  esa base vieja); (2) **cada temporada tiene el MISMO % para las cuatro**: cuánto sube el mercado de cada perfil sobre su propia baja
+  temporada, promediado (pesado por anuncios) y redondeado a 5; (3) dos reglas de sentido común: un feriado nunca vale menos que su mes
+  (Semana Santa ≥ marzo) y las vacaciones de invierno no bajan de la base. Una temporada manda por noche (la más corta: Réveillon sobre
+  enero, Carnaval sobre febrero, Semana Santa sobre marzo); el fin de semana suma encima. `calibracion.mercado` guarda el `nivel` y la
+  `proporcion` usados. **Si se cambia la base de una cabaña en Tarifas, sus temporadas siguen el mismo %**: para mover toda la casa, se
+  mueven las cuatro bases en la misma proporción.
+- **El sitio dice que los precios son DE REFERENCIA (tarifas-3, textos-sitio +7 claves):** la nota de cada tarjeta, el aviso de
+  «Consultar disponibilidad» y el estimado («Precio de referencia») invitan a pedir un **presupuesto para la situación particular**
+  por WhatsApp; el estimado aclara que el precio final se confirma por WhatsApp, y el mensaje que se arma termina pidiendo presupuesto.
+  Debajo de las cabañas, el recuadro **«¿Vienen en grupo?»** ofrece **paquetes con varias cabañas** y pedidos especiales (estadías
+  largas, familias numerosas, encuentros, fechas flexibles), con su botón de WhatsApp y un mensaje armado; si en la consulta se piden
+  más personas que las que entran en la cabaña elegida, el estado lo sugiere. Los textos se editan como cualquier otro (`data-t`).
 
 ## Tarifas en un solo lugar, y el sitio con el precio de cada fecha, 30-nov-2026 (`cv2-shell-v156`, `tarifas-2`)
 

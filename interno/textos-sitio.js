@@ -69,9 +69,17 @@ export const T = {
     // visual edita con contenteditable, así que un <b> se vería literal en
     // la página y se guardaría como texto al editarlo. Para destacar se
     // usa CSS sobre el elemento, no marcas dentro del texto.
-    'precioRef':'Preço destes dias. Muda com a temporada: escolha as datas abaixo e veja o total.',
+    'precioRef':'Preço de referência destes dias: muda com a temporada, as datas e o número de pessoas. Peça um orçamento para o seu caso.',
     'pedirPresu':'Pedir orçamento',
-    'precioAviso':'Escolha o espaço e as datas: mostramos o preço estimado dessas datas (hospedagem + limpeza). Peça pelo WhatsApp e confirmamos.',
+    'precioAviso':'Os preços que mostramos são de referência. Cada estadia é diferente: consulte um orçamento para a sua situação e fale conosco pelo WhatsApp. Escolha o espaço e as datas e mostramos um preço estimado (hospedagem + limpeza).',
+    // tarifas-3 (30-nov-2026, Mauro): los precios son de REFERENCIA; se invita a pedir presupuesto y se ofrecen paquetes para grupos.
+    'presuNota':'O preço final confirmamos pelo WhatsApp.',
+    'presuMsj':'Podem me passar um orçamento?',
+    'grupoT':'Vêm em grupo?',
+    'grupoP':'Montamos pacotes para grupos grandes alugando várias cabanas juntas, e atendemos pedidos especiais: estadias longas, famílias numerosas, encontros ou datas flexíveis. Conte o que precisam e preparamos um orçamento.',
+    'grupoBtn':'Pedir um pacote pelo WhatsApp',
+    'grupoMsj':'Olá! Somos um grupo e queremos consultar um pacote com várias cabanas. Somos __ pessoas, para as datas __.',
+    'paxGrupo':'Para {n} pessoas podemos montar um pacote com várias cabanas: peça um orçamento pelo WhatsApp.',
     bajada:'Cabanas e apartamentos em Canasvieiras, Florianópolis. Piscina, churrasqueira e espaço para toda a família.',
     c1:'Piscina', c2:'Churrasqueira', c3:'3 quadras do mar', c4:'Wi-Fi',
     c5:'Lavanderia', c6:'Estacionamento interno', c7:'Pertinho do centrinho', c8:'Caiaques', c9:'Pátio coberto',
@@ -85,7 +93,7 @@ export const T = {
     elegir:'Escolha o espaço e as datas.', pedir:'Pedir orçamento pelo WhatsApp',
     cargando:'Carregando…', pie:'Reservas e consultas pelo WhatsApp.', panel:'Acesso da equipe',
     libre:'Disponível nessas datas', ocupado:'Ocupado nessas datas',
-    estimado:'Preço estimado', limpTxt:'limpeza', extraTxt:'pessoas extra', minNoches:'Nessas datas o mínimo é de {n} noites',
+    estimado:'Preço de referência', limpTxt:'limpeza', extraTxt:'pessoas extra', minNoches:'Nessas datas o mínimo é de {n} noites',
     lOcupado:'Ocupado', lElegido:'Suas datas', elegirIn:'Escolha o dia de entrada',
     recuerdos:'Lembranças dos nossos hóspedes',
 
@@ -223,9 +231,17 @@ export const T = {
   es: {
     consultar:'Consultar', titulo:'A tres cuadras del mar, rodeado de verde',
     // Precios: lo publicado es de temporada BAJA y hay que decirlo (T11.58).
-    'precioRef':'Precio de estos días. Cambia con la temporada: elegí las fechas abajo y ves el total.',
+    'precioRef':'Precio de referencia de estos días: cambia con la temporada, las fechas y la cantidad de personas. Pedí un presupuesto para tu caso.',
     'pedirPresu':'Pedir presupuesto',
-    'precioAviso':'Elegí el espacio y las fechas: te mostramos el precio estimado de esas fechas (alojamiento + limpieza). Pedilo por WhatsApp y te confirmamos.',
+    'precioAviso':'Los precios que mostramos son de referencia. Cada estadía es distinta: consultá un presupuesto para tu situación particular y escribinos por WhatsApp. Elegí el espacio y las fechas y te mostramos un precio estimado (alojamiento + limpieza).',
+    // tarifas-3 (30-nov-2026, Mauro): los precios son de REFERENCIA; se invita a pedir presupuesto y se ofrecen paquetes para grupos.
+    'presuNota':'El precio final te lo confirmamos por WhatsApp.',
+    'presuMsj':'¿Me pasan un presupuesto?',
+    'grupoT':'¿Vienen en grupo?',
+    'grupoP':'Armamos paquetes para grupos grandes alquilando varias cabañas juntas, y atendemos pedidos especiales: estadías largas, familias numerosas, encuentros o fechas flexibles. Contanos qué necesitan y te preparamos un presupuesto.',
+    'grupoBtn':'Pedir un paquete por WhatsApp',
+    'grupoMsj':'¡Hola! Somos un grupo y queremos consultar por un paquete con varias cabañas. Somos __ personas, para las fechas __.',
+    'paxGrupo':'Para {n} personas podemos armar un paquete con varias cabañas: pedí un presupuesto por WhatsApp.',
     bajada:'Cabañas y departamentos en Canasvieiras, Florianópolis. Piscina, parrilla y lugar para toda la familia.',
     c1:'Piscina', c2:'Parrilla', c3:'3 cuadras del mar', c4:'Wi-Fi',
     c5:'Lavandería', c6:'Estacionamiento interno', c7:'Cerca del centrinho', c8:'Kayaks', c9:'Patio techado',
@@ -238,7 +254,7 @@ export const T = {
     elegir:'Elegí el espacio y las fechas.', pedir:'Pedir presupuesto por WhatsApp',
     cargando:'Cargando…', pie:'Reservas y consultas por WhatsApp.', panel:'Acceso del equipo',
     libre:'Disponible en esas fechas', ocupado:'Ocupado en esas fechas',
-    estimado:'Precio estimado', limpTxt:'limpieza', extraTxt:'personas extra', minNoches:'En esas fechas el mínimo es de {n} noches',
+    estimado:'Precio de referencia', limpTxt:'limpieza', extraTxt:'personas extra', minNoches:'En esas fechas el mínimo es de {n} noches',
     lOcupado:'Ocupado', lElegido:'Tus fechas', elegirIn:'Elegí el día de entrada',
     recuerdos:'Recuerdos de nuestros huéspedes',
 
@@ -376,9 +392,17 @@ export const T = {
   en: {
     consultar:'Enquire', titulo:'Three blocks from the sea, surrounded by green',
     // Precios: lo publicado es de temporada BAJA y hay que decirlo (T11.58).
-    'precioRef':'Price for these days. It changes with the season: pick your dates below to see the total.',
+    'precioRef':'Reference price for these days: it changes with the season, the dates and the number of guests. Ask us for a quote for your stay.',
     'pedirPresu':'Ask for a quote',
-    'precioAviso':'Pick the place and your dates: we show the estimated price for those dates (stay + cleaning). Ask on WhatsApp and we confirm.',
+    'precioAviso':'The prices shown are for reference only. Every stay is different: ask for a quote for your particular situation on WhatsApp. Pick the place and your dates and we show an estimated price (stay + cleaning).',
+    // tarifas-3 (30-nov-2026, Mauro): los precios son de REFERENCIA; se invita a pedir presupuesto y se ofrecen paquetes para grupos.
+    'presuNota':'We confirm the final price on WhatsApp.',
+    'presuMsj':'Could you send me a quote?',
+    'grupoT':'Coming as a group?',
+    'grupoP':'We put together packages for larger groups by renting several cabins together, and we take special requests: long stays, big families, gatherings or flexible dates. Tell us what you need and we will prepare a quote.',
+    'grupoBtn':'Ask for a package on WhatsApp',
+    'grupoMsj':'Hi! We are a group and would like to ask about a package with several cabins. We are __ people, for the dates __.',
+    'paxGrupo':'For {n} guests we can put together a package with several cabins: ask for a quote on WhatsApp.',
     bajada:'Cabins and apartments in Canasvieiras, Florianópolis. Pool, barbecue and room for the whole family.',
     c1:'Pool', c2:'Barbecue', c3:'3 blocks from the sea', c4:'Wi-Fi',
     c5:'Laundry', c6:'Private parking', c7:'Near the centrinho', c8:'Kayaks', c9:'Covered patio',
@@ -391,7 +415,7 @@ export const T = {
     elegir:'Choose a place and your dates.', pedir:'Ask for a quote on WhatsApp',
     cargando:'Loading…', pie:'Bookings and enquiries via WhatsApp.', panel:'Team access',
     libre:'Available on those dates', ocupado:'Not available on those dates',
-    estimado:'Estimated price', limpTxt:'cleaning', extraTxt:'extra guests', minNoches:'On those dates the minimum stay is {n} nights',
+    estimado:'Reference price', limpTxt:'cleaning', extraTxt:'extra guests', minNoches:'On those dates the minimum stay is {n} nights',
     lOcupado:'Taken', lElegido:'Your dates', elegirIn:'Pick your arrival day',
     recuerdos:'Memories from our guests',
 

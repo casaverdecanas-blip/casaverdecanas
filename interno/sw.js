@@ -590,7 +590,9 @@
 //   números y el PDF (o la captura) adentro de la base, en `informes_airbnb/` (permiso finanzas; hay que publicar
 //   interno/firestore.rules). firebase-init.js init-5 exporta `Bytes`. nucleo.js: la entrada en el menú (Plata).
 // v158 (30-nov-2026) — tarifas-3: las reglas de origen «mercado» (precios de la zona en Airbnb) con su chip en «Tarifas».
-const VERSION = 'cv2-shell-v158';
+// v159 (30-nov-2026) — tarifas-3 en el sitio: los precios se presentan como de REFERENCIA y se invita a pedir presupuesto por
+//   WhatsApp; recuadro «¿Vienen en grupo?» (paquetes con varias cabañas, pedidos especiales). textos-sitio.js +7 claves (161).
+const VERSION = 'cv2-shell-v159';
 
 const SHELL = [
   './',

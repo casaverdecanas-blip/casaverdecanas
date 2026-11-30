@@ -240,6 +240,15 @@
      junio. */
   .aviso-precio{max-width:560px;margin:-6px auto 16px;text-align:center;
     font-size:.86rem;color:var(--gris);line-height:1.5}
+  /* Grupos y pedidos especiales (tarifas-3): un recuadro debajo de las cabañas. */
+  .grupo{display:flex;gap:14px;align-items:flex-start;margin:22px auto 0;max-width:760px;
+    background:var(--crema);border-radius:16px;padding:18px 18px}
+  .grupo>.material-icons{font-size:30px;color:var(--selva);flex:none;margin-top:2px}
+  .grupo b{display:block;font-size:1.02rem;color:var(--selva-osc);margin-bottom:4px}
+  .grupo p{margin:0 0 12px;font-size:.9rem;line-height:1.5;color:var(--gris)}
+  .btn-grupo{display:inline-flex;align-items:center;gap:7px;background:var(--terracota);color:#fff;
+    border-radius:999px;padding:10px 18px;font-size:.9rem;font-weight:600;text-decoration:none}
+  .btn-grupo:hover{background:var(--terracota-osc)}
 
   /* ── La tira de Airbnb en cada tarjeta ─────────────────────
      UNA línea: la nota de ESE anuncio y el enlace para comprobarla.
@@ -555,6 +564,17 @@
 <section class="wrap">
   <div class="titulo"><h2 data-t="tCabanas">Nossos espaços</h2></div>
   <div id="cabanas"><div class="cargando" data-t="cargando">Carregando…</div></div>
+  <!-- tarifas-3 (30-nov-2026, Mauro): pedidos especiales y paquetes para grupos alquilando varias cabañas. -->
+  <div class="grupo" id="grupo">
+    <span class="material-icons" aria-hidden="true">groups</span>
+    <div>
+      <b data-t="grupoT">Vêm em grupo?</b>
+      <p data-t="grupoP">Montamos pacotes para grupos grandes alugando várias cabanas juntas.</p>
+      <a class="btn-grupo" id="waGrupo" href="#consulta" target="_blank" rel="noopener">
+        <span class="material-icons" style="font-size:18px;">chat</span><span data-t="grupoBtn">Pedir um pacote pelo WhatsApp</span>
+      </a>
+    </div>
+  </div>
 </section>
 
 <div class="guirnalda" aria-hidden="true">
@@ -854,6 +874,7 @@ function aplicarIdioma() {
   pintarCabanas(); pintarEspacios(); pintarSelect(); pintarOpiniones();
   if (document.getElementById('calGrid')) pintarCal();
   revisar();
+  linkGrupo();
   marcarTextos();
   // El editor vuelve a colgar sus oyentes después de cada pintada: los
   // elementos de las cabañas se rehacen enteros y los de antes ya no
@@ -1222,7 +1243,11 @@ function revisar() {
   // Si llegó acá, el rango ya se validó al elegirlo: está libre.
   const noches = Math.round((new Date(selOut) - new Date(selIn)) / 86400000);
   const q = estimar(cab, selIn, selOut);
-  mostrar('✓ ' + t('libre') + ' · ' + noches + ' ' + t('noches') + (q ? ' · ' + textoEstimado(q) : ''), q && !q.cumpleMinimo ? 'neutro' : 'libre');
+  // Más personas que las que entran: se ofrece un paquete con varias cabañas (tarifas-3).
+  const pax = Number($('qPax').value) || 1, maxC = capDe(cabanas.find((x) => x.id === cab) || {}).max || 0;
+  const grupo = maxC && pax > maxC ? ' · ' + t('paxGrupo').replace('{n}', pax) : '';
+  mostrar('✓ ' + t('libre') + ' · ' + noches + ' ' + t('noches') + (q ? ' · ' + textoEstimado(q) + ' · ' + t('presuNota') : '') + grupo,
+    (q && !q.cumpleMinimo) || grupo ? 'neutro' : 'libre');
   $('btnWa').style.pointerEvents = ''; $('btnWa').style.opacity = '1';
   armarLink(cab, selIn, selOut, false, q);
 }
@@ -1246,6 +1271,13 @@ function textoEstimado(q) {
     + (q.cumpleMinimo ? '' : ' · ⚠ ' + t('minNoches').replace('{n}', q.minNoches));
 }
 
+// El botón de grupos (tarifas-3): un mensaje armado para pedir un paquete; sin número cargado, baja a la consulta.
+function linkGrupo() {
+  const a = document.getElementById('waGrupo'); if (!a) return;
+  if (WHATSAPP) { a.href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(t('grupoMsj')); a.target = '_blank'; }
+  else { a.href = '#consulta'; a.removeAttribute('target'); }
+}
+
 function armarLink(cab, ci, co, choque, q) {
   const c = cabanas.find((x) => x.id === cab);
   const nombre = c ? txt(c.nombre) : cab;
@@ -1257,7 +1289,8 @@ function armarLink(cab, ci, co, choque, q) {
     + (choque ? (lang === 'es' ? ' Vi que está ocupado, ¿hay otra opción?' :
                  lang === 'en' ? ' I saw it is taken, any alternative?' :
                  ' Vi que está ocupado, tem outra opção?') : '')
-    + (q && !choque ? ' (' + t('estimado') + ' ' + plata(q.total) + ')' : '');
+    + (q && !choque ? ' (' + t('estimado') + ' ' + plata(q.total) + ')' : '')
+    + ' ' + t('presuMsj');
   if (!WHATSAPP) {
     // Sin número cargado en el panel, el botón no lleva a ningún lado.
     $('btnWa').href = '#'; $('waTop').href = '#'; $('waHero').href = '#';
