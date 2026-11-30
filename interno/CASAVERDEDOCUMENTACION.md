@@ -8,6 +8,20 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 
 ---
 
+## La ronda sincroniza los calendarios de Airbnb en cada corrida, 30-nov-2026 (`reservas-12` de `datos`)
+
+Mauro: «haz la sincronización de los calendarios en cada corrida automática». Hasta acá, «Sincronizar ahora» (Reservas → Airbnb)
+lo tocaba una persona. Ahora el paso 0) de `ronda/trabajos/070-reservas-casaverde.md` corre `node herramientas/reservas.mjs airbnb`:
+- lee las direcciones de `config/airbnb` por la puerta del agente (nunca se imprimen) y trae cada `.ics` por la función `airbnb-ical`;
+- **crea** la reserva de Airbnb que falta, con la misma forma que `RCore.sincronizarAirbnb` (acuerdo en cero, «Airbnb · HM…», 2 adultos,
+  historial «Sync Airbnb (ronda)») y, además, su espejo en `disponibilidad/` y su limpieza de entrada (`revisarDerivados`); los ids salen
+  del UID del evento (`ab-…`, `g-ab-…`): correr dos veces no duplica;
+- **propone** en `cambios_reserva/` (no aplica) las fechas que Airbnb movió y las reservas que ya no figuran (probable cancelación);
+- **no crea** un evento que se pisa con una reserva confirmada de la misma cabaña cargada a mano (sin UID): lo avisa;
+- escribe la IDA en `airbnb_estado/` (cuántas reservas directas cierra Airbnb).
+Primera corrida (30-nov): entraron 2 reservas de Airbnb que el panel no tenía (Departamento 18→28-feb-2027, Tiny 31-dic→3-ene).
+Es una COPIA de `RCore.sincronizarAirbnb`: si cambia una, cambia la otra. Banco: `pruebas/herramientas/reservas.mjs` de `datos`.
+
 ## Tarifas por temporada y sugeridas, 30-nov-2026 (`cv2-shell-v155`, `tarifas-1`)
 
 Mauro: «un punto que nos está faltando es el establecimiento automático de tarifa de diarias sugeridas en la temporada para esta
