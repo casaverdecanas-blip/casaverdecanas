@@ -486,10 +486,10 @@ service cloud.firestore {
 
     // Lectura para todo el equipo: el calendario y las limpiezas
     // dependen de ver quién entra y quién sale.
-    // [TARIFAS · 30-nov-2026] La diaria sugerida por cabaña (tarifas.html): piso, techo,
-    // temporadas y reglas, y el RESUMEN de la calibración con el historial de Airbnb
-    // (factores por mes, sin nombres ni códigos). Lo ve y lo edita quien trabaja con
-    // reservas, porque es con lo que se cotiza. La base sigue en cabanas/ (pública).
+    // [TARIFAS · 30-nov-2026] Lo PRIVADO de las tarifas de cada cabaña (tarifas.html): los
+    // ajustes por ocupación y el RESUMEN de la calibración con el historial de Airbnb (factores
+    // por mes, sin nombres ni códigos). Desde tarifas-2 lo público (base, limpieza, temporadas)
+    // vive en cabanas/{id}.tarifas, que lee el sitio.
     match /tarifas/{id} {
       allow read, write: if tiene('reservas');
     }
@@ -570,6 +570,13 @@ service cloud.firestore {
     match /cabanas/{id} {
       allow read: if true;
       allow write: if tiene('contenido');
+      // [TARIFAS-2 · 30-nov-2026] Los precios (base, limpieza, extra, piso, techo y temporadas)
+      // viven en `tarifas` de la cabaña porque el sitio los lee SIN sesión para calcular el
+      // precio de cada fecha. Los edita «Tarifas», que es de quien tiene `reservas`: puede
+      // cambiar ESE campo y ningún otro de la cabaña.
+      allow update: if tiene('reservas')
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tarifas'])
+                    && request.resource.data.tarifas is map;
     }
 
     match /espacios_comunes/{id} {

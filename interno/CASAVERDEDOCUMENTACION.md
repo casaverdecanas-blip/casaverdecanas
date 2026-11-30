@@ -8,6 +8,31 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 
 ---
 
+## Tarifas en un solo lugar, y el sitio con el precio de cada fecha, 30-nov-2026 (`cv2-shell-v156`, `tarifas-2`)
+
+Mauro: «centralicemos todo lo relativo a tarifas, limpiezas, bases y temporada todo dentro de la misma ventana y que el sitio
+muestre a partir de esa información y cargue a partir de esa información el precio que se sugiere automáticamente dependiendo del
+momento del año».
+
+- **Un solo lugar: «Tarifas».** Edita la diaria base (baja temporada), la limpieza, el extra por persona, el piso, el techo y las
+  temporadas. **«Datos de cabañas» ya no edita precios** (sacó los campos y no escribe `tarifas`; una cabaña nueva nace con todo en
+  cero y se completa en Tarifas). La capacidad sigue en Datos de cabañas.
+- **Dónde se guarda:** `cabanas/{id}.tarifas` (PÚBLICO) = `{ noche, limpieza, extraPersona, moneda, piso, techo, reglas[], actualizadoEn,
+  actualizadoPor }` — mismo campo de siempre, con más cosas: lo que ya lo leía (limpieza → honorarios, reservas-core, la Pizarra)
+  sigue igual. `tarifas/{id}` (privado) = `{ ajustes, calibracion }`. Se escriben en UN lote (`writeBatch`). `leerTarifa` lee lo
+  público y, si una cabaña todavía no tiene reglas ahí, las de `tarifas/{id}` (tarifas-1).
+- **Regla nueva en `cabanas`:** quien tiene `reservas` puede hacer `update` SÓLO del campo `tarifas` (`affectedKeys().hasOnly(['tarifas'])`);
+  todo lo demás de la cabaña sigue siendo de `contenido`. **Hay que publicar `interno/firestore.rules`.**
+- **El sitio (`index.html`)** importa `interno/tarifas-core.js` (puro, sin Firebase: la MISMA cuenta que el panel):
+  · cada tarjeta muestra «desde R$ X la noche» = la diaria más baja de los próximos 7 días con las temporadas (`precioDesde`),
+    ya no la base fija;
+  · en «Consultar disponibilidad», al elegir fechas, muestra el **precio estimado** (`cotizar`: noche a noche + limpieza + personas
+    extra) y avisa si no llega al mínimo de noches; el estimado viaja en el mensaje de WhatsApp;
+  · usa sólo las reglas: los ajustes por ocupación (último minuto, casa llena) son del panel, no del sitio.
+  · `textos-sitio.js`: `precioRef` y `precioAviso` dicen ahora «precio de estos días»; claves nuevas `estimado`, `limpTxt`, `extraTxt`,
+    `minNoches` (tres idiomas). Si alguien las cambió en el editor, manda lo del editor.
+- Banco `tarifas.mjs` (21) y pruebas en navegador del panel (Tarifas) y del sitio (tarjeta y consulta) con Firebase simulado.
+
 ## La ronda sincroniza los calendarios de Airbnb en cada corrida, 30-nov-2026 (`reservas-12` de `datos`)
 
 Mauro: «haz la sincronización de los calendarios en cada corrida automática». Hasta acá, «Sincronizar ahora» (Reservas → Airbnb)

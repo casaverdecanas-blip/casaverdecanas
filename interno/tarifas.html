@@ -10,16 +10,19 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#2d5a27">
 <!--
-  tarifas.html — la diaria sugerida de cada noche, por cabaña. Sello: tarifas-1 (30-nov-2026).
+  tarifas.html — TODO lo de precios de cada cabaña, en un solo lugar. Sello: tarifas-2 (30-nov-2026).
+  tarifas-2, Mauro: «centralicemos todo lo relativo a tarifas, limpiezas, bases y temporada dentro de la misma ventana,
+  y que el sitio muestre y cargue a partir de esa información el precio que se sugiere automáticamente según el momento del año».
 
   Mauro: «un punto que nos está faltando es el establecimiento automático de tarifa de diarias sugeridas en la
   temporada para esta región… calibrá con mis reservas de otros años y avanzá con la propuesta».
 
-  La lógica es de tarifas-core.js (banco: node netlify/pruebas/tarifas.mjs). Se guarda en tarifas/{cabanaId}
-  (permiso `reservas`): piso, techo, reglas (temporadas, días puntuales, días de la semana), ajustes y el
-  resumen de la calibración. La BASE (baja temporada), la limpieza y el extra por persona siguen en la cabaña
-  (`cabanas/{id}.tarifas`, «Datos de cabañas»): es lo que publica el sitio. Nada de esto cambia Airbnb: el
-  .ics lleva sólo fechas, así que los precios de Airbnb se copian a mano (la lista «Para Airbnb»).
+  La lógica es de tarifas-core.js (banco: node netlify/pruebas/tarifas.mjs). Se guarda en UN lote:
+  · `cabanas/{id}.tarifas` (público: lo lee el sitio) = base (`noche`), limpieza, extra por persona, piso, techo y
+    reglas (temporadas, días puntuales, días de la semana). La regla deja a quien tiene `reservas` cambiar SÓLO ese campo;
+  · `tarifas/{id}` (privado, permiso `reservas`) = los ajustes por ocupación y el resumen de la calibración.
+  «Datos de cabañas» ya no edita precios. Nada de esto cambia Airbnb: el .ics lleva sólo fechas, así que los precios
+  de Airbnb se copian a mano (la lista «Para Airbnb»).
   El historial de Airbnb (CSV) se lee EN EL NAVEGADOR y se guardan sólo los factores por mes: nunca las filas.
 -->
 <style>
@@ -124,8 +127,8 @@
 
 <div class="contenedor">
   <h1>Tarifas</h1>
-  <p class="sub">La diaria sugerida de cada noche: la base de baja temporada, movida por las temporadas, los días de la semana
-  y lo ocupada que esté la casa. Sirve para cotizar y para cargar los precios en Airbnb.</p>
+  <p class="sub">Todo lo de precios de cada cabaña: la base, la limpieza, las temporadas. De acá sale, solo, el precio que
+  muestra el sitio según la fecha, la cotización y la lista para cargar en Airbnb.</p>
 
   <div class="cabs" id="cabs"></div>
   <div id="cuerpo"><div class="tarjeta">Cargando…</div></div>
@@ -205,9 +208,9 @@
 </dialog>
 
 <script type="module">
-import { db, collection, onSnapshot, doc, setDoc, serverTimestamp, query, where } from './firebase-init.js';
+import { db, collection, onSnapshot, doc, writeBatch, serverTimestamp, query, where } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
-import { leerTarifa, paraGuardar, precioDelDia, sugerencia, cotizar, temporadasIniciales, leerCsvAirbnb, calibrar,
+import { leerTarifa, paraGuardarPublico, paraGuardarPrivado, precioDelDia, sugerencia, cotizar, temporadasIniciales, leerCsvAirbnb, calibrar,
   reglasDeCalibracion, aplicarCalibracion, leerRegla, idNuevo, sumarDias, diasEntre, iso, deIso, esFecha, DIAS_SEMANA, nombreMes } from './tarifas-core.js';
 
 CV2.registrarSW();
@@ -252,7 +255,12 @@ async function escribir() {
   if (!cabId || !t || !sucio) return;
   if (escribiendo) { await escribiendo; if (!sucio) return; }
   sucio = false;
-  escribiendo = setDoc(doc(db, 'tarifas', cabId), { ...paraGuardar(t), actualizadoEn: serverTimestamp(), actualizadoPor: u.nombre || u.email || '' })
+  // UN lote: lo público en la cabaña (lo lee el sitio) y lo privado en tarifas/{id}. O se guardan las dos cosas o ninguna.
+  const por = u.nombre || u.email || '';
+  const lote = writeBatch(db);
+  lote.update(doc(db, 'cabanas', cabId), { tarifas: { ...paraGuardarPublico(t), actualizadoEn: serverTimestamp(), actualizadoPor: por } });
+  lote.set(doc(db, 'tarifas', cabId), { ...paraGuardarPrivado(t), actualizadoEn: serverTimestamp(), actualizadoPor: por });
+  escribiendo = lote.commit()
     .then(() => { if (!sucio) marcar('✓ Guardado'); })
     .catch((e) => { sucio = true; marcar(e && e.code === 'permission-denied' ? '⚠ No se guardó: falta publicar las reglas · tocá para reintentar' : '⚠ No se guardó · tocá para reintentar', true); })
     .finally(() => { escribiendo = null; });
@@ -320,14 +328,16 @@ function pintar() {
     <div class="tarjeta">
       <h2><span class="material-icons">payments</span>La base<small class="guardado" id="guardado"></small></h2>
       <div class="datos">
-        <div class="dato"><small>Diaria de baja temporada</small><b>${sinBase ? '—' : plata(t.base, t.moneda)}</b></div>
-        <div class="dato"><small>Limpieza (por estadía)</small><b>${plata(t.limpieza, t.moneda)}</b></div>
+        <div class="dato"><small>Diaria base (baja temporada)</small><input type="number" inputmode="numeric" id="iBase" value="${t.base || ''}" placeholder="R$"></div>
+        <div class="dato"><small>Limpieza (por estadía)</small><input type="number" inputmode="numeric" id="iLimpieza" value="${t.limpieza || ''}" placeholder="R$"></div>
+        <div class="dato"><small>Extra por persona y noche${t.personasBase ? ` (más de ${t.personasBase})` : ''}</small><input type="number" inputmode="numeric" id="iExtra" value="${t.extraPersona || ''}" placeholder="sin extra"></div>
         <div class="dato"><small>Piso (nunca menos)</small><input type="number" inputmode="numeric" id="iPiso" value="${t.piso || ''}" placeholder="sin piso"></div>
         <div class="dato"><small>Techo (nunca más)</small><input type="number" inputmode="numeric" id="iTecho" value="${t.techo || ''}" placeholder="sin techo"></div>
       </div>
-      <p class="nota">La base, la limpieza y el extra por persona se cambian en <a href="./cabanas.html">Datos de cabañas</a> (son lo que muestra el sitio).
-      El piso conviene que cubra la limpieza y los gastos de una noche.</p>
-      ${sinBase ? '<div class="aviso">Esta cabaña no tiene diaria base: cargala en Datos de cabañas para que haya sugerencias.</div>' : ''}
+      <p class="nota">Todo lo de esta ventana es lo que <b>muestra el sitio</b>: el precio de cada fecha sale de acá, solo. La limpieza es también
+      la que se paga en los honorarios de cada limpieza. El piso conviene que cubra la limpieza y los gastos de una noche.
+      Cuántas personas entran se cambia en <a href="./cabanas.html">Datos de cabañas</a>.</p>
+      ${sinBase ? '<div class="aviso">Esta cabaña no tiene diaria base: cargala acá arriba para que haya sugerencias y precio en el sitio.</div>' : ''}
     </div>
 
     <div class="tarjeta">
@@ -427,6 +437,10 @@ $('cuerpo').addEventListener('click', (ev) => {
   if (b.id === 'guardado' && sucio) return escribir();
 });
 $('cuerpo').addEventListener('change', (ev) => {
+  const n = Math.max(0, Math.round(Number(ev.target.value) || 0));
+  if (ev.target.id === 'iBase') { t.base = n; cambio(); }
+  if (ev.target.id === 'iLimpieza') { t.limpieza = n; cambio(); }
+  if (ev.target.id === 'iExtra') { t.extraPersona = n; cambio(); }
   if (ev.target.id === 'iPiso') { t.piso = Math.max(0, Math.round(Number(ev.target.value) || 0)); cambio(); }
   if (ev.target.id === 'iTecho') { t.techo = Math.max(0, Math.round(Number(ev.target.value) || 0)); cambio(); }
 });
@@ -557,7 +571,7 @@ function rearmar() {
   }
   if (!sucio && !escribiendo && !document.querySelector('dialog[open]')) t = leerTarifa(docs.get(cabId), cab());
   const foco = document.activeElement && document.activeElement.id;
-  if (['iPiso', 'iTecho', 'qDesde', 'qHasta', 'qPers'].includes(foco)) return;     // no se repinta mientras escribe
+  if (['iBase', 'iLimpieza', 'iExtra', 'iPiso', 'iTecho', 'qDesde', 'qHasta', 'qPers'].includes(foco)) return;     // no se repinta mientras escribe
   pintar();
 }
 const falla = (que, k) => (e) => { console.error(e); listos[k] = true; CV2.toast('No se pudo leer ' + que + ' (' + (e.code || e.message) + ')', 'error'); rearmar(); };

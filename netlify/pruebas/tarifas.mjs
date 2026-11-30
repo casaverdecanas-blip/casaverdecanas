@@ -5,7 +5,7 @@
 // la calibración con el historial de Airbnb no inventa con pocos datos y no guarda nombres.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { leerTarifa, leerRegla, paraGuardar, precioDelDia, sugerencia, cotizar, reglaQueManda, pascua, temporadasIniciales,
+import { leerTarifa, leerRegla, paraGuardarPublico, paraGuardarPrivado, precioDesde, precioDelDia, sugerencia, cotizar, reglaQueManda, pascua, temporadasIniciales,
   leerCsvAirbnb, numeroDe, fechaDe, calibrar, reglasDeCalibracion, aplicarCalibracion, sumarDias } from "../../interno/tarifas-core.js";
 
 let pasadas = 0, fallidas = 0;
@@ -14,6 +14,28 @@ const prueba = (n, f) => { try { f(); pasadas++; console.log("  ✓ " + n); } ca
 const cab = { tarifas: { noche: 300, limpieza: 250, extraPersona: 50, moneda: "BRL" }, capacidad: { base: 6 } };
 const T = (extra = {}) => leerTarifa({ reglas: [], ...extra }, cab);
 
+prueba("tarifas-2: TODO lo público vive en cabanas/{id}.tarifas y manda sobre lo viejo de tarifas/{id}", () => {
+  const c = { tarifas: { noche: 300, limpieza: 250, extraPersona: 50, moneda: "BRL", piso: 280, techo: 2000,
+    reglas: [{ nombre: "Enero", tipo: "rango", desde: "2027-01-01", hasta: "2027-01-31", modo: "porc", valor: 100 }] }, capacidad: { base: 6 } };
+  const t = leerTarifa({ reglas: [{ nombre: "Vieja", tipo: "rango", desde: "2027-01-01", hasta: "2027-01-31", modo: "porc", valor: 900 }], piso: 1, ajustes: { ultimoMinuto: { dias: 3, porc: 5 } } }, c);
+  assert.deepEqual(t.reglas.map((r) => r.nombre), ["Enero"]); assert.equal(t.piso, 280); assert.equal(t.techo, 2000);
+  assert.equal(t.ajustes.ultimoMinuto.dias, 3, "los ajustes siguen siendo privados");
+  const pub = paraGuardarPublico(t), priv = paraGuardarPrivado(t);
+  assert.deepEqual(Object.keys(pub).sort(), ["extraPersona", "limpieza", "moneda", "noche", "piso", "reglas", "techo"]);
+  assert.equal(pub.noche, 300); assert.ok(!("ajustes" in pub) && !("calibracion" in pub));
+  assert.deepEqual(Object.keys(priv), ["ajustes"]);
+  const legado = leerTarifa({ reglas: [{ nombre: "Vieja", tipo: "rango", desde: "2027-01-01", hasta: "2027-01-31", modo: "porc", valor: 50 }], piso: 100 }, cab);
+  assert.deepEqual(legado.reglas.map((r) => r.nombre), ["Vieja"], "si la cabaña todavía no tiene reglas, se leen las de tarifas-1"); assert.equal(legado.piso, 100);
+});
+prueba("para el sitio: «desde» es la diaria más baja de la semana que viene, sólo con las reglas", () => {
+  const t = leerTarifa(null, { tarifas: { noche: 300, limpieza: 250, reglas: [
+    { nombre: "Enero", tipo: "rango", desde: "2027-01-01", hasta: "2027-01-31", modo: "porc", valor: 150 },
+    { nombre: "Fin de semana", tipo: "dias", dias: [5, 6], modo: "porc", valor: 10 } ] } });
+  assert.equal(precioDesde(t, "2027-01-10"), 750); assert.equal(precioDesde(t, "2026-12-20"), 300);
+  assert.equal(precioDesde(t, "2026-12-29"), 300, "las noches de diciembre que quedan en la semana");
+  const q = cotizar(t, "2027-01-08", "2027-01-11", 2);
+  assert.equal(q.subtotal, 825 + 825 + 750, "viernes y sábado de enero + domingo"); assert.equal(q.total, q.subtotal + 250);
+});
 prueba("sin documento propio, la base es la diaria publicada de la cabaña y la limpieza la suya", () => {
   const t = T();
   assert.equal(t.base, 300); assert.equal(t.limpieza, 250); assert.equal(t.personasBase, 6);
@@ -96,7 +118,7 @@ prueba("las reglas se limpian: fechas inválidas, rango al revés y días vacío
   assert.equal(leerRegla({ tipo: "rango", desde: "2027-03-01", hasta: "2027-02-01" }), null);
   assert.equal(leerRegla({ tipo: "dias", dias: [] }), null);
   assert.equal(leerRegla({ tipo: "fecha", desde: "2027-01-01" }).hasta, "2027-01-01");
-  const g = paraGuardar(T({ reglas: [{ tipo: "rango", desde: "2027-01-01", hasta: "2027-01-02", valor: "10" }, { tipo: "dias" }] }));
+  const g = paraGuardarPublico(T({ reglas: [{ tipo: "rango", desde: "2027-01-01", hasta: "2027-01-02", valor: "10" }, { tipo: "dias" }] }));
   assert.equal(g.reglas.length, 1); assert.equal(g.reglas[0].valor, 10);
 });
 prueba("números y fechas del CSV en los tres idiomas", () => {
@@ -159,6 +181,14 @@ prueba("la pantalla está cableada: nav, caché, reglas y sin history.back", () 
   const p = r("tarifas.html");
   assert.match(p, /from '\.\/tarifas-core\.js'/); assert.match(p, /cv-pegado-abajo|renderNav/); assert.doesNotMatch(p, /history\.back\(/);
   assert.doesNotMatch(p, /localStorage\.setItem\([^)]*csv/i, "el CSV no se guarda");
+  // tarifas-2: un solo lugar. «Datos de cabañas» ya no edita precios; Tarifas escribe la cabaña (público) y tarifas/ (privado) en un lote;
+  // el sitio calcula con la MISMA cuenta; la regla deja a `reservas` tocar sólo `tarifas` de la cabaña.
+  const cab = r("cabanas.html");
+  assert.doesNotMatch(cab, /id="fNoche"|id="fLimpieza"|id="fExtra"/); assert.doesNotMatch(cab, /tarifas:\s*\{\s*noche:\s*Math/);
+  assert.match(p, /lote\.update\(doc\(db, 'cabanas', cabId\), \{ tarifas:/); assert.match(p, /lote\.set\(doc\(db, 'tarifas', cabId\)/);
+  const sitio = fs.readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  assert.match(sitio, /from '\.\/interno\/tarifas-core\.js'/); assert.match(sitio, /precioDesde\(/); assert.match(sitio, /cotizar\(/);
+  assert.match(r("firestore.rules"), /tiene\('reservas'\)\s*&& request\.resource\.data\.diff\(resource\.data\)\.affectedKeys\(\)\.hasOnly\(\['tarifas'\]\)/);
 });
 
 console.log("\n" + pasadas + " pasan, " + fallidas + " fallan");

@@ -581,7 +581,12 @@
 //   —base de baja temporada, temporadas y días puntuales, fines de semana, piso/techo, ocupación de la casa—, cotizar,
 //   la lista para cargar en Airbnb y la calibración con el CSV de Ganancias de Airbnb. Colección nueva `tarifas/`
 //   (permiso `reservas`): hay que publicar interno/firestore.rules.
-const VERSION = 'cv2-shell-v155';
+// v156 (30-nov-2026) — TARIFAS EN UN SOLO LUGAR (tarifas-2; Mauro: «centralicemos todo lo relativo a tarifas, limpiezas,
+//   bases y temporada dentro de la misma ventana»): tarifas.html edita base, limpieza, extra, piso, techo y temporadas, y los
+//   guarda en cabanas/{id}.tarifas (público) + tarifas/{id} (privado) en un lote; cabanas.html ya no edita precios; el sitio
+//   (index.html) muestra el precio de estos días y estima el total de las fechas elegidas con tarifas-core.js; textos-sitio.js
+//   +4 claves por idioma. Regla nueva en cabanas: `reservas` cambia sólo `tarifas` (hay que publicar interno/firestore.rules).
+const VERSION = 'cv2-shell-v156';
 
 const SHELL = [
   './',

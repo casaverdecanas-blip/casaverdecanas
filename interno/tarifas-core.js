@@ -2,7 +2,8 @@
 //  CASAVERDE 2.0 — tarifas-core.js
 //  Lo que sabe la pantalla «Tarifas» (tarifas.html), sin Firebase ni DOM:
 //  así lo prueba `node netlify/pruebas/tarifas.mjs`.
-//  Sello: tarifas-1 (30-nov-2026)
+//  Sello: tarifas-2 (30-nov-2026: todo lo de precios en UN lugar, público, y el sitio calcula por fecha)
+//  tarifas-1 (30-nov-2026)
 //
 //  Mauro, 30-nov-2026: «un punto que nos está faltando es el establecimiento
 //  automático de tarifa de diarias sugeridas en la temporada para esta región…
@@ -23,12 +24,20 @@
 //    · la SUGERENCIA mira además la ocupación propia: una noche libre que se
 //      acerca baja un poco; una noche en que el resto de la casa ya está
 //      ocupado sube un poco. Siempre dice POR QUÉ.
+//  DÓNDE VIVE (tarifas-2, Mauro: «centralicemos todo lo relativo a tarifas, limpiezas, bases y
+//  temporada dentro de la misma ventana, y que el sitio muestre y cargue a partir de esa información
+//  el precio que se sugiere automáticamente dependiendo del momento del año»):
+//    · `cabanas/{id}.tarifas` (PÚBLICO, lo lee el sitio sin sesión): { noche (la base), limpieza,
+//      extraPersona, moneda, piso, techo, reglas[] } — se edita SÓLO en «Tarifas»;
+//    · `tarifas/{id}` (privado): { ajustes, calibracion } — lo que depende de la ocupación propia y
+//      del historial de Airbnb, que no es para el sitio.
+//  El sitio usa `precioDesde` y `cotizar` con las reglas, SIN los ajustes por ocupación.
 //  La CALIBRACIÓN sale del historial de Airbnb (CSV exportado de «Ganancias»):
 //  se lee en el navegador y se guardan sólo los factores por mes, nunca las
 //  filas (llevan nombres de huéspedes).
 // ════════════════════════════════════════════════════════════
 
-export const SELLO_TARIFAS = 'tarifas-1';
+export const SELLO_TARIFAS = 'tarifas-2';
 
 const DIA = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -48,16 +57,17 @@ export const idNuevo = () => 'r' + Math.random().toString(36).slice(2, 9);
 export function leerTarifa(doc, cabana) {
   const d = doc || {};
   const t = (cabana && cabana.tarifas) || {};
-  const base = num(d.base, num(t.noche, 0));
-  const reglas = (Array.isArray(d.reglas) ? d.reglas : []).map(leerRegla).filter(Boolean);
+  // Lo público manda (cabanas/{id}.tarifas); lo de `tarifas/{id}` sólo si allá todavía no hay (tarifas-1).
+  const pub = (k) => (t[k] !== undefined && t[k] !== null ? t[k] : d[k]);
+  const reglas = (Array.isArray(pub('reglas')) ? pub('reglas') : []).map(leerRegla).filter(Boolean);
   return {
-    base,
-    piso: num(d.piso, 0),
-    techo: num(d.techo, 0),                                // 0 = sin techo
-    moneda: d.moneda || t.moneda || 'BRL',
-    limpieza: num(d.limpieza, num(t.limpieza, 0)),
-    extraPersona: num(d.extraPersona, num(t.extraPersona, 0)),
-    personasBase: num(d.personasBase, num(cabana && cabana.capacidad && cabana.capacidad.base, 0)),
+    base: num(t.noche, num(d.base, 0)),
+    piso: num(pub('piso'), 0),
+    techo: num(pub('techo'), 0),                           // 0 = sin techo
+    moneda: t.moneda || d.moneda || 'BRL',
+    limpieza: num(t.limpieza, num(d.limpieza, 0)),
+    extraPersona: num(t.extraPersona, num(d.extraPersona, 0)),
+    personasBase: num(cabana && cabana.capacidad && cabana.capacidad.base, num(d.personasBase, 0)),
     reglas,
     ajustes: {
       ultimoMinuto: { dias: num(d.ajustes?.ultimoMinuto?.dias, 7), porc: num(d.ajustes?.ultimoMinuto?.porc, 10) },
@@ -87,14 +97,25 @@ export function leerRegla(r) {
     ...(r.origen ? { origen: String(r.origen).slice(0, 40) } : {}),
   };
 }
-/** Lo que se escribe en tarifas/{cabanaId}. La BASE, la limpieza y el extra por persona NO: siguen
- *  siendo de la cabaña (`cabanas/{id}.tarifas`, «Datos de cabañas»), que es lo que publica el sitio. */
-export const paraGuardar = (t) => ({
-  piso: t.piso, techo: t.techo,
+const entero0 = (v) => Math.max(0, Math.round(num(v, 0)));
+/** Lo PÚBLICO, que va a `cabanas/{id}.tarifas` y lee el sitio: base, limpieza, extra, piso, techo y reglas. */
+export const paraGuardarPublico = (t) => ({
+  noche: entero0(t.base), limpieza: entero0(t.limpieza), extraPersona: entero0(t.extraPersona), moneda: t.moneda || 'BRL',
+  piso: entero0(t.piso), techo: entero0(t.techo),
   reglas: t.reglas.map(leerRegla).filter(Boolean),
+});
+/** Lo PRIVADO, que va a `tarifas/{id}`: los ajustes por ocupación y el resumen de la calibración. */
+export const paraGuardarPrivado = (t) => ({
   ajustes: t.ajustes,
   ...(t.calibracion ? { calibracion: t.calibracion } : {}),
 });
+
+/** Para el SITIO: la diaria más baja de las próximas `dias` noches (sólo reglas, sin la ocupación). */
+export function precioDesde(t, hoy, dias = 7) {
+  let min = Infinity, dia = hoy;
+  for (let i = 0; i < dias; i++, dia = sumarDias(dia, 1)) min = Math.min(min, precioDelDia(t, dia).precio);
+  return Number.isFinite(min) ? min : 0;
+}
 
 // ── El precio de una noche ───────────────────────────────────
 const aplica = (r, dia) => r.activa && (r.tipo === 'dias'

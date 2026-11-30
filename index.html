@@ -742,6 +742,9 @@ import {
   cargarFirebase, db, collection, getDocs, doc, getDoc
 } from './interno/firebase-init.js';
 import { T } from './interno/textos-sitio.js';
+// tarifas-2 (30-nov-2026): el precio de cada fecha sale de las tarifas de la cabaña (base, limpieza, temporadas),
+// que se editan en el panel → Tarifas. La cuenta es la MISMA que usa el panel: tarifas-core.js, sin Firebase.
+import { leerTarifa, precioDesde, cotizar } from './interno/tarifas-core.js';
 
 // El WhatsApp y los textos se editan desde el panel (Contenido del sitio →
 // Textos y contacto) y viven en config/sitio, de lectura pública. Acá solo
@@ -901,7 +904,9 @@ function pintarCabanas() {
   $('cabanas').innerHTML = cabanas.map((c, i) => {
     const fotos = (c.fotos || []).filter(Boolean);
     const capTxt = capTexto(c);
-    const noche = (c.tarifas && Number(c.tarifas.noche)) || 0;
+    // El precio de ESTOS días (la más baja de la semana que viene, con las temporadas): no el de baja temporada fijo.
+    const tar = leerTarifa(null, c);
+    const noche = tar.base > 0 ? precioDesde(tar, hoyLocal(), 7) : 0;
     // En edición, cada foto y cada texto llevan escrito de dónde salieron:
     // 'cabanas/c1:fotos.0' es el documento, el campo y la posición.
     // 'loading="lazy"' se saca editando: una foto que todavía no se cargó
@@ -1216,12 +1221,32 @@ function revisar() {
   }
   // Si llegó acá, el rango ya se validó al elegirlo: está libre.
   const noches = Math.round((new Date(selOut) - new Date(selIn)) / 86400000);
-  mostrar('✓ ' + t('libre') + ' · ' + noches + ' ' + t('noches'), 'libre');
+  const q = estimar(cab, selIn, selOut);
+  mostrar('✓ ' + t('libre') + ' · ' + noches + ' ' + t('noches') + (q ? ' · ' + textoEstimado(q) : ''), q && !q.cumpleMinimo ? 'neutro' : 'libre');
   $('btnWa').style.pointerEvents = ''; $('btnWa').style.opacity = '1';
-  armarLink(cab, selIn, selOut, false);
+  armarLink(cab, selIn, selOut, false, q);
 }
 
-function armarLink(cab, ci, co, choque) {
+// El precio estimado de esas fechas (tarifas-2): alojamiento noche a noche + limpieza + personas extra.
+function hoyLocal() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+const plata = (n) => 'R$ ' + Math.round(n).toLocaleString(lang === 'en' ? 'en-US' : 'pt-BR');
+function estimar(cab, ci, co) {
+  const c = cabanas.find((x) => x.id === cab);
+  if (!c) return null;
+  const tar = leerTarifa(null, c);
+  if (!(tar.base > 0)) return null;
+  return cotizar(tar, ci, co, Number($('qPax').value) || 1);
+}
+function textoEstimado(q) {
+  return t('estimado') + ': ' + plata(q.total) + ' (' + plata(q.subtotal) + ' + ' + t('limpTxt') + ' ' + plata(q.limpieza)
+    + (q.extra ? ' + ' + t('extraTxt') + ' ' + plata(q.extra) : '') + ')'
+    + (q.cumpleMinimo ? '' : ' · ⚠ ' + t('minNoches').replace('{n}', q.minNoches));
+}
+
+function armarLink(cab, ci, co, choque, q) {
   const c = cabanas.find((x) => x.id === cab);
   const nombre = c ? txt(c.nombre) : cab;
   const noches = Math.round((new Date(co) - new Date(ci)) / 86400000);
@@ -1231,7 +1256,8 @@ function armarLink(cab, ci, co, choque) {
     + ' (' + noches + ' ' + t('noches') + '), ' + ($('qPax').value || 1) + ' ' + t('pers') + '.'
     + (choque ? (lang === 'es' ? ' Vi que está ocupado, ¿hay otra opción?' :
                  lang === 'en' ? ' I saw it is taken, any alternative?' :
-                 ' Vi que está ocupado, tem outra opção?') : '');
+                 ' Vi que está ocupado, tem outra opção?') : '')
+    + (q && !choque ? ' (' + t('estimado') + ' ' + plata(q.total) + ')' : '');
   if (!WHATSAPP) {
     // Sin número cargado en el panel, el botón no lleva a ningún lado.
     $('btnWa').href = '#'; $('waTop').href = '#'; $('waHero').href = '#';

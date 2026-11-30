@@ -63,14 +63,15 @@ export const T = {
   /* ─────────────────────────── PORTUGUÊS ─────────────────────── */
   pt: {
     consultar:'Consultar', titulo:'A três quadras do mar, cercado de verde',
-    // Precios: lo publicado es de temporada BAJA y hay que decirlo (T11.58).
+    // Precios (tarifas-2, 30-nov-2026): el sitio muestra el precio de ESTAS fechas, calculado con las temporadas
+    // de «Tarifas» (antes: «de temporada BAJA», T11.58).
     // ⚠ Sin etiquetas HTML acá: el sitio pinta con textContent y el editor
     // visual edita con contenteditable, así que un <b> se vería literal en
     // la página y se guardaría como texto al editarlo. Para destacar se
     // usa CSS sobre el elemento, no marcas dentro del texto.
-    'precioRef':'Preço de referência da baixa temporada. Na alta temporada, feriados e fim de ano varia conforme as datas.',
+    'precioRef':'Preço destes dias. Muda com a temporada: escolha as datas abaixo e veja o total.',
     'pedirPresu':'Pedir orçamento',
-    'precioAviso':'Os preços que aparecem nos espaços são de referência da baixa temporada. Escolha as datas e peça o orçamento: respondemos pelo WhatsApp com o valor exato.',
+    'precioAviso':'Escolha o espaço e as datas: mostramos o preço estimado dessas datas (hospedagem + limpeza). Peça pelo WhatsApp e confirmamos.',
     bajada:'Cabanas e apartamentos em Canasvieiras, Florianópolis. Piscina, churrasqueira e espaço para toda a família.',
     c1:'Piscina', c2:'Churrasqueira', c3:'3 quadras do mar', c4:'Wi-Fi',
     c5:'Lavanderia', c6:'Estacionamento interno', c7:'Pertinho do centrinho', c8:'Caiaques', c9:'Pátio coberto',
@@ -84,6 +85,7 @@ export const T = {
     elegir:'Escolha o espaço e as datas.', pedir:'Pedir orçamento pelo WhatsApp',
     cargando:'Carregando…', pie:'Reservas e consultas pelo WhatsApp.', panel:'Acesso da equipe',
     libre:'Disponível nessas datas', ocupado:'Ocupado nessas datas',
+    estimado:'Preço estimado', limpTxt:'limpeza', extraTxt:'pessoas extra', minNoches:'Nessas datas o mínimo é de {n} noites',
     lOcupado:'Ocupado', lElegido:'Suas datas', elegirIn:'Escolha o dia de entrada',
     recuerdos:'Lembranças dos nossos hóspedes',
 
@@ -221,9 +223,9 @@ export const T = {
   es: {
     consultar:'Consultar', titulo:'A tres cuadras del mar, rodeado de verde',
     // Precios: lo publicado es de temporada BAJA y hay que decirlo (T11.58).
-    'precioRef':'Precio de referencia de temporada baja. En temporada alta, feriados y fin de año varía según las fechas.',
+    'precioRef':'Precio de estos días. Cambia con la temporada: elegí las fechas abajo y ves el total.',
     'pedirPresu':'Pedir presupuesto',
-    'precioAviso':'Los precios que ves en los espacios son de referencia de temporada baja. Elegí las fechas y pedí el presupuesto: te respondemos por WhatsApp con el valor exacto.',
+    'precioAviso':'Elegí el espacio y las fechas: te mostramos el precio estimado de esas fechas (alojamiento + limpieza). Pedilo por WhatsApp y te confirmamos.',
     bajada:'Cabañas y departamentos en Canasvieiras, Florianópolis. Piscina, parrilla y lugar para toda la familia.',
     c1:'Piscina', c2:'Parrilla', c3:'3 cuadras del mar', c4:'Wi-Fi',
     c5:'Lavandería', c6:'Estacionamiento interno', c7:'Cerca del centrinho', c8:'Kayaks', c9:'Patio techado',
@@ -236,6 +238,7 @@ export const T = {
     elegir:'Elegí el espacio y las fechas.', pedir:'Pedir presupuesto por WhatsApp',
     cargando:'Cargando…', pie:'Reservas y consultas por WhatsApp.', panel:'Acceso del equipo',
     libre:'Disponible en esas fechas', ocupado:'Ocupado en esas fechas',
+    estimado:'Precio estimado', limpTxt:'limpieza', extraTxt:'personas extra', minNoches:'En esas fechas el mínimo es de {n} noches',
     lOcupado:'Ocupado', lElegido:'Tus fechas', elegirIn:'Elegí el día de entrada',
     recuerdos:'Recuerdos de nuestros huéspedes',
 
@@ -373,9 +376,9 @@ export const T = {
   en: {
     consultar:'Enquire', titulo:'Three blocks from the sea, surrounded by green',
     // Precios: lo publicado es de temporada BAJA y hay que decirlo (T11.58).
-    'precioRef':'Reference price for the low season. In high season, holidays and over New Year it varies with the dates.',
+    'precioRef':'Price for these days. It changes with the season: pick your dates below to see the total.',
     'pedirPresu':'Ask for a quote',
-    'precioAviso':'The prices shown on each place are low-season reference prices. Pick your dates and ask for a quote: we reply on WhatsApp with the exact figure.',
+    'precioAviso':'Pick the place and your dates: we show the estimated price for those dates (stay + cleaning). Ask on WhatsApp and we confirm.',
     bajada:'Cabins and apartments in Canasvieiras, Florianópolis. Pool, barbecue and room for the whole family.',
     c1:'Pool', c2:'Barbecue', c3:'3 blocks from the sea', c4:'Wi-Fi',
     c5:'Laundry', c6:'Private parking', c7:'Near the centrinho', c8:'Kayaks', c9:'Covered patio',
@@ -388,6 +391,7 @@ export const T = {
     elegir:'Choose a place and your dates.', pedir:'Ask for a quote on WhatsApp',
     cargando:'Loading…', pie:'Bookings and enquiries via WhatsApp.', panel:'Team access',
     libre:'Available on those dates', ocupado:'Not available on those dates',
+    estimado:'Estimated price', limpTxt:'cleaning', extraTxt:'extra guests', minNoches:'On those dates the minimum stay is {n} nights',
     lOcupado:'Taken', lElegido:'Your dates', elegirIn:'Pick your arrival day',
     recuerdos:'Memories from our guests',
 

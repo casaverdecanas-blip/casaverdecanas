@@ -96,12 +96,9 @@
        falta llegar al máximo, avisa esta condición. -->
   <label>Condición del máximo (de la base al máximo)</label>
   <input id="fCapCond" type="text" maxlength="160" placeholder="Ej.: con extra por persona y en situaciones especiales">
-  <label>Extra por persona, de la base al máximo (R$)</label>
-  <input id="fExtra" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0 = sin cargar">
-  <div class="fila2c">
-    <div><label>Tarifa por noche (R$)</label><input id="fNoche" type="number" min="0" step="0.01" inputmode="decimal"></div>
-    <div><label>Precio de limpieza (R$)</label><input id="fLimpieza" type="number" min="0" step="0.01" inputmode="decimal"></div>
-  </div>
+  <!-- 30-nov-2026 (tarifas-2): la diaria, la limpieza, el extra por persona y las temporadas ya NO se editan acá:
+       viven todos en «Tarifas» (un solo lugar, y el sitio calcula el precio de cada fecha desde ahí). -->
+  <p id="avisoTarifas" class="texto-gris" style="margin:12px 0 0;font-size:.84rem;"></p>
 
   <label>Amenities (separadas por coma)</label>
   <input id="fAmenities" placeholder="Wifi, Piscina, Aire acondicionado…">
@@ -259,12 +256,12 @@ $('btnGuiaFoto').addEventListener('click', async () => {
 $('btnAgregar').addEventListener('click', () => {
   editId = null;
   $('mTit').textContent = 'Agregar cabaña';
-  ['nEs','nPt','nEn','gEs','gPt','gEn','fCapCond','fExtra','fAmenities','fCalendar'].forEach((i) => { $(i).value = ''; });
+  ['nEs','nPt','nEn','gEs','gPt','gEn','fCapCond','fAmenities','fCalendar'].forEach((i) => { $(i).value = ''; });
   $('bloqueNombre').hidden = false;
   $('avisoEditor').textContent = 'Después de crearla, sus fotos y su descripción se cargan en «Editar el sitio».';
   $('fCapBase').value = 2; $('fCapMax').value = 2;
   $('fOrden').value = cabanas.reduce((m, c) => Math.max(m, Number(c.orden) || 0), 0) + 1;
-  $('fNoche').value = 0; $('fLimpieza').value = 0;
+  $('avisoTarifas').textContent = 'La diaria, la limpieza y las temporadas se cargan en «Tarifas», una vez creada.';
   guiaFotosTmp = [];
   $('avisoInv').textContent = 'El inventario de esta cabaña se carga en «Inventario», una vez creada.';
   renderGuiaFotos();
@@ -282,9 +279,7 @@ window.editar = (id) => {
   $('fCapMax').value = cap.max;
   $('fCapCond').value = (c.capacidad && typeof c.capacidad === 'object' && c.capacidad.condicionMax) || '';
   $('fOrden').value = c.orden ?? 1;
-  $('fNoche').value = c.tarifas?.noche ?? 0;
-  $('fLimpieza').value = c.tarifas?.limpieza ?? 0;
-  $('fExtra').value = c.tarifas?.extraPersona ?? '';
+  $('avisoTarifas').innerHTML = '💲 La <b>diaria</b> (' + CV2.fmtMonto(c.tarifas?.noche ?? 0) + ' de base), la <b>limpieza</b>, el extra por persona y las <b>temporadas</b> se editan en <a href="./tarifas.html?c=' + encodeURIComponent(c.id) + '">Tarifas</a>: de ahí sale el precio que muestra el sitio.';
   $('fAmenities').value = (c.amenities ?? []).join(', ');
   $('fCalendar').value = c.calendarId ?? '';
   $('avisoInv').innerHTML = '🧺 El <b>inventario</b> de esta cabaña (' + (Array.isArray(c.inventario) ? c.inventario.length : (c.inventarioBase || []).length) + ' ítems) se edita en <a href="./inventario.html?c=' + encodeURIComponent(c.id) + '">Inventario</a>: con fotos, secciones y cantidades.';
@@ -316,13 +311,8 @@ $('mGuardar').addEventListener('click', async () => {
         condicionMax: $('fCapCond').value.trim().slice(0, 160)
       },
       orden: Math.max(1, parseInt($('fOrden').value) || 1),
-      tarifas: {
-        noche: Math.max(0, parseFloat($('fNoche').value) || 0),
-        limpieza: Math.max(0, parseFloat($('fLimpieza').value) || 0),
-        // Estaba en el modelo y el editor lo borraba al guardar (20-oct-2026): ahora se ve y se conserva.
-        extraPersona: Math.max(0, parseFloat($('fExtra').value) || 0),
-        moneda: 'BRL'
-      },
+      // Las TARIFAS no se escriben acá (30-nov-2026, tarifas-2): las edita sólo «Tarifas». Si esta pantalla las
+      // volviera a escribir, pisaría las temporadas.
       amenities: $('fAmenities').value.split(',').map((x) => x.trim()).filter(Boolean),
       // El inventario NO se escribe acá (26-nov-2026): lo edita «Inventario» y deriva `inventarioBase` solo.
       calendarId: $('fCalendar').value.trim() || null,
@@ -333,6 +323,7 @@ $('mGuardar').addEventListener('click', async () => {
     if (editId) await updateDoc(doc(db, 'cabanas', ref), datos);
     else await setDoc(doc(db, 'cabanas', ref), {
       ...datos,
+      tarifas: { noche: 0, limpieza: 0, extraPersona: 0, moneda: 'BRL', piso: 0, techo: 0, reglas: [] },
       nombre: { es, pt: $('nPt').value.trim() || es, en: $('nEn').value.trim() || es },
       descripcion: { es: '', pt: '', en: '' }, fotos: [],
       activa: true, creadoEn: serverTimestamp()
