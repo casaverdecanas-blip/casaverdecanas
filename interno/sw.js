@@ -592,7 +592,9 @@
 // v158 (30-nov-2026) — tarifas-3: las reglas de origen «mercado» (precios de la zona en Airbnb) con su chip en «Tarifas».
 // v159 (30-nov-2026) — tarifas-3 en el sitio: los precios se presentan como de REFERENCIA y se invita a pedir presupuesto por
 //   WhatsApp; recuadro «¿Vienen en grupo?» (paquetes con varias cabañas, pedidos especiales). textos-sitio.js +7 claves (161).
-const VERSION = 'cv2-shell-v159';
+// v160 (30-nov-2026) — mei-1: «Control del MEI» (mei.html + mei-core.js), los depósitos de la cuenta de Esteban contra el límite del año;
+//   permiso nuevo `mei` en CV2.PERMISOS y entrada en el menú de Plata.
+const VERSION = 'cv2-shell-v160';
 
 const SHELL = [
   './',
@@ -603,6 +605,8 @@ const SHELL = [
   './inventario.html',
   './tarifas.html',
   './informes-airbnb.html',
+  './mei.html',
+  './mei-core.js',
   './tarifas-core.js',
   './inventario-core.js',
   './honorarios.html',

@@ -198,6 +198,12 @@ service cloud.firestore {
       );
     }
 
+    // [MEI · 30-nov-2026, mei-1] Quien lleva el control del MEI de Esteban: el permiso propio 'mei' (para no abrirle
+    // todas las finanzas) o 'finanzas'. El admin siempre, como en todo `tiene()`.
+    function puedeMei() {
+      return tiene('mei') || tiene('finanzas');
+    }
+
     // Guarda contra 'resource' nulo (documento inexistente): sin el chequeo,
     // consultar algo que todavía no existe tira permission-denied.
     function esMio(campo) {
@@ -559,6 +565,38 @@ service cloud.firestore {
 
     match /liquidaciones/{id} {
       allow read, create, update, delete: if tiene('finanzas');
+    }
+
+    // ═══ CONTROL DEL MEI (30-nov-2026, mei-1) ═════════════════
+    // Mauro: «a partir del día de hoy tiene que comenzar a contarse los depósitos [...] en la cuenta Esteban para el
+    // control del MEI», y «el lugar donde se carguen los valores estimados para el año, desde la interfaz tanto de
+    // Esteban como cualquier otro administrador».
+    //
+    // · mei_depositos/{id}: un depósito { fecha, monto, estado: recibido|esperado, origen, nota, ref? }. Lo carga a mano
+    //   quien lleva el MEI, o se trae de la captura de pagos de Airbnb (id determinista: no se repite).
+    // · mei/{año}: { limite, contarDesde, estimados: [...], registro: [...] }. El LÍMITE es un dato editable (la ley puede
+    //   cambiar), no una regla del código. Un año no se borra.
+    // El agente LEE las dos (la regla general de lectura); no escribe plata: lo que cargue una persona.
+    function depositoMeiValido() {
+      let d = request.resource.data;
+      return d.fecha is string && d.fecha.size() == 10
+        && d.monto is number && d.monto > 0 && d.monto < 10000000
+        && d.estado in ['recibido', 'esperado']
+        && d.origen in ['airbnb', 'directo', 'otro']
+        && d.get('nota', '') is string && d.get('nota', '').size() <= 200;
+    }
+    match /mei_depositos/{id} {
+      allow read: if puedeMei();
+      allow create, update: if puedeMei() && depositoMeiValido();
+      allow delete: if puedeMei();
+    }
+    match /mei/{anio} {
+      allow read: if puedeMei();
+      allow create, update: if puedeMei()
+        && request.resource.data.limite is number && request.resource.data.limite > 0
+        && request.resource.data.contarDesde is string && request.resource.data.contarDesde.size() == 10
+        && request.resource.data.estimados is list && request.resource.data.estimados.size() <= 60;
+      allow delete: if false;
     }
 
     // El balance es una foto: se crea y no se retoca nunca más.

@@ -8,6 +8,45 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 
 ---
 
+## El control del MEI de Esteban, 30-nov-2026 (`cv2-shell-v160`, `mei-1`)
+
+Contexto: desde mediados de noviembre los cobros de Airbnb entran a la cuenta de Esteban, que es MEI (plan `casaverde:A9`, aprobado el 14-nov;
+Mauro: «llevar un control estricto de lo que se acumula»). El plan estaba aprobado y **nunca se había construido**: hasta hoy no existía la pantalla.
+Mauro, 30-nov: «a partir del día de hoy tiene que comenzar a contarse los depósitos que vayan a realizarse en la cuenta Esteban para el control
+del MEI. El sitio tiene que tener esa interfaz activa y el lugar donde se carguen los valores estimados para el año que corre, desde la interfaz
+tanto de Esteban como cualquier otro administrador».
+
+- **Pantalla:** Plata → **Control del MEI** (`interno/mei.html`). La cuenta vive en `interno/mei-core.js` (sin Firebase; banco `netlify/pruebas/mei.mjs`).
+  Muestra el **acumulado del año contra el límite** (barra con el límite y el +20 %), el mensaje del escalón en que está, cuánto se puede seguir
+  recibiendo por mes hasta el 31/12, la **proyección a fin de año**, los depósitos, los valores estimados, un gráfico por mes y el registro de cambios.
+- **Qué suma:** `acumulado = depósitos recibidos (desde la fecha de inicio) + lo que declara Esteban de su actividad personal`. Un depósito «en
+  camino» se muestra pero **no suma hasta marcarlo «ya llegó»**. La **proyección** = declarado + lo mayor entre (recibido + en camino) y lo que se
+  espera cobrar de Airbnb. Se cuenta lo que ENTRA a la cuenta: Airbnb descuenta su comisión antes de depositar, así que la facturación del MEI puede
+  ser algo mayor; por eso la alerta empieza en el 75 %.
+- **Escalones:** menos del 75 % «Vas bien» · 75–90 % «Atención» · 90–100 % «Cerca del límite» · hasta +20 % «Pasaste el límite» (se sigue como MEI,
+  con un DAS complementario sobre el excedente, y al año siguiente se pasa a ME) · más de +20 % «Pasaste la tolerancia» (el desenquadramento es retroactivo
+  al 1 de enero). Regla vigente al 30-nov-2026 según las fuentes públicas (límite sin reajuste desde 2018; hay proyectos de ley sin sancionar): **confirmarlo
+  en el Portal do Empreendedor**.
+- **El conteo arranca el 30-nov-2026** (`contarDesde`, editable). Lo anterior se puede cargar, pero figura «no cuenta». Los otros años cuentan desde el 1 de enero.
+- **Dónde se cargan los valores estimados del año:** «Editar valores estimados» (Esteban o cualquier administrador): **lo que declara Esteban** (suma al
+  acumulado), **los cobros que se esperan de Airbnb** (sólo la proyección), el **límite** (un dato: la ley puede cambiar y no está escrito en la cuenta; vale
+  el límite legal del año, y si el MEI se abrió ese año es proporcional) y desde cuándo se cuenta. Cada cambio deja una línea en el **registro** (últimos 30),
+  y si otra persona cambió los valores mientras se editaba, avisa antes de pisarlos.
+- **Depósitos:** «Cargar depósito» (fecha, monto, de dónde viene, recibido o en camino, nota) y, para quien tiene `finanzas`, **«Traer pagos de Airbnb»**: lee la
+  captura de pagos de Informes de Airbnb (`pagos`) y carga lo que falta desde la fecha de inicio —«Enviado · llegada estimada 4-dic» queda en camino con esa
+  fecha—, sin repetir (id `ab-<fecha>-<centavos>` y `ref`).
+- **Datos:** `mei_depositos/{id}` = `{ fecha, monto, estado: recibido|esperado, origen: airbnb|directo|otro, nota, ref?, creadoEn/Por/Nombre }` y
+  `mei/{año}` = `{ anio, limite, contarDesde, estimados: [{ id, tipo: declarado|esperado, concepto, monto, nota? }], registro: [{ en, por, que }], actualizadoEn/Por/Nombre }`
+  (el año en curso se crea solo la primera vez que alguien lo abre; un año no se borra). **Los montos viven sólo en la base** (esto se sirve en texto plano). Las dos
+  colecciones están en `colecciones` de `firestore.mjs` (respaldo diario). El agente las **lee** y no escribe plata.
+- **Acceso:** permiso nuevo **`mei`** («Control del MEI») en `CV2.PERMISOS`: sirve para dárselo a Esteban **sin abrirle las finanzas** (hoy Esteban no tiene
+  `finanzas`); quien tiene `finanzas` y el admin entran siempre (`puedeMei()` de las reglas). **Hay que publicar `interno/firestore.rules`** y tildar «Control del
+  MEI» en Usuarios para Esteban (sólo la cuenta administradora edita permisos).
+- **Lo que este paso NO hace (del plan A9):** no crea sola los depósitos desde los mails de Airbnb (se cargan a mano o con «Traer pagos»), ni muestra los «datos
+  del cobro» de Esteban, ni asiste la emisión de la NFS-e (pasos 5 y 6 del plan). `fiscal.html` y `liquidaciones/` siguen armados para el CPF de Mauro como no residente.
+
+---
+
 ## Los informes de Airbnb, archivados en la base, 30-nov-2026 (`cv2-shell-v157`, `informes-airbnb-1`)
 
 Mauro (con los PDF de «Obtén tu informe en PDF» de Airbnb y una captura de «Ingresos → Pagado»): «buscá cómo integrar toda esta
@@ -1215,6 +1254,12 @@ fecha?, por?}, nota, creadoEn, creadoPor, creadoNombre, actualizadoEn`
   noviembre de 2026 los cobros de Airbnb van a Esteban como MEI, y eso es otro
   régimen (límite anual, sin DARF por cobro): la propuesta de cómo rehacerla está en
   `casaverde:A9` del panel. Hasta que se decida, no se borra.
+
+### `mei_depositos/{id}` y `mei/{año}` — el control del MEI de Esteban (30-nov-2026, mei-1)
+`mei_depositos`: `fecha, monto, estado (recibido|esperado), origen (airbnb|directo|otro), nota, ref?, creadoEn, creadoPor, creadoNombre`.
+`mei/{año}`: `anio, limite, contarDesde, estimados[{id, tipo (declarado|esperado), concepto, monto, nota?}], registro[{en, por, que}], actualizadoEn/Por/Nombre`.
+· Regla: lee y escribe quien tiene `mei` o `finanzas` (`puedeMei()`); el depósito se valida (monto > 0, estado y origen conocidos); un año no se borra.
+· Qué es y cómo se cuenta: ver «El control del MEI de Esteban, 30-nov-2026», arriba. **Es el control del límite, no la contabilidad:** no crea movimientos ni DARF.
 
 ### `por_pagar/{id}` — lo que el negocio tiene que pagar (2-nov-2026, por-pagar-1)
 `concepto, tipo (impuesto|devolucion|honorario|servicio|otro), a, monto, moneda (BRL|UYU|USD),

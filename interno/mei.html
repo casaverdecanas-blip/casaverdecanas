@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CasaVerde 2.0 · Control del MEI</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="design-system.css">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a27">
+<!--
+  mei.html — el control del MEI de Esteban. Sello: mei-1 (30-nov-2026). La cuenta vive en mei-core.js (con su banco, netlify/pruebas/mei.mjs).
+
+  Mauro, 30-nov-2026: «a partir del día de hoy tiene que comenzar a contarse los depósitos que vayan a realizarse en la cuenta Esteban para
+  el control del MEI. El sitio tiene que tener esa interfaz activa [...] y el lugar donde se carguen los valores estimados para el año que
+  corre, desde la interfaz tanto de Esteban como cualquier otro administrador». (Plan aprobado el 14-nov: casaverde:A9.)
+
+  · Depósitos (mei_depositos/): se cargan a mano o se traen de la captura de pagos de Airbnb. Uno «en camino» no suma hasta marcarlo «ya llegó».
+  · Valores estimados del año (mei/{año}): lo que declara Esteban de su actividad personal (SUMA al acumulado) y lo que se espera cobrar de
+    Airbnb hasta fin de año (sólo la proyección). También se edita acá el límite (un dato: la ley puede cambiar) y la fecha desde la que se cuenta.
+  · Lo ve y lo carga quien tiene el permiso «Control del MEI» o «Finanzas completas». No toca Dinero ni Impuestos: es el control del límite.
+-->
+<style>
+  .contenedor { padding-bottom: 110px; }
+  h1 { margin: 0; }
+  h2 { font-size: 1.02rem; margin: 0 0 8px; }
+  .sub { color: var(--gris); font-size: .86rem; margin: 2px 0 12px; line-height: 1.45; }
+  .linea { font-size: .8rem; color: var(--gris); margin: 6px 0 0; line-height: 1.45; }
+  .anios { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+  .anios b { font-size: 1.05rem; min-width: 60px; text-align: center; }
+  .anios button { border: 1px solid var(--linea); background: #fff; border-radius: 999px; width: 38px; height: 38px; cursor: pointer; font-size: 1.1rem; }
+  .tarjeta { background: #fff; border: 1px solid var(--linea); border-radius: 16px; padding: 14px 16px; margin: 12px 0; box-shadow: var(--sombra); }
+  .grande { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .grande b { font-size: 1.7rem; letter-spacing: -.01em; }
+  .grande span { color: var(--gris); font-size: .9rem; }
+  .medidor { position: relative; height: 16px; background: #ece7d8; border-radius: 8px; margin: 12px 0 4px; overflow: hidden; }
+  .medidor i { display: block; height: 100%; border-radius: 8px; background: #6fae64; transition: width .4s; }
+  .nivel-atencion .medidor i { background: #e0b43a; } .nivel-cerca .medidor i { background: #e08a3a; }
+  .nivel-excedido .medidor i, .nivel-retroactivo .medidor i { background: #c0453a; }
+  .medidor u { position: absolute; top: 0; bottom: 0; width: 2px; background: #333; }
+  .escala { display: flex; justify-content: space-between; font-size: .72rem; color: var(--gris); }
+  .mensaje { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; font-size: .88rem; line-height: 1.45; background: #e8f3e4; color: #1f4a1b; }
+  .nivel-atencion .mensaje { background: #fff4d1; color: #6b5100; } .nivel-cerca .mensaje { background: #ffe6cc; color: #7a3d00; }
+  .nivel-excedido .mensaje, .nivel-retroactivo .mensaje { background: #f8dcd8; color: #8a1f15; }
+  .tot { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
+  .tot div { background: var(--crema, #f7f3e8); border-radius: 12px; padding: 9px 11px; }
+  .tot small { display: block; color: var(--gris); font-size: .74rem; line-height: 1.3; }
+  .tot b { font-size: 1.05rem; }
+  .est { display: flex; gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--linea); font-size: .9rem; }
+  .est:last-of-type { border-bottom: 0; }
+  .est .c { flex: 1; } .est .c small { display: block; color: var(--gris); font-size: .76rem; }
+  .est b { white-space: nowrap; }
+  .grupo-t { font-size: .74rem; font-weight: 800; color: var(--gris); text-transform: uppercase; letter-spacing: .04em; margin: 12px 0 2px; }
+  .dep { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--linea); }
+  .dep:last-child { border-bottom: 0; }
+  .dep .f { min-width: 46px; text-align: center; font-size: .78rem; color: var(--gris); line-height: 1.2; }
+  .dep .f b { display: block; font-size: 1.1rem; color: #222; }
+  .dep .i { flex: 1; font-size: .88rem; min-width: 0; } .dep .i small { display: block; color: var(--gris); font-size: .76rem; }
+  .dep .m { font-weight: 800; white-space: nowrap; }
+  .dep.no { opacity: .55; }
+  .chip { display: inline-block; font-size: .68rem; border-radius: 999px; padding: 1px 8px; font-weight: 700; background: var(--crema, #f3eee0); color: var(--gris); margin-right: 4px; }
+  .chip.camino { background: #fff1c7; color: #7a5a00; } .chip.cuenta { background: #dff0e0; color: #1f5a22; }
+  .btn-mini { border: 1px solid var(--linea); background: #fff; border-radius: 999px; padding: 5px 10px; font: inherit; font-size: .78rem; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
+  .btn-mini .material-icons { font-size: 16px; }
+  .barras { margin-top: 6px; }
+  .barra { display: grid; grid-template-columns: 34px 1fr 96px; gap: 6px; align-items: center; font-size: .78rem; margin: 2px 0; }
+  .barra i { display: block; height: 10px; border-radius: 5px; background: #8fbf86; }
+  .barra span:last-child { text-align: right; }
+  .acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .acciones .btn { min-height: 42px; }
+  .vacio { color: var(--gris); font-size: .88rem; padding: 6px 0; line-height: 1.45; }
+  .flotante { padding: 10px 14px; display: flex; justify-content: flex-end; pointer-events: none; }
+  .flotante > * { pointer-events: auto; }
+  .fab { border: 0; border-radius: 999px; background: var(--verde); color: #fff; font: inherit; font-weight: 700; min-height: 52px; padding: 0 20px 0 14px;
+    display: flex; align-items: center; gap: 6px; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.28); }
+  dialog { border: 0; padding: 0; width: min(520px, 100vw); max-width: 100vw; max-height: 92vh; border-radius: 20px 20px 0 0; margin: auto auto 0; box-shadow: 0 -8px 40px rgba(0,0,0,.3); }
+  @media (min-width: 700px) { dialog { margin: auto; border-radius: 20px; } }
+  dialog::backdrop { background: rgba(20,30,18,.5); }
+  dialog .in { padding: 16px; }
+  dialog h2 { margin: 0 0 8px; font-size: 1.1rem; }
+  dialog label { display: block; font-size: .82rem; font-weight: 700; color: var(--gris); margin: 12px 0 5px; }
+  dialog input, dialog select, dialog textarea { width: 100%; box-sizing: border-box; padding: 11px; border: 1.5px solid var(--linea); border-radius: 12px; font: inherit; background: #fff; }
+  dialog .pie { display: flex; gap: 8px; margin-top: 16px; }
+  dialog .pie .btn { flex: 1; min-height: 46px; justify-content: center; }
+  dialog .pie [hidden] { display: none !important; }
+  .fila-e { display: grid; grid-template-columns: 1fr 96px 38px; gap: 6px; margin: 6px 0; align-items: center; }
+  .fila-e select { grid-column: 1 / -1; }
+  .fila-e button { border: 0; background: transparent; cursor: pointer; color: #a33; }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div class="contenedor">
+  <h1>Control del MEI</h1>
+  <p class="sub">Los depósitos que entran a la cuenta de Esteban (MEI), sumados a lo que él declara de su actividad personal, contra el límite
+  de facturación del año. Lo ven y lo cargan Esteban y quien lleva las finanzas.</p>
+  <div class="anios"><button id="aPrev" aria-label="Año anterior">‹</button><b id="aTxt"></b><button id="aNext" aria-label="Año siguiente">›</button></div>
+  <div id="cuerpo">Cargando…</div>
+</div>
+<div class="cv-pegado-abajo flotante"><button class="fab" id="bDeposito"><span class="material-icons">add</span> Cargar depósito</button></div>
+
+<dialog id="dDeposito">
+  <div class="in">
+    <h2 id="depTitulo">Cargar un depósito</h2>
+    <p class="sub" style="margin:0">Lo que entró (o va a entrar) a la cuenta de Esteban. Sólo suma al acumulado cuando está «recibido».</p>
+    <label for="depFecha">Fecha en que entró (o se espera)</label>
+    <input type="date" id="depFecha">
+    <label for="depMonto">Monto (R$)</label>
+    <input type="text" id="depMonto" inputmode="decimal" placeholder="0,00">
+    <label for="depOrigen">De dónde viene</label>
+    <select id="depOrigen"><option value="airbnb">Airbnb</option><option value="directo">Reserva directa</option><option value="otro">Otro</option></select>
+    <label for="depEstado">Estado</label>
+    <select id="depEstado"><option value="recibido">Recibido: ya está en la cuenta</option><option value="esperado">En camino: todavía no llegó</option></select>
+    <label for="depNota">Nota (opcional)</label>
+    <input type="text" id="depNota" maxlength="200">
+    <div class="pie"><button class="btn" id="depCancelar">Cancelar</button><button class="btn" id="depBorrar" hidden><span class="material-icons">delete</span> Borrar</button><button class="btn btn-primario" id="depGuardar"><span class="material-icons">save</span> Guardar</button></div>
+  </div>
+</dialog>
+
+<dialog id="dEstimados">
+  <div class="in">
+    <h2>Valores estimados de <span id="estAnio"></span></h2>
+    <p class="sub" style="margin:0">Los puede editar Esteban o cualquier administrador. Cada cambio queda en el registro.</p>
+    <label>Lo que declara Esteban de su actividad personal <small style="font-weight:400">(suma al acumulado)</small></label>
+    <div id="estDeclarado"></div>
+    <button class="btn-mini" id="estMasD" type="button"><span class="material-icons">add</span> Agregar renglón</button>
+    <label>Cobros que se esperan de Airbnb hasta fin de año <small style="font-weight:400">(sólo para la proyección)</small></label>
+    <div id="estEsperado"></div>
+    <button class="btn-mini" id="estMasE" type="button"><span class="material-icons">add</span> Agregar renglón</button>
+    <label for="estLimite">Límite de facturación del año (R$)</label>
+    <input type="text" id="estLimite" inputmode="decimal">
+    <p class="linea">Es un dato y se puede cambiar si la ley cambia. Si el MEI se abrió este año, el límite es proporcional: la doceava parte por cada mes de actividad.</p>
+    <label for="estDesde">Se cuenta desde</label>
+    <input type="date" id="estDesde">
+    <p class="linea">Los depósitos anteriores a esta fecha no suman.</p>
+    <div class="pie"><button class="btn" id="estCancelar">Cancelar</button><button class="btn btn-primario" id="estGuardar"><span class="material-icons">save</span> Guardar</button></div>
+  </div>
+</dialog>
+
+<script type="module">
+import { db, collection, onSnapshot, doc, setDoc, getDoc, getDocs, deleteDoc, writeBatch, serverTimestamp } from './firebase-init.js';
+import { CV2 } from './nucleo.js';
+import { leerAnio, leerDeposito, paraGuardarAnio, paraGuardarDeposito, leerEstimado, resumen, describirCambio, pagosNuevos, cuenta,
+  idNuevo, ORIGENES, NIVELES } from './mei-core.js';
+
+CV2.registrarSW();
+const u = await CV2.verificarAuth();
+if (!CV2.puedeAlguno(['mei', 'finanzas'])) { location.replace('./index.html'); throw new Error('sin permiso del MEI'); }
+CV2.renderNav('mei');
+
+const $ = (id) => document.getElementById(id);
+const esc = CV2.esc;
+const plata = (n) => CV2.fmtMonto(Number(n) || 0, 'BRL');
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const hoy = () => CV2.hoyISO();
+// «1.234,56» → 1234.56 · «81.000» → 81000 (punto de miles) · «12,5» → 12.5 · «12.5» → 12.5
+const aNum = (s) => {
+  let t = String(s ?? '').trim().replace(/[^\d.,-]/g, '');
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  const n = parseFloat(t); return Number.isFinite(n) ? n : 0;
+};
+
+let anio = Number(hoy().slice(0, 4));
+let cfg = leerAnio(null, anio);
+let cargadoEn = null;            // marca del documento tal como se leyó: si otro lo cambió mientras se editaba, se avisa
+let depositos = [];
+let escucha = [];
+let creando = false;
+
+// ── Leer: el año elegido y sus depósitos, en vivo ─────────────
+function escuchar() {
+  escucha.forEach((f) => f()); escucha = [];
+  $('aTxt').textContent = anio;
+  $('cuerpo').textContent = 'Cargando…';
+  const fallo = (e) => { $('cuerpo').innerHTML = `<p class="sub">${e.code === 'permission-denied'
+    ? 'Falta publicar las reglas de Firestore (hay que publicar <b>interno/firestore.rules</b>) y que tu usuario tenga el permiso «Control del MEI».'
+    : 'No se pudo leer: ' + esc(e.code || e.message)}</p>`; };
+  escucha.push(onSnapshot(doc(db, 'mei', String(anio)), (s) => {
+    cfg = leerAnio(s.exists() ? s.data() : null, anio);
+    cargadoEn = s.exists() && s.data().actualizadoEn ? s.data().actualizadoEn.toMillis?.() ?? null : null;
+    pintar();
+    // La primera vez que alguien abre el año EN CURSO se guarda el punto de partida (desde cuándo se cuenta y el límite), para que no dependa del código.
+    if (!s.exists() && !creando && anio === Number(hoy().slice(0, 4))) { creando = true; crearAnio().finally(() => { creando = false; }); }
+  }, fallo));
+  escucha.push(onSnapshot(collection(db, 'mei_depositos'), (s) => {
+    depositos = [];
+    s.forEach((d) => { const x = leerDeposito(d.data(), d.id); if (x) depositos.push({ ...x, creadoPorNombre: d.data().creadoNombre || '' }); });
+    depositos.sort((a, b) => b.fecha.localeCompare(a.fecha));
+    pintar();
+  }, fallo));
+}
+async function crearAnio() {
+  try {
+    await setDoc(doc(db, 'mei', String(anio)), { ...paraGuardarAnio(cfg), creadoEn: serverTimestamp(), actualizadoEn: serverTimestamp(), actualizadoPor: u.uid, actualizadoNombre: u.nombre || '' });
+  } catch (e) { console.warn('mei/' + anio, e); }
+}
+
+// ── Pintar ────────────────────────────────────────────────────
+const fechaCorta = (f) => { const [a, m, d] = f.split('-'); return `<b>${+d}</b>${MESES[+m - 1]} ${a.slice(2)}`; };
+const dMes = (f) => f.split('-').reverse().join('/');
+const MENSAJES = {
+  ok: (r) => `Quedan ${plata(r.restante)} para llegar al límite.`,
+  atencion: (r) => `Ya se usó el ${Math.round(r.pct * 100)} % del límite. Quedan ${plata(r.restante)}.`,
+  cerca: (r) => `Quedan ${plata(Math.max(0, r.restante))}. Conviene frenar o hablar con quien lleva la contabilidad.`,
+  excedido: (r) => `Se pasó por ${plata(-r.restante)}. Hasta ${plata(r.tope)} (el 20 % más) se sigue como MEI, pero se paga un DAS complementario sobre el excedente y el año que viene se pasa a ME.`,
+  retroactivo: (r) => `Se superó el tope de ${plata(r.tope)} (el límite más el 20 %): el desenquadramento sería retroactivo al 1 de enero. Hay que avisar al Portal do Empreendedor y hablar con un contador ya.`,
+};
+function pintar() {
+  const r = resumen(cfg, depositos.filter((d) => d.fecha.slice(0, 4) === String(anio)), hoy());
+  const escalaMax = r.tope * 1;                 // la barra llega hasta el límite + 20 %
+  const ancho = Math.min(100, (r.acumulado / escalaMax) * 100);
+  const marca = (r.limite / escalaMax) * 100;
+  const delAnio = depositos.filter((d) => d.fecha.slice(0, 4) === String(anio));
+  const dec = cfg.estimados.filter((e) => e.tipo === 'declarado'), esp = cfg.estimados.filter((e) => e.tipo === 'esperado');
+  const maxMes = Math.max(1, ...r.mensual);
+  const nProy = r.nivelProyeccion;
+  $('cuerpo').innerHTML = `
+  <div class="tarjeta nivel-${r.nivel}">
+    <div class="grande"><b>${plata(r.acumulado)}</b><span>de ${plata(r.limite)} · ${Math.round(r.pct * 100)} %</span></div>
+    <div class="medidor"><i style="width:${ancho}%"></i><u style="left:${marca}%"></u></div>
+    <div class="escala"><span>R$ 0</span><span>límite ${plata(r.limite)}</span><span>+20 % ${plata(r.tope)}</span></div>
+    <div class="mensaje"><b>${esc(NIVELES[r.nivel])}.</b> ${esc(MENSAJES[r.nivel](r))}</div>
+    <div class="tot">
+      <div><small>Depósitos contados desde el ${dMes(cfg.contarDesde)} (${r.cantidad})</small><b>${plata(r.recibido)}</b></div>
+      <div><small>Lo que declara Esteban (actividad personal)</small><b>${plata(r.declarado)}</b></div>
+      <div><small>En camino (suma cuando llegue)</small><b>${plata(r.enCamino)}</b></div>
+      <div><small>Proyección a fin de año</small><b style="${nProy !== 'ok' && nProy !== 'atencion' ? 'color:#a33' : ''}">${plata(r.proyeccion)}</b></div>
+    </div>
+    ${r.restante > 0 && r.mesesQueQuedan > 0 ? `<p class="linea">Para no pasar el límite se puede seguir recibiendo hasta ${plata(r.porMes)} por mes
+      (${plata(r.restante)} hasta el 31/12${r.mesesQueQuedan >= 1 ? `, ${String(r.mesesQueQuedan.toFixed(1)).replace('.', ',')} meses` : ''}).</p>` : ''}
+    ${nProy === 'excedido' || nProy === 'retroactivo' ? `<p class="linea" style="color:#a33"><b>Ojo:</b> con lo estimado hasta fin de año la proyección pasa el límite.</p>` : ''}
+    <p class="linea">Cuenta lo que entra a la cuenta: Airbnb descuenta su comisión antes de depositar, así que la facturación del MEI puede ser un poco mayor.
+      Por eso la alerta empieza en el 75 %.</p>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Valores estimados de ${anio}</h2>
+    ${dec.length || esp.length ? `
+      ${dec.length ? `<div class="grupo-t">Lo que declara Esteban · suma al acumulado</div>${dec.map(filaEst).join('')}` : ''}
+      ${esp.length ? `<div class="grupo-t">Cobros esperados de Airbnb · sólo proyección</div>${esp.map(filaEst).join('')}` : ''}`
+      : '<p class="vacio">Todavía no se cargó nada. Cargá acá lo que Esteban piensa declarar de su actividad personal este año y lo que se espera cobrar de Airbnb hasta fin de año.</p>'}
+    <p class="linea">Límite ${plata(cfg.limite)} · se cuenta desde el ${dMes(cfg.contarDesde)}${cfg.actualizadoNombre ? ' · última edición: ' + esc(cfg.actualizadoNombre) : ''}</p>
+    <div class="acciones"><button class="btn btn-primario" id="bEstimados"><span class="material-icons">edit</span> Editar valores estimados</button></div>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Depósitos de ${anio}</h2>
+    ${delAnio.length ? delAnio.map(filaDep).join('') : '<p class="vacio">Todavía no hay depósitos cargados.</p>'}
+    <div class="acciones">${CV2.puede('finanzas') ? '<button class="btn" id="bTraer"><span class="material-icons">download</span> Traer pagos de Airbnb</button>' : ''}</div>
+    ${CV2.puede('finanzas') ? '<p class="linea">«Traer pagos de Airbnb» lee la captura de pagos que está en Informes de Airbnb y carga lo que falta, sin repetir.</p>' : ''}
+  </div>
+
+  ${r.mensual.some((x) => x) ? `<div class="tarjeta"><h2>Depósitos contados por mes</h2><div class="barras">${r.mensual.map((v, i) => v ? `<div class="barra"><span>${MESES[i]}</span><i style="width:${Math.round((v / maxMes) * 100)}%"></i><span>${plata(v)}</span></div>` : '').join('')}</div></div>` : ''}
+
+  ${cfg.registro.length ? `<div class="tarjeta"><h2>Registro de cambios</h2>${cfg.registro.slice().reverse().slice(0, 12).map((x) => `<p class="linea" style="margin:3px 0">${esc(x.en.slice(0, 10).split('-').reverse().join('/'))} · ${esc(x.por || '—')}: ${esc(x.que)}</p>`).join('')}</div>` : ''}`;
+}
+const filaEst = (e) => `<div class="est"><div class="c">${esc(e.concepto)}${e.nota ? `<small>${esc(e.nota)}</small>` : ''}</div><b>${plata(e.monto)}</b></div>`;
+function filaDep(d) {
+  const cuentaYa = cuenta(d, cfg);
+  const chip = d.estado === 'esperado' ? '<span class="chip camino">en camino</span>' : cuentaYa ? '<span class="chip cuenta">cuenta</span>'
+    : '<span class="chip">no cuenta (antes del ' + dMes(cfg.contarDesde) + ')</span>';
+  return `<div class="dep${cuentaYa || d.estado === 'esperado' ? '' : ' no'}">
+    <div class="f">${fechaCorta(d.fecha)}</div>
+    <div class="i">${chip}<span class="chip">${esc(ORIGENES[d.origen])}</span>${d.nota ? `<small>${esc(d.nota)}</small>` : ''}</div>
+    <div class="m">${plata(d.monto)}</div>
+    ${d.estado === 'esperado' ? `<button class="btn-mini" data-llego="${esc(d.id)}"><span class="material-icons">check</span> Ya llegó</button>` : ''}
+    <button class="btn-mini" data-edit="${esc(d.id)}" aria-label="Editar"><span class="material-icons">edit</span></button>
+  </div>`;
+}
+
+// ── Año ────────────────────────────────────────────────────────
+$('aPrev').addEventListener('click', () => { anio -= 1; escuchar(); });
+$('aNext').addEventListener('click', () => { anio += 1; escuchar(); });
+
+// ── Depósitos ──────────────────────────────────────────────────
+let depId = null;
+function abrirDeposito(d) {
+  depId = d ? d.id : null;
+  $('depTitulo').textContent = d ? 'Editar el depósito' : 'Cargar un depósito';
+  $('depFecha').value = d ? d.fecha : (hoy() >= cfg.contarDesde && hoy().slice(0, 4) === String(anio) ? hoy() : cfg.contarDesde);
+  $('depMonto').value = d ? String(d.monto).replace('.', ',') : '';
+  $('depOrigen').value = d ? d.origen : 'airbnb';
+  $('depEstado').value = d ? d.estado : 'recibido';
+  $('depNota').value = d ? d.nota : '';
+  $('depBorrar').hidden = !d;
+  $('dDeposito').showModal();
+}
+$('bDeposito').addEventListener('click', () => abrirDeposito(null));
+$('depCancelar').addEventListener('click', () => $('dDeposito').close());
+$('cuerpo').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.edit) abrirDeposito(depositos.find((x) => x.id === b.dataset.edit));
+  else if (b.dataset.llego) {
+    const d = depositos.find((x) => x.id === b.dataset.llego); if (!d) return;
+    const f = prompt('¿Qué día llegó a la cuenta? (aaaa-mm-dd)', hoy() > d.fecha ? hoy() : d.fecha);
+    if (f === null) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.trim())) { CV2.toast('Fecha inválida: usá aaaa-mm-dd', 'error'); return; }
+    await guardarDeposito(d.id, { ...d, estado: 'recibido', fecha: f.trim() }, 'Marcado como recibido');
+  }
+  else if (b.id === 'bEstimados') abrirEstimados();
+  else if (b.id === 'bTraer') traerAirbnb(b);
+});
+async function guardarDeposito(id, d, ok) {
+  const datos = paraGuardarDeposito(d);
+  try {
+    if (id) await setDoc(doc(db, 'mei_depositos', id), { ...datos, actualizadoEn: serverTimestamp(), actualizadoPor: u.uid, actualizadoNombre: u.nombre || '' }, { merge: true });
+    else await setDoc(doc(db, 'mei_depositos', 'm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+      { ...datos, creadoEn: serverTimestamp(), creadoPor: u.uid, creadoNombre: u.nombre || '' });
+    CV2.toast(ok || '✓ Guardado', 'success');
+    return true;
+  } catch (e) { CV2.toast(e.code === 'permission-denied' ? 'Falta publicar las reglas o el permiso «Control del MEI»' : 'No se guardó (' + CV2.explicar(e) + ')', 'error'); return false; }
+}
+$('depGuardar').addEventListener('click', async () => {
+  const d = { fecha: $('depFecha').value, monto: aNum($('depMonto').value), origen: $('depOrigen').value, estado: $('depEstado').value, nota: $('depNota').value };
+  if (!leerDeposito(d, 'x')) { CV2.toast('Falta la fecha o el monto', 'error'); return; }
+  $('depGuardar').disabled = true;
+  const ok = await guardarDeposito(depId, d);
+  $('depGuardar').disabled = false;
+  if (ok) $('dDeposito').close();
+});
+$('depBorrar').addEventListener('click', async () => {
+  const d = depositos.find((x) => x.id === depId);
+  if (!d || !confirm(`¿Borrar el depósito de ${plata(d.monto)} del ${dMes(d.fecha)}? Deja de contarse.`)) return;
+  try { await deleteDoc(doc(db, 'mei_depositos', depId)); $('dDeposito').close(); CV2.toast('Borrado', 'success'); }
+  catch (e) { CV2.toast('No se pudo borrar (' + CV2.explicar(e) + ')', 'error'); }
+});
+
+// ── Traer los pagos de Airbnb de la captura (sólo con finanzas: son informes_airbnb) ──
+async function traerAirbnb(btn) {
+  btn.disabled = true;
+  try {
+    const inf = []; (await getDocs(collection(db, 'informes_airbnb'))).forEach((d) => inf.push({ id: d.id, ...d.data() }));
+    const nuevos = pagosNuevos(inf, cfg, depositos, hoy());
+    if (!nuevos.length) { CV2.toast('No hay pagos nuevos de Airbnb desde el ' + dMes(cfg.contarDesde), 'success'); return; }
+    const txt = nuevos.map((n) => `· ${dMes(n.fecha)}: ${plata(n.monto)} (${n.estado === 'esperado' ? 'en camino' : 'recibido'})`).join('\n');
+    if (!confirm(`Se van a cargar ${nuevos.length} depósito${nuevos.length === 1 ? '' : 's'} de Airbnb:\n${txt}`)) return;
+    const lote = writeBatch(db);
+    for (const n of nuevos) lote.set(doc(db, 'mei_depositos', n.id), { ...paraGuardarDeposito(n), creadoEn: serverTimestamp(), creadoPor: u.uid, creadoNombre: u.nombre || '' });
+    await lote.commit();
+    CV2.toast(`✓ ${nuevos.length} cargado${nuevos.length === 1 ? '' : 's'}`, 'success');
+  } catch (e) { CV2.toast('No se pudo traer (' + CV2.explicar(e) + ')', 'error'); }
+  finally { btn.disabled = false; }
+}
+
+// ── Valores estimados ──────────────────────────────────────────
+function filaForm(tipo, e = {}) {
+  const f = document.createElement('div'); f.className = 'fila-e'; f.dataset.id = e.id || idNuevo(); f.dataset.tipo = tipo;
+  f.innerHTML = `<input type="text" class="eC" maxlength="80" placeholder="${tipo === 'declarado' ? 'Ej.: mi actividad personal' : 'Ej.: Airbnb diciembre'}" value="${esc(e.concepto || '')}">
+    <input type="text" class="eM" inputmode="decimal" placeholder="R$" value="${e.monto ? esc(String(e.monto).replace('.', ',')) : ''}">
+    <button type="button" aria-label="Quitar"><span class="material-icons">close</span></button>`;
+  f.querySelector('button').addEventListener('click', () => f.remove());
+  return f;
+}
+let antes = null;
+function abrirEstimados() {
+  antes = JSON.parse(JSON.stringify(cfg));
+  $('estAnio').textContent = anio;
+  $('estDeclarado').replaceChildren(...cfg.estimados.filter((e) => e.tipo === 'declarado').map((e) => filaForm('declarado', e)));
+  $('estEsperado').replaceChildren(...cfg.estimados.filter((e) => e.tipo === 'esperado').map((e) => filaForm('esperado', e)));
+  if (!$('estDeclarado').children.length) $('estDeclarado').append(filaForm('declarado'));
+  $('estLimite').value = String(cfg.limite).replace('.', ',');
+  $('estDesde').value = cfg.contarDesde;
+  $('dEstimados').showModal();
+}
+$('estMasD').addEventListener('click', () => $('estDeclarado').append(filaForm('declarado')));
+$('estMasE').addEventListener('click', () => $('estEsperado').append(filaForm('esperado')));
+$('estCancelar').addEventListener('click', () => $('dEstimados').close());
+$('estGuardar').addEventListener('click', async () => {
+  const filas = [...document.querySelectorAll('#dEstimados .fila-e')].map((f) => leerEstimado({
+    id: f.dataset.id, tipo: f.dataset.tipo, concepto: f.querySelector('.eC').value, monto: aNum(f.querySelector('.eM').value),
+    nota: (antes.estimados.find((x) => x.id === f.dataset.id) || {}).nota })).filter(Boolean);
+  const limite = aNum($('estLimite').value), desde = $('estDesde').value;
+  if (!(limite > 0)) { CV2.toast('El límite tiene que ser mayor que cero', 'error'); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(desde)) { CV2.toast('Falta la fecha desde la que se cuenta', 'error'); return; }
+  const nuevo = { ...cfg, estimados: filas, limite, contarDesde: desde };
+  const que = describirCambio(antes, nuevo);
+  if (!que) { $('dEstimados').close(); return; }
+  nuevo.registro = [...cfg.registro, { en: new Date().toISOString(), por: u.nombre || u.email || '', que }].slice(-30);
+  $('estGuardar').disabled = true;
+  try {
+    // Si otra persona lo cambió mientras se editaba, no se pisa: se avisa.
+    const vivo = await getDoc(doc(db, 'mei', String(anio)));
+    const marca = vivo.exists() && vivo.data().actualizadoEn ? vivo.data().actualizadoEn.toMillis?.() ?? null : null;
+    if (marca !== cargadoEn && !confirm('Otra persona cambió estos valores mientras los editabas. ¿Guardar igual y pisar lo suyo?')) return;
+    await setDoc(doc(db, 'mei', String(anio)), { ...paraGuardarAnio(nuevo), actualizadoEn: serverTimestamp(), actualizadoPor: u.uid, actualizadoNombre: u.nombre || '' }, { merge: true });
+    $('dEstimados').close(); CV2.toast('✓ Valores guardados', 'success');
+  } catch (e) { CV2.toast(e.code === 'permission-denied' ? 'Falta publicar las reglas o el permiso «Control del MEI»' : 'No se guardó (' + CV2.explicar(e) + ')', 'error'); }
+  finally { $('estGuardar').disabled = false; }
+});
+
+escuchar();
+</script>
+</body>
+</html>

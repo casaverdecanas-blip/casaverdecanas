@@ -167,6 +167,11 @@ CV2.PERMISOS = [
   {
     id: 'horas', label: 'Horas del equipo', icono: 'insights',
     detalle: 'Gestor de sesiones y análisis de horas de todas las personas.'
+  },
+  // 30-nov-2026 (mei-1): quien lleva el MEI ve y carga SÓLO esa pantalla, sin abrirle el resto de las finanzas.
+  {
+    id: 'mei', label: 'Control del MEI', icono: 'speed',
+    detalle: 'Ve y carga los depósitos de la cuenta del MEI y los valores estimados del año. No ve el resto de las finanzas.'
   }
 ];
 
@@ -441,6 +446,8 @@ CV2.NAV = [
   // Impuestos va con 'finanzas' y no con 'dinero': 'dinero' carga gastos y ve
   // solo los suyos; lo que se debe declarar es del libro del negocio entero.
   { id: 'fiscal', label: 'Impuestos', href: './fiscal.html', icono: 'account_balance', permiso: 'finanzas', grupo: 'plata' },
+  // 30-nov-2026 (mei-1): los depósitos de la cuenta de Esteban (MEI) contra el límite del año. Con 'mei' o con 'finanzas'.
+  { id: 'mei', label: 'Control del MEI', href: './mei.html', icono: 'speed', permiso: ['mei', 'finanzas'], grupo: 'plata' },
 
   // 24-nov-2026: «Editar el sitio» es EL editor de lo que se lee en la web (textos, nombres, descripciones
   // y fotos); va primero. Cabañas y Espacios quedan para los DATOS: cuántos entran, lo que cuesta, el
