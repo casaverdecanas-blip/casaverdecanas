@@ -586,7 +586,10 @@
 //   guarda en cabanas/{id}.tarifas (público) + tarifas/{id} (privado) en un lote; cabanas.html ya no edita precios; el sitio
 //   (index.html) muestra el precio de estos días y estima el total de las fechas elegidas con tarifas-core.js; textos-sitio.js
 //   +4 claves por idioma. Regla nueva en cabanas: `reservas` cambia sólo `tarifas` (hay que publicar interno/firestore.rules).
-const VERSION = 'cv2-shell-v156';
+// v157 (30-nov-2026) — «Informes de Airbnb» (informes-airbnb.html): el archivo de los informes de ingresos de Airbnb, con los
+//   números y el PDF (o la captura) adentro de la base, en `informes_airbnb/` (permiso finanzas; hay que publicar
+//   interno/firestore.rules). firebase-init.js init-5 exporta `Bytes`. nucleo.js: la entrada en el menú (Plata).
+const VERSION = 'cv2-shell-v157';
 
 const SHELL = [
   './',
@@ -596,6 +599,7 @@ const SHELL = [
   './actividades-core.js',
   './inventario.html',
   './tarifas.html',
+  './informes-airbnb.html',
   './tarifas-core.js',
   './inventario-core.js',
   './honorarios.html',

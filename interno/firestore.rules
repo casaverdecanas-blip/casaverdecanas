@@ -549,6 +549,14 @@ service cloud.firestore {
     // movimiento porque el movimiento se SELLA al entrar en un balance
     // cerrado, y el DARF se paga después: ahí quedaría congelado en
     // 'pendiente' para siempre.
+    // [INFORMES DE AIRBNB · 30-nov-2026] El archivo de los informes de ingresos de Airbnb
+    // (informes-airbnb.html): cada documento guarda los números del informe y el PDF (o la
+    // captura) adentro, en bytes (≤ 900 KB), para que no se pierda y entre en el respaldo
+    // diario. Es plata del negocio: sólo `finanzas`. No crea movimientos ni toca Dinero.
+    match /informes_airbnb/{id} {
+      allow read, write: if tiene('finanzas');
+    }
+
     match /liquidaciones/{id} {
       allow read, create, update, delete: if tiene('finanzas');
     }

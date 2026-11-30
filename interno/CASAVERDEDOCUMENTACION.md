@@ -8,6 +8,30 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 
 ---
 
+## Los informes de Airbnb, archivados en la base, 30-nov-2026 (`cv2-shell-v157`, `informes-airbnb-1`)
+
+Mauro (con los PDF de «Obtén tu informe en PDF» de Airbnb y una captura de «Ingresos → Pagado»): «buscá cómo integrar toda esta
+información en el historial de la base de datos para que los documentos no se pierdan en el futuro».
+
+- **`informes_airbnb/{id}`** (colección nueva; regla `tiene('finanzas')`; **hay que publicar `interno/firestore.rules`**). Id: el año
+  (`2025`), el mes (`2026-01`) o `AAAA-MM-pagos` para una captura. Forma: `{ tipo: anual|mensual|pagos, periodo {desde, hasta, etiqueta},
+  resumen {brutos, ajustes, tarifas, impuestos, total}, noches, promedioEstancia, alojamientos [{anuncio, cabanaId, brutos, ajustes, tarifas,
+  impuestos, total, noches, promedioEstancia}], mensual [{mes, brutos, total}] (anual, por FECHA DE COBRO), tipos [{tipo, total}],
+  pagos [{fecha, monto, estado}] (captura), archivo {nombre, tipo, tamano, bytes}, leido, nota, fuente, generado, cargadoEn, cargadoPor }`.
+- **El documento original va ADENTRO, en bytes** (≤ 900 KB; una imagen se achica a 1100 px): así entra en el respaldo diario de la base
+  (`informes_airbnb` está en `colecciones` de `firestore.mjs`) y no depende de que alguien guarde el PDF. Se comprobó que el PDF que se
+  baja de la base es idéntico, byte a byte, al original.
+- **Los montos NO se escriben en esta documentación** (se sirve en texto plano): viven sólo en la base, detrás de `finanzas`.
+- **No toca la plata:** no crea movimientos, ni `liquidaciones`, ni DARF. Es el archivo y los números de Airbnb tal cual. Pasar los cobros a
+  Dinero o a Impuestos es otra decisión (ver `casaverde:A9`, el régimen MEI).
+- **Cargados el 30-nov:** los anuales de 2024 y 2025, los meses de enero, febrero, marzo, mayo y junio de 2026 (abril no vino; de julio a
+  octubre no hubo cobros según la captura), y noviembre de 2026 como captura de pagos. En cada informe, lo de los anuncios suma el total.
+- **Pantalla `interno/informes-airbnb.html`** (Plata → Informes de Airbnb, permiso `finanzas`): totales por año, cada informe con su
+  neto, bruto, tarifas, noches, el detalle por anuncio (con «≈ bruto/noche», limpieza incluida) y los meses del anual; «Ver el
+  documento» y «Descargar». «Agregar informe» guarda el archivo de uno nuevo «sin leer»; los números los completa Claude al leerlo.
+- `firestore.mjs` de `datos`: la copia del historial ya no mete los bytes en el `pedido` (una imagen de 90 KB no entraba).
+- Estos números sirven también para **calibrar Tarifas** (diaria media por anuncio y mes): todavía no se conectaron.
+
 ## Tarifas en un solo lugar, y el sitio con el precio de cada fecha, 30-nov-2026 (`cv2-shell-v156`, `tarifas-2`)
 
 Mauro: «centralicemos todo lo relativo a tarifas, limpiezas, bases y temporada todo dentro de la misma ventana y que el sitio

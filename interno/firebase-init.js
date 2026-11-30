@@ -1,6 +1,7 @@
 // ═══════════════════════════════════════════════════════════════
 //  CASAVERDE 2.0 — firebase-init.js
-//  Sello: init-4 (8-nov-2026: despertar va a timon-servidor)
+//  Sello: init-5 (30-nov-2026: `Bytes`, para guardar un documento chico —un PDF de Airbnb— en la base)
+//  init-4 (8-nov-2026: despertar va a timon-servidor)
 //  Punto ÚNICO de contacto con el SDK de Firebase.
 //  Regla: ninguna página importa de gstatic directamente;
 //  todo pasa por este módulo. La versión del SDK vive SOLO acá.
@@ -59,7 +60,7 @@ export let doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
            or, and, documentId,
            getCountFromServer, getAggregateFromServer, sum, average, count,
            serverTimestamp, Timestamp, increment, arrayUnion, arrayRemove,
-           deleteField, writeBatch, runTransaction,
+           deleteField, writeBatch, runTransaction, Bytes,
            terminate, clearIndexedDbPersistence;
 export let onAuthStateChanged, signInWithEmailAndPassword, signOut,
            sendPasswordResetEmail, createUserWithEmailAndPassword,
@@ -116,7 +117,7 @@ export function cargarFirebase() {
        or, and, documentId,
        getCountFromServer, getAggregateFromServer, sum, average, count,
        serverTimestamp, Timestamp, increment, arrayUnion, arrayRemove,
-       deleteField, writeBatch, runTransaction,
+       deleteField, writeBatch, runTransaction, Bytes,
        terminate, clearIndexedDbPersistence } = modFs);
     // init-3: guardar algo que muestra la Pizarra la despierta (ver abajo).
     ({ setDoc, addDoc, updateDoc, deleteDoc, writeBatch } =

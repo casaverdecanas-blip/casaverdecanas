@@ -434,6 +434,7 @@ CV2.NAV = [
   { id: 'honorarios', label: 'Cobros', href: './honorarios.html', icono: 'payments', permiso: null, grupo: 'plata' },
   // 2-nov-2026: todo lo que el negocio tiene que pagar, en una lista (IPTU,
   // impuestos, devoluciones, honorarios). Con 'finanzas': es plata del negocio.
+  { id: 'informes-airbnb', label: 'Informes de Airbnb', href: './informes-airbnb.html', icono: 'receipt_long', permiso: 'finanzas', grupo: 'plata' },
   { id: 'por-pagar', label: 'Por pagar', href: './por-pagar.html', icono: 'event_busy', permiso: 'finanzas', grupo: 'plata' },
   { id: 'sesiones', label: 'Sesiones', href: './gestion-sesiones.html', icono: 'schedule', permiso: null, grupo: 'plata' },
   { id: 'horas', label: 'Horas', href: './horas-stats.html', icono: 'insights', permiso: 'horas', grupo: 'plata' },
