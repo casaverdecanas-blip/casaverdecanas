@@ -30,7 +30,12 @@ información en el historial de la base de datos para que los documentos no se p
   neto, bruto, tarifas, noches, el detalle por anuncio (con «≈ bruto/noche», limpieza incluida) y los meses del anual; «Ver el
   documento» y «Descargar». «Agregar informe» guarda el archivo de uno nuevo «sin leer»; los números los completa Claude al leerlo.
 - `firestore.mjs` de `datos`: la copia del historial ya no mete los bytes en el `pedido` (una imagen de 90 KB no entraba).
-- Estos números sirven también para **calibrar Tarifas** (diaria media por anuncio y mes): todavía no se conectaron.
+- **Tarifas calibradas con estos informes (30-nov-2026, pedido de Mauro):** por cabaña y mes, la diaria SIN limpieza = (bruto − limpieza ×
+  estadías) / noches; afuera las estadías mensuales (promedio ≥ 28 noches) y lo que da menos de la mitad de la base. Con tan pocas reservas
+  por cabaña se usa un factor de la CASA por mes (pesado por noches) y se aplica a la base de cada una; un mes con menos de 15 noches no
+  calibra. Alcanzó para enero, febrero y marzo (reglas «… (calibrado con Airbnb)», heredan el mínimo de noches); diciembre, Réveillon,
+  Carnaval, Semana Santa, julio y el fin de semana siguen PROVISORIOS (los informes son por mes de cobro y no separan esas fechas). El
+  resumen (meses, noches, factores, fuente y método) está en `tarifas/{id}.calibracion`; los montos, sólo en la base.
 
 ## Tarifas en un solo lugar, y el sitio con el precio de cada fecha, 30-nov-2026 (`cv2-shell-v156`, `tarifas-2`)
 
