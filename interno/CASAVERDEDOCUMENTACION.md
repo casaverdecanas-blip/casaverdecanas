@@ -36,6 +36,16 @@ información en el historial de la base de datos para que los documentos no se p
   calibra. Alcanzó para enero, febrero y marzo (reglas «… (calibrado con Airbnb)», heredan el mínimo de noches); diciembre, Réveillon,
   Carnaval, Semana Santa, julio y el fin de semana siguen PROVISORIOS (los informes son por mes de cobro y no separan esas fechas). El
   resumen (meses, noches, factores, fuente y método) está en `tarifas/{id}.calibracion`; los montos, sólo en la base.
+- **Tarifas por el MERCADO (30-nov-2026, pedido de Mauro: «precios competitivos en Airbnb en esta zona con prestaciones parecidas»):**
+  reemplazan a la calibración de arriba, que reflejaba los precios propios de antes, no los de la zona. Se hicieron búsquedas públicas
+  de Airbnb (sin cuenta) a unos 2 km de Casa Verde, alojamiento entero, con los huéspedes de cada cabaña y dormitorios parecidos, para
+  doce períodos (diciembre en dos partes, Réveillon, enero, Carnaval, febrero, marzo, Semana Santa, abril, mayo, julio, septiembre).
+  De cada período se toma el **percentil 35** del total por noche que paga el huésped (lo que muestra Airbnb, con su comisión) y se le
+  resta la limpieza propia repartida en la estadía: «competitivo» = más barato que dos de cada tres anuncios parecidos que siguen libres.
+  La base es la baja temporada (abril, mayo, septiembre); cada período es una regla «… (mercado)» en % sobre esa base; el piso queda
+  en el 80 % de la base; el fin de semana sigue provisorio. **Ojo con el sesgo**: en temporada alta ya se alquiló lo más barato, así
+  que lo que sigue libre está más caro. El detalle por período (anuncios, percentiles) está en `tarifas/{id}.calibracion.mercado`; los
+  montos, sólo en la base. **Airbnb no recibe estos precios solo**: se cargan a mano en su calendario.
 
 ## Tarifas en un solo lugar, y el sitio con el precio de cada fecha, 30-nov-2026 (`cv2-shell-v156`, `tarifas-2`)
 
