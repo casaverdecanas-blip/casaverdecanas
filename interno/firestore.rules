@@ -486,6 +486,14 @@ service cloud.firestore {
 
     // Lectura para todo el equipo: el calendario y las limpiezas
     // dependen de ver quién entra y quién sale.
+    // [TARIFAS · 30-nov-2026] La diaria sugerida por cabaña (tarifas.html): piso, techo,
+    // temporadas y reglas, y el RESUMEN de la calibración con el historial de Airbnb
+    // (factores por mes, sin nombres ni códigos). Lo ve y lo edita quien trabaja con
+    // reservas, porque es con lo que se cotiza. La base sigue en cabanas/ (pública).
+    match /tarifas/{id} {
+      allow read, write: if tiene('reservas');
+    }
+
     match /reservas/{id} {
       allow read: if activo();
       allow create, update, delete: if tiene('reservas');

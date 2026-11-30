@@ -8,6 +8,37 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 
 ---
 
+## Tarifas por temporada y sugeridas, 30-nov-2026 (`cv2-shell-v155`, `tarifas-1`)
+
+Mauro: «un punto que nos está faltando es el establecimiento automático de tarifa de diarias sugeridas en la temporada para esta
+región… calibrá con mis reservas de otros años y avanzá con la propuesta». Antes, cada cabaña tenía una sola diaria
+(`cabanas/{id}.tarifas.noche`, la de baja temporada que muestra el sitio) y el resto se cotizaba de memoria.
+
+- **Cómo lo resuelven los demás** (relevado el 30-nov; sin copiar código): Stays, PriceLabs, Airbnb Smart Pricing, Wix Hotels y
+  QloApps (OSL 3.0: se tomaron las ideas, no el código). Patrón común: precio base + temporadas + mínimo de noches + piso/techo,
+  con un calendario en el centro. Ninguno libre calcula la sugerencia: esa parte es propia.
+- **`interno/tarifas.html`** (Alojamiento → Tarifas, permiso `reservas`; `?c=<cabaña>`) sobre **`interno/tarifas-core.js`** (sin DOM ni
+  Firebase; banco `node netlify/pruebas/tarifas.mjs`, 19 casos). Calendario con la sugerida de cada noche (color por cuánto sube, rayado
+  si está ocupada, «Nn» = mínimo), el porqué de cada noche, reglas (temporada, un día, días de la semana; % sobre la base, R$ más o
+  menos, o precio fijo; mínimo de noches), **Cotizar** (noche a noche + limpieza + personas extra, para copiar en es/pt) y **Para cargar
+  en Airbnb** (el `.ics` no lleva precios: se cargan a mano).
+- **El cálculo** (`precioDelDia`, `sugerencia`): base → UNA temporada (la fecha puntual le gana al rango; entre rangos, el más corto:
+  Réveillon le gana a enero) → los días de la semana se suman encima (salvo que la temporada sea un precio fijo) → la casa: noche libre
+  a ≤ 7 días −10 %; si ≥ 2/3 del resto de la casa está ocupado esa noche, +10 % (`ajustes`, por cabaña) → piso y techo. Redondeo de a R$ 5.
+- **Dónde se guarda:** `tarifas/{cabanaId}` = `{ piso, techo, reglas[], ajustes, calibracion? }`, colección nueva (regla
+  `tiene('reservas')`; **hay que publicar `interno/firestore.rules`**). La base, la limpieza y el extra por persona siguen en la cabaña.
+- **Temporadas iniciales** (`temporadasIniciales`, marcadas *provisoria*): 15–26/12 +60 % (mín. 3), Réveillon 27/12–2/1 +300 % (mín. 5),
+  enero +150 % (mín. 5), febrero +100 % (mín. 4), Carnaval (sábado a miércoles de ceniza, calculado desde la Pascua) +200 % (mín. 4),
+  1–20/3 +30 %, Semana Santa +50 % (mín. 3), julio +10 %, viernes y sábado +10 %. Salen de fuentes públicas sobre Florianópolis
+  (enero 2–3 veces el promedio anual y Réveillon ≈ 5 veces el invierno, según una administradora de Airbnb; un hotel de Canasvieiras
+  de R$ 154 en junio a R$ 874 en diciembre en Kayak): **no están verificadas** y se reemplazan al calibrar.
+- **Calibración** (`leerCsvAirbnb`, `calibrar`, `reglasDeCalibracion`, `aplicarCalibracion`): el CSV de «Ganancias» de Airbnb (en/pt/es)
+  se lee EN EL NAVEGADOR; se reparte cada estadía noche a noche en sus meses, sin la limpieza; un mes con < 5 noches no da factor; cada
+  mes con factor queda como temporada «calibrada» (hereda el mínimo de noches) y reemplaza a la provisoria; Réveillon, Carnaval, Semana
+  Santa y lo hecho a mano no se tocan. Se guarda sólo el resumen por mes (`calibracion`), nunca filas, nombres ni códigos.
+- **Lo que falta para calibrar de verdad:** el historial de otros años NO está en la base (las reservas empiezan en jul-2026 y no llevan
+  precio) ni en el Gmail de Mauro: los anuncios son de la cuenta de Florencia. Hace falta que quien es anfitrión exporte el CSV.
+
 ## El agente y los calendarios de Airbnb, 30-nov-2026 (`firestore.rules`)
 
 Mauro: «haz la modificación en la base para modificar y ordenar el calendario». La Tiny (c4) no tenía su calendario de Airbnb cargado

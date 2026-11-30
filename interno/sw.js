@@ -577,7 +577,11 @@
 //   estado (Bien / Con desgaste / Hay que repararlo / Fuera de uso), última revisión y anotaciones de mantenimiento
 //   (inventario-core.js inventario-2; inventario.html). Se guarda en `inventarios/{cabana-c1|espacio-piscina}` (PRIVADO,
 //   colección nueva: hay que publicar interno/firestore.rules) y de una cabaña se sigue derivando `inventarioBase`.
-const VERSION = 'cv2-shell-v154';
+// v155 (30-nov-2026) — «Tarifas» (tarifas.html + tarifas-core.js, tarifas-1): la diaria sugerida de cada noche por cabaña
+//   —base de baja temporada, temporadas y días puntuales, fines de semana, piso/techo, ocupación de la casa—, cotizar,
+//   la lista para cargar en Airbnb y la calibración con el CSV de Ganancias de Airbnb. Colección nueva `tarifas/`
+//   (permiso `reservas`): hay que publicar interno/firestore.rules.
+const VERSION = 'cv2-shell-v155';
 
 const SHELL = [
   './',
@@ -586,6 +590,8 @@ const SHELL = [
   './actividades.html',
   './actividades-core.js',
   './inventario.html',
+  './tarifas.html',
+  './tarifas-core.js',
   './inventario-core.js',
   './honorarios.html',
   './gestion-sesiones.html',

@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CasaVerde 2.0 · Tarifas</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="design-system.css">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a27">
+<!--
+  tarifas.html — la diaria sugerida de cada noche, por cabaña. Sello: tarifas-1 (30-nov-2026).
+
+  Mauro: «un punto que nos está faltando es el establecimiento automático de tarifa de diarias sugeridas en la
+  temporada para esta región… calibrá con mis reservas de otros años y avanzá con la propuesta».
+
+  La lógica es de tarifas-core.js (banco: node netlify/pruebas/tarifas.mjs). Se guarda en tarifas/{cabanaId}
+  (permiso `reservas`): piso, techo, reglas (temporadas, días puntuales, días de la semana), ajustes y el
+  resumen de la calibración. La BASE (baja temporada), la limpieza y el extra por persona siguen en la cabaña
+  (`cabanas/{id}.tarifas`, «Datos de cabañas»): es lo que publica el sitio. Nada de esto cambia Airbnb: el
+  .ics lleva sólo fechas, así que los precios de Airbnb se copian a mano (la lista «Para Airbnb»).
+  El historial de Airbnb (CSV) se lee EN EL NAVEGADOR y se guardan sólo los factores por mes: nunca las filas.
+-->
+<style>
+  .contenedor { padding-bottom: 120px; }
+  h1 { margin: 0; }
+  .sub { color: var(--gris); font-size: .86rem; margin: 2px 0 10px; line-height: 1.4; }
+  .cabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: none; }
+  .cabs::-webkit-scrollbar { display: none; }
+  .cabs button { flex: none; border: 1.5px solid var(--linea); background: #fff; border-radius: 999px; padding: 0 16px; min-height: 44px;
+    font: inherit; font-size: .92rem; cursor: pointer; color: var(--tinta); white-space: nowrap; }
+  .cabs button.on { background: var(--verde); border-color: var(--verde); color: #fff; font-weight: 700; }
+  .tarjeta { background: #fff; border: 1px solid var(--linea); border-radius: 14px; padding: 12px 14px; margin: 10px 0; box-shadow: var(--sombra); }
+  .tarjeta h2 { font-size: 1rem; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
+  .tarjeta h2 .material-icons { color: var(--verde); font-size: 20px; }
+  .tarjeta h2 small { margin-left: auto; font-weight: 400; color: var(--gris); font-size: .78rem; }
+  .datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .dato { background: var(--crema, #f3eee0); border-radius: 10px; padding: 8px 10px; }
+  .dato small { display: block; color: var(--gris); font-size: .74rem; }
+  .dato b { font-size: 1.05rem; }
+  .dato input { width: 100%; box-sizing: border-box; border: 1.5px solid var(--linea); border-radius: 8px; padding: 6px 8px; font: inherit; font-weight: 700; background: #fff; }
+  .nota { font-size: .8rem; color: var(--gris); margin: 6px 0 0; line-height: 1.35; }
+  .aviso { background: #fff4d6; border-radius: 10px; padding: 8px 12px; font-size: .84rem; margin: 8px 0; }
+  .guardado { font-size: .8rem; font-weight: 600; color: var(--verde); min-height: 1em; }
+  .guardado.mal { color: var(--rojo); cursor: pointer; }
+
+  /* El calendario */
+  .mes-cab { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .mes-cab b { flex: 1; text-align: center; }
+  .mes-cab button { border: 0; background: var(--crema, #f3eee0); border-radius: 10px; width: 44px; height: 40px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .grilla { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .grilla .dsem { text-align: center; font-size: .7rem; color: var(--gris); padding: 2px 0; }
+  .dia { border: 0; border-radius: 8px; min-height: 52px; padding: 3px 2px; font: inherit; cursor: pointer; background: #f7f7f2; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1px; color: var(--tinta); position: relative; }
+  .dia .n { font-size: .68rem; color: var(--gris); }
+  .dia .p { font-size: .78rem; font-weight: 700; letter-spacing: -.02em; }
+  .dia.f1 { background: #fdf3d8; } .dia.f2 { background: #fbdfb0; } .dia.f3 { background: #f6b98a; } .dia.f4 { background: #ee8f74; color: #3a0d00; }
+  .dia.ocu { background: repeating-linear-gradient(135deg, #e7e7e2 0 6px, #f2f2ee 6px 12px); color: #888; }
+  .dia.ocu .p { text-decoration: line-through; font-weight: 400; }
+  .dia.hoy { outline: 2px solid var(--verde); }
+  .dia.vacio { background: none; cursor: default; }
+  .dia .min { position: absolute; top: 2px; right: 3px; font-size: .58rem; color: #7a4a00; font-weight: 700; }
+  .ley { display: flex; flex-wrap: wrap; gap: 8px; font-size: .72rem; color: var(--gris); margin-top: 6px; align-items: center; }
+  .ley i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 3px; }
+
+  /* Reglas */
+  .regla { display: flex; align-items: center; gap: 10px; border: 1px solid var(--linea); border-radius: 12px; padding: 8px 10px; margin-bottom: 6px; background: #fff; cursor: pointer; }
+  .regla.off { opacity: .5; }
+  .regla .t { flex: 1; min-width: 0; }
+  .regla .t b { display: block; font-size: .94rem; }
+  .regla .t small { color: var(--gris); font-size: .78rem; }
+  .regla .imp { font-weight: 700; white-space: nowrap; text-align: right; }
+  .regla .imp small { display: block; font-weight: 400; color: var(--gris); font-size: .72rem; }
+  .chip { display: inline-block; font-size: .68rem; border-radius: 999px; padding: 1px 7px; margin-left: 4px; vertical-align: 1px; font-weight: 700; }
+  .chip.prov { background: #fff1c7; color: #7a5a00; } .chip.cal { background: #dff0e0; color: #1f5a22; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .acciones .btn { min-height: 44px; }
+
+  /* Cotizar */
+  .cot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 64px; gap: 6px; }
+  .cot label { font-size: .76rem; color: var(--gris); font-weight: 700; display: block; margin-bottom: 3px; }
+  .cot input { width: 100%; min-width: 0; box-sizing: border-box; border: 1.5px solid var(--linea); border-radius: 10px; padding: 10px 6px; font: inherit; font-size: .9rem; }
+  .res { margin-top: 10px; font-size: .9rem; }
+  .res div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+  .res div b, .res div > span:last-child { white-space: nowrap; }
+  .res .tot { border-top: 1px solid var(--linea); margin-top: 4px; padding-top: 6px; font-weight: 700; font-size: 1.05rem; }
+
+  /* Hojas */
+  dialog { border: 0; padding: 0; width: min(560px, 100vw); max-width: 100vw; max-height: 92dvh; border-radius: 20px 20px 0 0; margin: auto auto 0;
+    box-shadow: 0 -8px 40px rgba(0,0,0,.3); overflow: hidden; }
+  @media (min-width: 700px) { dialog { margin: auto; border-radius: 20px; } }
+  dialog::backdrop { background: rgba(20,30,18,.5); }
+  dialog .in { display: flex; flex-direction: column; max-height: 92dvh; }
+  dialog .cab { display: flex; align-items: center; gap: 8px; padding: 14px 16px 6px; }
+  dialog .cab h2 { margin: 0; font-size: 1.1rem; flex: 1; }
+  dialog .cab button { border: 0; background: none; cursor: pointer; padding: 8px; display: flex; color: var(--gris); }
+  dialog .cuerpo { overflow-y: auto; padding: 4px 16px 12px; }
+  dialog .pie { display: flex; gap: 8px; padding: 10px 16px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linea); background: #fff; }
+  dialog .pie .btn { flex: 1; min-height: 48px; justify-content: center; }
+  dialog .pie .btn.peligro { flex: none; color: var(--rojo); }
+  dialog .pie [hidden] { display: none !important; }
+  dialog label.campo { display: block; font-size: .82rem; font-weight: 700; color: var(--gris); margin: 12px 0 5px; }
+  dialog input[type=text], dialog input[type=number], dialog input[type=date], dialog select { width: 100%; box-sizing: border-box; padding: 12px; border: 1.5px solid var(--linea);
+    border-radius: 12px; font: inherit; font-size: 1rem; background: #fff; }
+  .seg { display: flex; background: var(--crema, #f3eee0); border-radius: 12px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; border: 0; background: none; border-radius: 10px; min-height: 42px; font: inherit; font-size: .88rem; cursor: pointer; color: var(--tinta); }
+  .seg button.on { background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.15); font-weight: 700; color: var(--verde); }
+  .dosc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .semana { display: flex; gap: 4px; }
+  .semana button { flex: 1; min-height: 42px; border: 1.5px solid var(--linea); background: #fff; border-radius: 10px; font: inherit; font-size: .84rem; cursor: pointer; }
+  .semana button.on { background: var(--verde); border-color: var(--verde); color: #fff; font-weight: 700; }
+  .tabla { width: 100%; border-collapse: collapse; font-size: .84rem; margin-top: 8px; }
+  .tabla th, .tabla td { padding: 5px 4px; border-bottom: 1px solid var(--linea); text-align: right; }
+  .tabla th:first-child, .tabla td:first-child { text-align: left; }
+  .tabla td.sin { color: #aaa; }
+  .motivos { margin: 8px 0 0; padding-left: 18px; font-size: .88rem; }
+  .grande { font-size: 1.6rem; font-weight: 800; margin: 4px 0; }
+</style>
+</head>
+<body>
+
+<div id="nav"></div>
+
+<div class="contenedor">
+  <h1>Tarifas</h1>
+  <p class="sub">La diaria sugerida de cada noche: la base de baja temporada, movida por las temporadas, los días de la semana
+  y lo ocupada que esté la casa. Sirve para cotizar y para cargar los precios en Airbnb.</p>
+
+  <div class="cabs" id="cabs"></div>
+  <div id="cuerpo"><div class="tarjeta">Cargando…</div></div>
+</div>
+
+<!-- ═══ Una noche ═══ -->
+<dialog id="dDia">
+  <div class="in">
+    <div class="cab"><h2 id="dTit">Noche</h2><button data-cerrar aria-label="Cerrar"><span class="material-icons">close</span></button></div>
+    <div class="cuerpo">
+      <div class="grande" id="dPrecio"></div>
+      <div id="dMin" class="nota"></div>
+      <ul class="motivos" id="dMotivos"></ul>
+      <p class="nota" id="dOcupada"></p>
+    </div>
+    <div class="pie">
+      <button class="btn" data-cerrar>Cerrar</button>
+      <button class="btn btn-primario" id="dFijar"><span class="material-icons">push_pin</span> Fijar un precio para este día</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ═══ Una regla ═══ -->
+<dialog id="dRegla">
+  <div class="in">
+    <div class="cab"><h2 id="rTit">Regla</h2><button data-cerrar aria-label="Cerrar"><span class="material-icons">close</span></button></div>
+    <div class="cuerpo">
+      <label class="campo" for="rNombre">Nombre</label>
+      <input type="text" id="rNombre" maxlength="60" placeholder="Ej.: Réveillon">
+      <label class="campo">Qué abarca</label>
+      <div class="seg" id="rTipo">
+        <button type="button" data-v="rango">Temporada</button><button type="button" data-v="fecha">Un día</button><button type="button" data-v="dias">Días de la semana</button>
+      </div>
+      <div id="rFechas" class="dosc" style="margin-top:8px">
+        <div><label class="campo" for="rDesde" style="margin-top:0">Desde</label><input type="date" id="rDesde"></div>
+        <div id="rHastaBox"><label class="campo" for="rHasta" style="margin-top:0">Hasta (incluido)</label><input type="date" id="rHasta"></div>
+      </div>
+      <div id="rDiasBox" hidden>
+        <label class="campo">Qué noches</label>
+        <div class="semana" id="rDias"></div>
+        <p class="nota">Se suma encima de la temporada que toque (el viernes de enero es enero y viernes).</p>
+      </div>
+      <label class="campo">Cómo cambia el precio</label>
+      <div class="seg" id="rModo">
+        <button type="button" data-v="porc">% sobre la base</button><button type="button" data-v="monto">R$ más o menos</button><button type="button" data-v="fijo">Precio fijo</button>
+      </div>
+      <div class="dosc" style="margin-top:8px">
+        <div><label class="campo" for="rValor" style="margin-top:0" id="rValorTxt">Porcentaje</label><input type="number" id="rValor" inputmode="decimal" step="1"></div>
+        <div><label class="campo" for="rMin" style="margin-top:0">Mínimo de noches</label><input type="number" id="rMin" inputmode="numeric" min="0" step="1" placeholder="sin mínimo"></div>
+      </div>
+      <p class="nota" id="rEjemplo"></p>
+      <label class="campo"><input type="checkbox" id="rActiva"> Activa</label>
+    </div>
+    <div class="pie">
+      <button class="btn peligro" id="rBorrar" hidden aria-label="Borrar esta regla"><span class="material-icons">delete_outline</span></button>
+      <button class="btn" data-cerrar>Cancelar</button>
+      <button class="btn btn-primario" id="rGuardar"><span class="material-icons">check</span> Guardar</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ═══ Calibrar con el historial de Airbnb ═══ -->
+<dialog id="dCal">
+  <div class="in">
+    <div class="cab"><h2>Calibrar con el historial de Airbnb</h2><button data-cerrar aria-label="Cerrar"><span class="material-icons">close</span></button></div>
+    <div class="cuerpo">
+      <p class="nota" style="margin-top:0">En Airbnb, quien es anfitrión entra a <b>Menú → Ganancias → Exportar CSV</b> (todo el período, «Pagos completados»)
+      y elige ese archivo acá. Se lee en este teléfono: <b>no se sube</b> y no se guardan nombres ni códigos, sólo la diaria media de cada mes.</p>
+      <input type="file" id="cArchivo" accept=".csv,text/csv">
+      <div id="cResultado"></div>
+    </div>
+    <div class="pie">
+      <button class="btn" data-cerrar>Cancelar</button>
+      <button class="btn btn-primario" id="cAplicar" disabled><span class="material-icons">auto_fix_high</span> Aplicar</button>
+    </div>
+  </div>
+</dialog>
+
+<script type="module">
+import { db, collection, onSnapshot, doc, setDoc, serverTimestamp, query, where } from './firebase-init.js';
+import { CV2 } from './nucleo.js';
+import { leerTarifa, paraGuardar, precioDelDia, sugerencia, cotizar, temporadasIniciales, leerCsvAirbnb, calibrar,
+  reglasDeCalibracion, aplicarCalibracion, leerRegla, idNuevo, sumarDias, diasEntre, iso, deIso, esFecha, DIAS_SEMANA, nombreMes } from './tarifas-core.js';
+
+CV2.registrarSW();
+const u = await CV2.verificarAuth();
+if (!CV2.puede('reservas')) { location.replace('./index.html'); throw new Error('sin permiso de reservas'); }
+CV2.renderNav('tarifas');
+
+const $ = (id) => document.getElementById(id);
+const esc = CV2.esc;
+const hoy = iso(new Date(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())));
+const plata = (n, m = 'BRL') => (m === 'BRL' ? 'R$ ' : m + ' ') + Math.round(n).toLocaleString('es-AR');
+
+// ── Estado ───────────────────────────────────────────────────
+let cabanas = [], docs = new Map(), reservas = [];
+let cabId = null, t = null;
+let mes = hoy.slice(0, 7);
+let sucio = false, temporizador = null, escribiendo = null;
+const listos = { c: false, t: false, r: false };
+const nombreDe = (c) => (c.nombre && (c.nombre.es || c.nombre.pt || c.nombre.en)) || c.id;
+const cab = () => cabanas.find((c) => c.id === cabId);
+
+// Ocupación por noche: qué cabañas están ocupadas cada día (reservas confirmadas).
+function ocupacion() {
+  const m = new Map();
+  for (const r of reservas) {
+    if (r.estado !== 'confirmada' || !esFecha(r.checkIn) || !esFecha(r.checkOut)) continue;
+    for (let d = r.checkIn; d < r.checkOut; d = sumarDias(d, 1)) { if (!m.has(d)) m.set(d, new Set()); m.get(d).add(r.cabanaId); }
+  }
+  return m;
+}
+function ctxDe(dia, occ) {
+  const s = occ.get(dia) || new Set();
+  const otras = cabanas.filter((c) => c.id !== cabId);
+  return { hoy, ocupada: s.has(cabId), otrasOcupadas: otras.length ? otras.filter((c) => s.has(c.id)).length / otras.length : 0 };
+}
+
+// ── Guardar ──────────────────────────────────────────────────
+function marcar(txt, mal) { const g = $('guardado'); if (!g) return; g.textContent = txt; g.className = 'guardado' + (mal ? ' mal' : ''); }
+function cambio() { sucio = true; marcar('Guardando…'); pintar(); clearTimeout(temporizador); temporizador = setTimeout(escribir, 500); }
+async function escribir() {
+  clearTimeout(temporizador);
+  if (!cabId || !t || !sucio) return;
+  if (escribiendo) { await escribiendo; if (!sucio) return; }
+  sucio = false;
+  escribiendo = setDoc(doc(db, 'tarifas', cabId), { ...paraGuardar(t), actualizadoEn: serverTimestamp(), actualizadoPor: u.nombre || u.email || '' })
+    .then(() => { if (!sucio) marcar('✓ Guardado'); })
+    .catch((e) => { sucio = true; marcar(e && e.code === 'permission-denied' ? '⚠ No se guardó: falta publicar las reglas · tocá para reintentar' : '⚠ No se guardó · tocá para reintentar', true); })
+    .finally(() => { escribiendo = null; });
+  await escribiendo;
+}
+window.addEventListener('pagehide', () => { if (sucio) escribir(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && sucio) escribir(); });
+
+// ── Pintar ───────────────────────────────────────────────────
+function pintarCabs() {
+  $('cabs').innerHTML = cabanas.map((c) => `<button data-c="${esc(c.id)}" class="${c.id === cabId ? 'on' : ''}">${esc(nombreDe(c))}</button>`).join('');
+}
+function textoImpacto(r) {
+  const v = r.valor;
+  if (r.modo === 'fijo') return plata(v, t.moneda);
+  if (r.modo === 'monto') return (v >= 0 ? '+ ' : '− ') + plata(Math.abs(v), t.moneda);
+  return (v >= 0 ? '+' : '−') + Math.abs(v) + ' %';
+}
+const fechaCorta = (s) => s ? `${Number(s.slice(8, 10))}/${Number(s.slice(5, 7))}` : '';
+function textoCuando(r) {
+  if (r.tipo === 'fecha') return fechaCorta(r.desde) + '/' + r.desde.slice(0, 4);
+  if (r.tipo === 'dias') return r.dias.map((d) => DIAS_SEMANA[d]).join(', ') + (r.desde ? ` · del ${fechaCorta(r.desde)} al ${fechaCorta(r.hasta)}` : ' · todo el año');
+  return `${fechaCorta(r.desde)} al ${fechaCorta(r.hasta)}/${r.hasta.slice(0, 4)}`;
+}
+function precioTipico(r) {
+  // Un martes cualquiera dentro de la regla (para la lista «Para Airbnb»).
+  if (r.tipo === 'dias') return null;
+  let d = r.desde;
+  for (let i = 0; i < 7 && d <= r.hasta; i++, d = sumarDias(d, 1)) if (![5, 6].includes(deIso(d).getUTCDay())) break;
+  return precioDelDia(t, d).precio;
+}
+
+function pintarCalendario(occ) {
+  const [a, m] = mes.split('-').map(Number);
+  const primero = `${mes}-01`, dias = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  const vacios = deIso(primero).getUTCDay();
+  let h = DIAS_SEMANA.map((d) => `<div class="dsem">${d}</div>`).join('');
+  for (let i = 0; i < vacios; i++) h += '<div class="dia vacio"></div>';
+  for (let i = 1; i <= dias; i++) {
+    const d = `${mes}-${String(i).padStart(2, '0')}`;
+    const c = ctxDe(d, occ), s = sugerencia(t, d, c);
+    const f = t.base ? s.precio / t.base : 1;
+    const nivel = c.ocupada ? 'ocu' : f >= 3 ? 'f4' : f >= 2 ? 'f3' : f >= 1.45 ? 'f2' : f >= 1.08 ? 'f1' : '';
+    const k = s.precio >= 1000 ? (Math.round(s.precio / 100) / 10).toLocaleString('es-AR') + ' mil' : s.precio;
+    h += `<button class="dia ${nivel} ${d === hoy ? 'hoy' : ''}" data-d="${d}">${s.minNoches > 1 ? `<span class="min">${s.minNoches}n</span>` : ''}<span class="n">${i}</span><span class="p">${k}</span></button>`;
+  }
+  const titulo0 = new Date(Date.UTC(a, m - 1, 1)).toLocaleDateString('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const titulo = titulo0.charAt(0).toUpperCase() + titulo0.slice(1);
+  return `<div class="mes-cab"><button data-mes="-1" aria-label="Mes anterior"><span class="material-icons">chevron_left</span></button><b>${esc(titulo)}</b>
+    <button data-mes="1" aria-label="Mes siguiente"><span class="material-icons">chevron_right</span></button></div>
+    <div class="grilla" id="grilla">${h}</div>
+    <div class="ley"><span><i style="background:#f7f7f2;border:1px solid #ddd"></i>base</span><span><i style="background:#fdf3d8"></i>+10 %</span><span><i style="background:#fbdfb0"></i>+45 %</span>
+      <span><i style="background:#f6b98a"></i>×2</span><span><i style="background:#ee8f74"></i>×3</span><span><i style="background:repeating-linear-gradient(135deg,#e7e7e2 0 3px,#f2f2ee 3px 6px)"></i>ocupada</span>
+      <span>«5n» = mínimo de noches</span></div>`;
+}
+
+function pintar() {
+  pintarCabs();
+  const c = cab();
+  if (!c || !t) { $('cuerpo').innerHTML = '<div class="tarjeta">No hay cabañas cargadas.</div>'; return; }
+  const occ = ocupacion();
+  const provisorias = t.reglas.some((r) => r.provisoria);
+  const sinBase = !(t.base > 0);
+  $('cuerpo').innerHTML = `
+    <div class="tarjeta">
+      <h2><span class="material-icons">payments</span>La base<small class="guardado" id="guardado"></small></h2>
+      <div class="datos">
+        <div class="dato"><small>Diaria de baja temporada</small><b>${sinBase ? '—' : plata(t.base, t.moneda)}</b></div>
+        <div class="dato"><small>Limpieza (por estadía)</small><b>${plata(t.limpieza, t.moneda)}</b></div>
+        <div class="dato"><small>Piso (nunca menos)</small><input type="number" inputmode="numeric" id="iPiso" value="${t.piso || ''}" placeholder="sin piso"></div>
+        <div class="dato"><small>Techo (nunca más)</small><input type="number" inputmode="numeric" id="iTecho" value="${t.techo || ''}" placeholder="sin techo"></div>
+      </div>
+      <p class="nota">La base, la limpieza y el extra por persona se cambian en <a href="./cabanas.html">Datos de cabañas</a> (son lo que muestra el sitio).
+      El piso conviene que cubra la limpieza y los gastos de una noche.</p>
+      ${sinBase ? '<div class="aviso">Esta cabaña no tiene diaria base: cargala en Datos de cabañas para que haya sugerencias.</div>' : ''}
+    </div>
+
+    <div class="tarjeta">
+      <h2><span class="material-icons">calendar_month</span>Precio sugerido por noche</h2>
+      ${pintarCalendario(occ)}
+      <p class="nota">Tocá una noche para ver por qué tiene ese precio. Una noche libre en los próximos ${t.ajustes.ultimoMinuto.dias} días baja ${t.ajustes.ultimoMinuto.porc} %;
+      si el resto de la casa ya está ocupado, sube ${t.ajustes.demanda.porc} %.</p>
+    </div>
+
+    <div class="tarjeta">
+      <h2><span class="material-icons">tune</span>Temporadas y reglas<small>${t.reglas.length}</small></h2>
+      ${provisorias ? `<div class="aviso">Las marcadas <span class="chip prov">provisoria</span> salen de fuentes públicas sobre Florianópolis, no de tus reservas.
+        Se reemplazan al calibrar con el historial de Airbnb.</div>` : ''}
+      ${t.calibracion ? `<p class="nota">Calibrado el ${esc(String(t.calibracion.fecha || '').slice(0, 10))} con ${t.calibracion.reservas} reservas (${t.calibracion.noches} noches).</p>` : ''}
+      <div id="reglas">${t.reglas.length ? t.reglas.map((r) => `
+        <div class="regla ${r.activa ? '' : 'off'}" data-r="${esc(r.id)}">
+          <div class="t"><b>${esc(r.nombre)}${r.provisoria ? '<span class="chip prov">provisoria</span>' : ''}${r.origen === 'calibracion' ? '<span class="chip cal">calibrada</span>' : ''}</b>
+            <small>${esc(textoCuando(r))}${r.minNoches > 1 ? ` · mínimo ${r.minNoches} noches` : ''}</small></div>
+          <div class="imp">${esc(textoImpacto(r))}${precioTipico(r) != null ? `<small>≈ ${plata(precioTipico(r), t.moneda)}/noche</small>` : ''}</div>
+        </div>`).join('') : '<p class="nota">Todavía no hay reglas: todas las noches valen la base.</p>'}</div>
+      <div class="acciones">
+        <button class="btn btn-primario" id="bNueva"><span class="material-icons">add</span> Agregar regla</button>
+        ${t.reglas.some((r) => r.origen === 'inicial') ? '' : '<button class="btn" id="bIniciales"><span class="material-icons">beach_access</span> Cargar temporadas de Florianópolis</button>'}
+        <button class="btn" id="bCalibrar"><span class="material-icons">insights</span> Calibrar con historial de Airbnb</button>
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <h2><span class="material-icons">request_quote</span>Cotizar</h2>
+      <div class="cot">
+        <div><label for="qDesde">Entrada</label><input type="date" id="qDesde"></div>
+        <div><label for="qHasta">Salida</label><input type="date" id="qHasta"></div>
+        <div><label for="qPers">Personas</label><input type="number" id="qPers" inputmode="numeric" min="1" value="${t.personasBase || 2}"></div>
+      </div>
+      <div class="res" id="qRes"></div>
+    </div>
+
+    <div class="tarjeta">
+      <h2><span class="material-icons">content_copy</span>Para cargar en Airbnb</h2>
+      <p class="nota" style="margin-top:0">Airbnb no recibe precios por el calendario (sólo fechas): se cargan a mano, período por período. Precio de un día de semana.</p>
+      <div class="res">${t.reglas.filter((r) => r.activa && r.tipo !== 'dias' && r.hasta >= hoy).sort((a, b) => a.desde.localeCompare(b.desde)).map((r) =>
+        `<div><span>${esc(r.nombre)} · ${esc(textoCuando(r))}${r.minNoches > 1 ? ` · mín. ${r.minNoches}` : ''}</span><b>${plata(precioTipico(r), t.moneda)}</b></div>`).join('') || '<div><span>Sin temporadas por venir.</span></div>'}
+        <div><span>Resto del año (base)</span><b>${plata(Math.max(t.base, t.piso || 0), t.moneda)}</b></div></div>
+      <div class="acciones"><button class="btn" id="bCopiarAirbnb"><span class="material-icons">content_copy</span> Copiar la lista</button></div>
+    </div>`;
+  pintarCotizacion();
+}
+
+function pintarCotizacion() {
+  const desde = $('qDesde')?.value, hasta = $('qHasta')?.value, pers = Number($('qPers')?.value) || 0;
+  const box = $('qRes'); if (!box) return;
+  if (!desde || !hasta) { box.innerHTML = '<p class="nota">Elegí las fechas para ver el total.</p>'; return; }
+  const occ = ocupacion(), ctx = {};
+  for (let d = desde; d < hasta; d = sumarDias(d, 1)) ctx[d] = { ...ctxDe(d, occ), ocupada: false };
+  const q = cotizar(t, desde, hasta, pers, ctx);
+  if (!q) { box.innerHTML = '<p class="nota">La salida tiene que ser después de la entrada.</p>'; return; }
+  const ocupadas = Object.keys(ctx).filter((d) => (occ.get(d) || new Set()).has(cabId));
+  box.innerHTML = `
+    ${ocupadas.length ? `<div class="aviso">⚠ ${ocupadas.length} de esas noches ya están ocupadas en esta cabaña.</div>` : ''}
+    ${!q.cumpleMinimo ? `<div class="aviso">⚠ En esas fechas el mínimo es de ${q.minNoches} noches.</div>` : ''}
+    <div><span>${q.cantidad} noche${q.cantidad === 1 ? '' : 's'} (promedio ${plata(q.subtotal / q.cantidad, q.moneda)})</span><b>${plata(q.subtotal, q.moneda)}</b></div>
+    <div><span>Limpieza</span><b>${plata(q.limpieza, q.moneda)}</b></div>
+    ${q.extra ? `<div><span>Personas extra</span><b>${plata(q.extra, q.moneda)}</b></div>` : ''}
+    <div class="tot"><span>Total</span><span>${plata(q.total, q.moneda)}</span></div>
+    <div class="acciones"><button class="btn" id="bCopiarEs"><span class="material-icons">content_copy</span> Copiar (español)</button>
+      <button class="btn" id="bCopiarPt"><span class="material-icons">content_copy</span> Copiar (português)</button></div>`;
+  const fl = (s) => s.split('-').reverse().join('/');
+  const texto = (pt) => pt
+    ? `${nombreDe(cab())}: de ${fl(desde)} a ${fl(hasta)} (${q.cantidad} noite${q.cantidad === 1 ? '' : 's'}), ${pers} pessoa${pers === 1 ? '' : 's'}.\nHospedagem ${plata(q.subtotal)} + limpeza ${plata(q.limpieza)}${q.extra ? ` + pessoas extra ${plata(q.extra)}` : ''} = total ${plata(q.total)}.`
+    : `${nombreDe(cab())}: del ${fl(desde)} al ${fl(hasta)} (${q.cantidad} noche${q.cantidad === 1 ? '' : 's'}), ${pers} persona${pers === 1 ? '' : 's'}.\nAlojamiento ${plata(q.subtotal)} + limpieza ${plata(q.limpieza)}${q.extra ? ` + personas extra ${plata(q.extra)}` : ''} = total ${plata(q.total)}.`;
+  $('bCopiarEs').onclick = () => copiar(texto(false));
+  $('bCopiarPt').onclick = () => copiar(texto(true));
+}
+async function copiar(txt) {
+  try { await navigator.clipboard.writeText(txt); CV2.toast('✓ Copiado', 'success'); }
+  catch { prompt('Copiá el texto:', txt); }
+}
+
+// ── Eventos de la página ─────────────────────────────────────
+$('cabs').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('button[data-c]'); if (!b) return;
+  await escribir(); elegir(b.dataset.c);
+});
+$('cuerpo').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button, .regla'); if (!b) return;
+  if (b.dataset.mes) { const [a, m] = mes.split('-').map(Number); const d = new Date(Date.UTC(a, m - 1 + Number(b.dataset.mes), 1)); mes = iso(d).slice(0, 7); return pintar(); }
+  if (b.dataset.d) return abrirDia(b.dataset.d);
+  if (b.dataset.r) return abrirRegla(t.reglas.find((r) => r.id === b.dataset.r));
+  if (b.id === 'bNueva') return abrirRegla(null);
+  if (b.id === 'bIniciales') return cargarIniciales();
+  if (b.id === 'bCalibrar') return abrirCalibrar();
+  if (b.id === 'bCopiarAirbnb') {
+    const lineas = t.reglas.filter((r) => r.activa && r.tipo !== 'dias' && r.hasta >= hoy).sort((a, b) => a.desde.localeCompare(b.desde))
+      .map((r) => `${r.nombre} (${textoCuando(r)}): ${plata(precioTipico(r), t.moneda)}${r.minNoches > 1 ? `, mínimo ${r.minNoches} noches` : ''}`);
+    return copiar(`${nombreDe(cab())}\n` + lineas.join('\n') + `\nResto del año: ${plata(Math.max(t.base, t.piso || 0), t.moneda)}`);
+  }
+  if (b.id === 'guardado' && sucio) return escribir();
+});
+$('cuerpo').addEventListener('change', (ev) => {
+  if (ev.target.id === 'iPiso') { t.piso = Math.max(0, Math.round(Number(ev.target.value) || 0)); cambio(); }
+  if (ev.target.id === 'iTecho') { t.techo = Math.max(0, Math.round(Number(ev.target.value) || 0)); cambio(); }
+});
+$('cuerpo').addEventListener('input', (ev) => { if (['qDesde', 'qHasta', 'qPers'].includes(ev.target.id)) pintarCotizacion(); });
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (ev) => { if (ev.target === d || ev.target.closest('[data-cerrar]')) d.close(); });
+
+function cargarIniciales() {
+  const anio = Number(hoy.slice(5, 7)) >= 4 ? Number(hoy.slice(0, 4)) : Number(hoy.slice(0, 4)) - 1;
+  if (!confirm('Se cargan las temporadas del verano ' + anio + '/' + (anio + 1) + ' de Florianópolis (Réveillon, enero, febrero, Carnaval, Semana Santa…) como PROVISORIAS. Después las podés cambiar o calibrar. ¿Seguir?')) return;
+  t.reglas.push(...temporadasIniciales(anio).map(leerRegla).filter(Boolean));
+  cambio();
+}
+
+// ── Una noche ────────────────────────────────────────────────
+let diaAbierto = null;
+function abrirDia(d) {
+  diaAbierto = d;
+  const c = ctxDe(d, ocupacion()), s = sugerencia(t, d, c);
+  $('dTit').textContent = deIso(d).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  $('dPrecio').textContent = plata(s.precio, t.moneda);
+  $('dMin').textContent = s.minNoches > 1 ? `Mínimo ${s.minNoches} noches` : 'Sin mínimo de noches';
+  $('dMotivos').innerHTML = s.motivos.map((m) => `<li>${esc(m)}</li>`).join('');
+  $('dOcupada').textContent = c.ocupada ? 'Esta noche ya está ocupada en esta cabaña.' : '';
+  $('dDia').showModal();
+}
+$('dFijar').addEventListener('click', () => {
+  $('dDia').close();
+  abrirRegla(null, { tipo: 'fecha', desde: diaAbierto, hasta: diaAbierto, modo: 'fijo', valor: sugerencia(t, diaAbierto, ctxDe(diaAbierto, ocupacion())).precio, nombre: 'Precio de un día' });
+});
+
+// ── Una regla ────────────────────────────────────────────────
+let editando = null, fTipo = 'rango', fModo = 'porc', fDias = [];
+function pintarRegla() {
+  $('rTipo').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === fTipo));
+  $('rModo').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === fModo));
+  $('rHastaBox').hidden = fTipo === 'fecha';
+  $('rDiasBox').hidden = fTipo !== 'dias';
+  $('rDias').innerHTML = DIAS_SEMANA.map((d, i) => `<button type="button" data-d="${i}" class="${fDias.includes(i) ? 'on' : ''}">${d}</button>`).join('');
+  $('rValorTxt').textContent = fModo === 'porc' ? 'Porcentaje (+ sube, − baja)' : fModo === 'monto' ? 'R$ (+ sube, − baja)' : 'Precio de la noche (R$)';
+  const v = Number($('rValor').value) || 0;
+  const ej = fModo === 'fijo' ? v : fModo === 'monto' ? t.base + v : t.base * (1 + v / 100);
+  $('rEjemplo').textContent = t.base ? `Con la base de ${plata(t.base, t.moneda)}, una noche queda en ≈ ${plata(Math.max(ej, 0), t.moneda)}${fTipo === 'dias' ? ' (fuera de temporada)' : ''}.` : '';
+}
+function abrirRegla(r, nueva) {
+  editando = r || null;
+  const x = r || { nombre: '', tipo: 'rango', desde: hoy, hasta: sumarDias(hoy, 6), dias: [5, 6], modo: 'porc', valor: 20, minNoches: 0, activa: true, ...(nueva || {}) };
+  $('rTit').textContent = r ? 'Editar regla' : 'Nueva regla';
+  $('rNombre').value = x.nombre || '';
+  fTipo = x.tipo; fModo = x.modo; fDias = [...(x.dias || [])];
+  $('rDesde').value = x.desde || ''; $('rHasta').value = x.hasta || '';
+  $('rValor').value = x.valor; $('rMin').value = x.minNoches || '';
+  $('rActiva').checked = x.activa !== false;
+  $('rBorrar').hidden = !r;
+  pintarRegla();
+  $('dRegla').showModal();
+}
+$('rTipo').addEventListener('click', (ev) => { const b = ev.target.closest('[data-v]'); if (b) { fTipo = b.dataset.v; pintarRegla(); } });
+$('rModo').addEventListener('click', (ev) => { const b = ev.target.closest('[data-v]'); if (b) { fModo = b.dataset.v; pintarRegla(); } });
+$('rDias').addEventListener('click', (ev) => { const b = ev.target.closest('[data-d]'); if (!b) return; const i = Number(b.dataset.d); fDias = fDias.includes(i) ? fDias.filter((x) => x !== i) : [...fDias, i]; pintarRegla(); });
+$('rValor').addEventListener('input', pintarRegla);
+$('rGuardar').addEventListener('click', () => {
+  const crudo = { id: editando ? editando.id : idNuevo(), nombre: $('rNombre').value, tipo: fTipo, desde: $('rDesde').value,
+    hasta: fTipo === 'fecha' ? $('rDesde').value : $('rHasta').value, dias: fDias, modo: fModo, valor: Number($('rValor').value),
+    minNoches: Number($('rMin').value) || 0, activa: $('rActiva').checked, ...(editando && editando.origen ? { origen: editando.origen } : {}) };
+  // Tocar una provisoria a mano la vuelve propia: ya no es «de las fuentes».
+  const r = leerRegla(crudo);
+  if (!r) { CV2.toast(fTipo === 'dias' ? 'Elegí al menos un día de la semana' : 'Revisá las fechas: «hasta» no puede ser antes de «desde»', 'error'); return; }
+  if (!$('rNombre').value.trim()) { CV2.toast('Ponele un nombre', 'error'); return; }
+  if (editando) { const i = t.reglas.findIndex((x) => x.id === editando.id); if (i >= 0) t.reglas[i] = r; } else t.reglas.push(r);
+  $('dRegla').close(); cambio();
+});
+$('rBorrar').addEventListener('click', () => {
+  if (!editando || !confirm('¿Borrar «' + editando.nombre + '»?')) return;
+  t.reglas = t.reglas.filter((x) => x.id !== editando.id); $('dRegla').close(); cambio();
+});
+
+// ── Calibrar ─────────────────────────────────────────────────
+let calLeido = null;
+function abrirCalibrar() { calLeido = null; $('cArchivo').value = ''; $('cResultado').innerHTML = ''; $('cAplicar').disabled = true; $('dCal').showModal(); }
+const parecido = (a, b) => { const p = (s) => new Set(String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/\W+/).filter((w) => w.length > 3)); const x = p(a), y = p(b); return [...x].filter((w) => y.has(w)).length; };
+$('cArchivo').addEventListener('change', async () => {
+  const f = $('cArchivo').files[0]; if (!f) return;
+  calLeido = leerCsvAirbnb(await f.text());
+  if (calLeido.error) { $('cResultado').innerHTML = `<div class="aviso">${esc(calLeido.error)}</div>`; $('cAplicar').disabled = true; return; }
+  const elegido = calLeido.anuncios.slice().sort((a, b) => parecido(b, nombreDe(cab())) - parecido(a, nombreDe(cab())))[0];
+  $('cResultado').innerHTML = `<p class="nota">${calLeido.filas.length} reservas leídas${calLeido.descartadas ? ` (${calLeido.descartadas} filas que no son reservas, fuera)` : ''}.</p>
+    <label class="campo" for="cAnuncio">¿Cuál anuncio es «${esc(nombreDe(cab()))}»?</label>
+    <select id="cAnuncio">${calLeido.anuncios.map((a) => `<option ${a === elegido ? 'selected' : ''}>${esc(a || '(sin nombre)')}</option>`).join('')}</select>
+    <div id="cTabla"></div>`;
+  $('cAnuncio').onchange = pintarCalTabla; pintarCalTabla();
+});
+function calDe() {
+  const a = $('cAnuncio') ? $('cAnuncio').value : '';
+  return calibrar(calLeido.filas.filter((f) => (f.anuncio || '(sin nombre)') === a), t.base, 5);
+}
+function pintarCalTabla() {
+  const cal = calDe();
+  $('cTabla').innerHTML = `<table class="tabla"><tr><th>Mes</th><th>Noches</th><th>Diaria media</th><th>× base</th></tr>
+    ${cal.meses.map((m) => `<tr><td>${nombreMes(m.mes)}</td><td>${m.noches}</td><td>${m.noches ? plata(m.adr, t.moneda) : '—'}</td><td class="${m.factor == null ? 'sin' : ''}">${m.factor == null ? (m.noches ? 'pocas' : '—') : m.factor.toLocaleString('es-AR')}</td></tr>`).join('')}</table>
+    <p class="nota">Base usada: ${plata(cal.referencia, t.moneda)}. Un mes con menos de 5 noches no da factor. Al aplicar, cada mes con factor queda como una temporada
+    «calibrada» y reemplaza a la provisoria de ese mes; Réveillon, Carnaval, Semana Santa y lo que cargaste a mano no se tocan.</p>`;
+  $('cAplicar').disabled = !cal.meses.some((m) => m.factor != null);
+}
+$('cAplicar').addEventListener('click', () => {
+  const cal = calDe();
+  const anio = Number(hoy.slice(5, 7)) >= 4 ? Number(hoy.slice(0, 4)) : Number(hoy.slice(0, 4)) - 1;
+  const nuevas = reglasDeCalibracion(cal, anio).map(leerRegla).filter(Boolean);
+  t.reglas = aplicarCalibracion(t.reglas, nuevas);
+  t.calibracion = { fecha: new Date().toISOString(), reservas: cal.reservas, noches: cal.noches, referencia: cal.referencia,
+    meses: cal.meses.map((m) => ({ mes: m.mes, noches: m.noches, adr: m.adr, factor: m.factor })) };
+  calLeido = null; $('cArchivo').value = '';
+  $('dCal').close(); cambio();
+  CV2.toast(`✓ ${nuevas.length} mes${nuevas.length === 1 ? '' : 'es'} calibrado${nuevas.length === 1 ? '' : 's'}`, 'success');
+});
+
+// ── Elegir y escuchar la base (al final, regla 3.2) ──────────
+function elegir(id) {
+  cabId = id; try { localStorage.setItem('tarifas-cab', id); } catch {}
+  t = leerTarifa(docs.get(id), cab()); marcar(''); pintar();
+}
+function rearmar() {
+  if (!(listos.c && listos.t && listos.r)) return;
+  if (!cabanas.length) { cabId = null; t = null; return pintar(); }
+  if (!cabId || !cab()) {
+    let g = null; try { g = localStorage.getItem('tarifas-cab'); } catch {}
+    const q = new URLSearchParams(location.search).get('c');
+    return elegir((cabanas.find((c) => c.id === q) || cabanas.find((c) => c.id === g) || cabanas[0]).id);
+  }
+  if (!sucio && !escribiendo && !document.querySelector('dialog[open]')) t = leerTarifa(docs.get(cabId), cab());
+  const foco = document.activeElement && document.activeElement.id;
+  if (['iPiso', 'iTecho', 'qDesde', 'qHasta', 'qPers'].includes(foco)) return;     // no se repinta mientras escribe
+  pintar();
+}
+const falla = (que, k) => (e) => { console.error(e); listos[k] = true; CV2.toast('No se pudo leer ' + que + ' (' + (e.code || e.message) + ')', 'error'); rearmar(); };
+onSnapshot(collection(db, 'cabanas'), (s) => { cabanas = []; s.forEach((d) => { const x = { id: d.id, ...d.data() }; if (x.activa !== false) cabanas.push(x); });
+  cabanas.sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)); listos.c = true; rearmar(); }, falla('las cabañas', 'c'));
+onSnapshot(collection(db, 'tarifas'), (s) => { docs = new Map(); s.forEach((d) => docs.set(d.id, d.data())); listos.t = true; rearmar(); }, (e) => {
+  listos.t = true; if (e && e.code === 'permission-denied') CV2.toast('Falta publicar las reglas de Firestore (tarifas)', 'error'); else falla('las tarifas', 't')(e); rearmar(); });
+onSnapshot(query(collection(db, 'reservas'), where('checkOut', '>=', sumarDias(hoy, -1))), (s) => { reservas = []; s.forEach((d) => reservas.push(d.data())); listos.r = true; rearmar(); }, falla('las reservas', 'r'));
+</script>
+</body>
+</html>

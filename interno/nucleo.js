@@ -422,6 +422,7 @@ CV2.NAV = [
   { id: 'reservas', label: 'Reservas', href: './reservas.html', icono: 'king_bed', permiso: 'reservas', grupo: 'alojamiento' },
   // 26-nov-2026 (Mauro): el inventario de cada cabaña —ítems, fotos, cantidades y secciones— en su propia pantalla.
   // Lo escribe quien edita cabañas (`contenido`); la lista simple que lee el control se deriva sola.
+  { id: 'tarifas', label: 'Tarifas', href: './tarifas.html', icono: 'sell', permiso: 'reservas', grupo: 'alojamiento' },
   { id: 'inventario', label: 'Inventario', href: './inventario.html', icono: 'inventory_2', permiso: 'contenido', grupo: 'alojamiento' },
   { id: 'clientes', label: 'Clientes', href: './clientes.html', icono: 'contacts', permiso: 'reservas', grupo: 'alojamiento' },
   // 18-oct-2026: los pedidos de alquiler de los grupos de Facebook, para todo
