@@ -1,12 +1,29 @@
 # CASA VERDE CANAS — Documentación del sistema
 
-**Edición del 26 de noviembre de 2026** (la última reescritura entera fue la del 31 de julio, tanda 11.23; desde ahí se corrige por partes: ver «Retiros del 9-nov-2026» y cada sección con su fecha)
+**Edición del 30 de noviembre de 2026** (la última reescritura entera fue la del 31 de julio, tanda 11.23; desde ahí se corrige por partes: ver «Retiros del 9-nov-2026» y cada sección con su fecha)
 
 Los tres documentos del proyecto en un solo archivo, para subirlo de una vez al
 conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 `Master_briefing_vN.md`; su contenido no cambió, solo viven juntos.
 
 ---
+
+## El agente y los calendarios de Airbnb, 30-nov-2026 (`firestore.rules`)
+
+Mauro: «haz la modificación en la base para modificar y ordenar el calendario». La Tiny (c4) no tenía su calendario de Airbnb cargado
+y el agente no podía ni ver qué cabañas lo tienen: las direcciones `.ics` viven en **`config/airbnb`** (`{ ics: { c1: 'https://…ics' } }`),
+y `config` estaba cerrado para el agente.
+
+- **Una puerta angosta, no `config` abierto.** La regla `match /config/airbnb` deja al agente `get` (nunca `list`) y `create`/`update`
+  (sólo si `ics` es un mapa); no borra. El resto de `config` sigue cerrado para él. **Hay que publicar `interno/firestore.rules`.**
+- **Herramienta** (`datos/herramientas/firestore.mjs`, banco `pruebas/herramientas/firestore.mjs`):
+  `casaverde calendarios` (estado de cada cabaña: si tiene dirección y de qué sitio, el chequeo de `airbnb_estado`, y la dirección
+  PROPIA para pegar en Airbnb), `calendarios poner <cabaña> <VARIABLE_DE_ENTORNO>` y `calendarios quitar <cabaña>`. Nunca imprime una
+  dirección (llevan su propia clave `?s=` y el código de cada reserva); sólo acepta `https` de `airbnb.*` terminadas en `.ics`;
+  cada cambio deja antes su copia en `_historial` (sin copia no hay cambio). Sigue en `selladas` para leer, listar o escribir comunes.
+- Lo mejor sigue siendo cargar la dirección desde el botón **Airbnb** de Reservas; la herramienta es para verificar y ordenar.
+- Nota aparte: el filtro de `airbnb-ical` (Netlify) acepta `https://airbnb.<hasta 8 letras o puntos>/calendar/ical/`, así que
+  admitiría un dominio ajeno tipo `airbnb.com.x.io`; conviene ajustarlo a una lista exacta (cambiar una función es subir el zip a mano).
 
 ## Inventario de cabañas y espacios comunes, con estado y mantenimiento, 26-nov-2026 (`cv2-shell-v154`, `inventario-2`)
 

@@ -327,6 +327,20 @@ service cloud.firestore {
       allow read: if esAgente();
     }
 
+    // [CALENDARIOS · 30-nov-2026] Una puerta angosta a los calendarios .ics de
+    // Airbnb, que viven en config/airbnb ({ ics: { cabanaId: 'https://…ics' } }).
+    // Pedido de Mauro: «haz la modificación en la base para modificar y ordenar
+    // el calendario». El agente LEE el documento (get, nunca list) y lo CREA o
+    // EDITA —con su copia previa en _historial, que lo exige la herramienta—;
+    // no lo borra. `config` entero sigue cerrado para el agente (el comodín de
+    // arriba lo excluye): sólo se abre ESTE documento. La herramienta
+    // (`firestore.mjs casaverde calendarios`) nunca imprime una dirección y sólo
+    // acepta .ics de Airbnb. Hay que publicar estas reglas.
+    match /config/airbnb {
+      allow get: if esAgente();
+      allow create, update: if esAgente() && request.resource.data.ics is map;
+    }
+
     // ═══ PERSONAS ════════════════════════════════════════════
     // Lectura del PROPIO perfil para cualquiera con sesión: 'verificarAuth'
     // necesita leerlo ANTES de saber si está activo (si acá se exigiera
