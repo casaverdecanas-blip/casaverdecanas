@@ -910,6 +910,21 @@ CV2.renderNav = function (activo) {
 // ═════════════════════════════════════════════════════════════
 
 CV2._hojaReporte = null;
+CV2.MAX_FOTOS_REPORTE = 3;
+CV2._repFotos = [];
+CV2._urlsFotos = [];
+
+/* Las miniaturas de las capturas elegidas (se pintan desde el archivo: todavía no se subió nada) y el botón, que se apaga al llegar al tope. */
+CV2._pintarFotosReporte = function () {
+  const h = CV2._hojaReporte && CV2._hojaReporte.hoja; if (!h) return;
+  CV2._urlsFotos.forEach((u) => URL.revokeObjectURL(u));
+  CV2._urlsFotos = (CV2._repFotos || []).map((f) => URL.createObjectURL(f));
+  h.querySelector('#cv-rep-fotos').innerHTML = CV2._urlsFotos.map((u, i) =>
+    '<span class="cv-rep-mini"><img src="' + u + '" alt="Captura ' + (i + 1) + '">'
+    + '<button type="button" data-quitar="' + i + '" aria-label="Quitar la captura ' + (i + 1) + '">✕</button></span>').join('');
+  const b = h.querySelector('#cv-rep-foto');
+  b.hidden = (CV2._repFotos || []).length >= CV2.MAX_FOTOS_REPORTE;
+};
 
 CV2.reportar = function () {
   if (!CV2._hojaReporte) {
@@ -928,6 +943,10 @@ CV2.reportar = function () {
       + '<textarea id="cv-rep-que" rows="3" placeholder="Toqué Cobrar y no hizo nada."></textarea>'
       + '<label for="cv-rep-esp">¿Qué esperabas que pasara?</label>'
       + '<textarea id="cv-rep-esp" rows="2" placeholder="Que guardara el pago."></textarea>'
+      // 2-dic-2026 (pedido de Flor/Mauro): el lugar para cargar capturas de pantalla o fotos. Se suben al ENVIAR, no al elegirlas.
+      + '<label>Captura o foto <small>(opcional, hasta 3)</small></label>'
+      + '<div class="cv-rep-fotos" id="cv-rep-fotos"></div>'
+      + '<button type="button" class="btn" id="cv-rep-foto">📎 Agregar captura o foto</button>'
       + '<label>¿Te deja trabajar?</label>'
       + '<div class="cv-rep-seg" id="cv-rep-grav">'
       + '<button type="button" data-v="molesta" class="activo">Molesta, pero sigo</button>'
@@ -945,6 +964,19 @@ CV2.reportar = function () {
       hoja.querySelectorAll('#cv-rep-grav button')
         .forEach((x) => x.classList.toggle('activo', x === b));
     });
+    // Las capturas: se eligen con la misma hoja de siempre (cámara o archivos), se ven chicas y se pueden sacar; se suben al enviar.
+    hoja.querySelector('#cv-rep-foto').addEventListener('click', async () => {
+      if ((CV2._repFotos || []).length >= CV2.MAX_FOTOS_REPORTE) return;
+      const f = await CV2.pedirImagen({ titulo: 'Captura de pantalla o foto del problema' });
+      if (!f) return;
+      (CV2._repFotos ||= []).push(f);
+      CV2._pintarFotosReporte();
+    });
+    hoja.querySelector('#cv-rep-fotos').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-quitar]'); if (!b) return;
+      (CV2._repFotos || []).splice(Number(b.dataset.quitar), 1);
+      CV2._pintarFotosReporte();
+    });
     CV2._hojaReporte = { tapa, hoja };
   }
 
@@ -954,6 +986,8 @@ CV2.reportar = function () {
   hoja.querySelector('#cv-rep-esp').value = '';
   hoja.querySelector('#cv-rep-estado').textContent = '';
   hoja.querySelector('#cv-rep-enviar').disabled = false;
+  CV2._repFotos = [];
+  CV2._pintarFotosReporte();
   tapa.classList.add('abierta');
   hoja.classList.add('abierta');
 
@@ -988,6 +1022,15 @@ CV2._enviarReporte = async function (cerrar) {
     // llamarse sola no debe depender de que alguien haya cargado antes.
     await cargarFirebase();
     const u = CV2.usuario || {};
+    // Las capturas se suben ACÁ, al enviar (no al elegirlas). Si una no sube, no se manda nada y el texto queda escrito.
+    const imagenes = [];
+    const fotos = (CV2._repFotos || []).slice(0, CV2.MAX_FOTOS_REPORTE);
+    for (let i = 0; i < fotos.length; i++) {
+      est.textContent = 'Subiendo la captura ' + (i + 1) + ' de ' + fotos.length + '…';
+      try { imagenes.push(await CV2.subirImagen(fotos[i], 'reportes')); }
+      catch (e) { est.textContent = 'No se pudo subir la captura ' + (i + 1) + ' (' + (e && e.message ? e.message : e) + '). No se mandó nada: probá de nuevo o sacala.'; b.disabled = false; return; }
+    }
+    est.textContent = 'Enviando…';
     const ref = await addDoc(collection(db, 'reportes'), {
       uid: u.uid || '',
       nombre: u.nombre || '',
@@ -995,6 +1038,8 @@ CV2._enviarReporte = async function (cerrar) {
       pagina: CV2._paginaActual(),
       texto: que,
       esperaba: esp,
+      // `imagen` es la primera (la que lee quien sólo mira una) e `imagenes` son todas: capturas de pantalla o fotos de quien reporta.
+      ...(imagenes.length ? { imagen: imagenes[0], imagenes } : {}),
       gravedad: hoja.querySelector('#cv-rep-grav button.activo').dataset.v,
       // El navegador ayuda a reproducir: una falla que sólo pasa en un iPhone
       // es otra falla. Recortado, que el entero no aporta nada más.

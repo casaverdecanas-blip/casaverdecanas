@@ -8,6 +8,21 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 
 ---
 
+## Calendario siempre con su barra, y capturas en los reportes, 2-dic-2026 (`cv2-shell-v161`)
+
+Pedido de Flor y Mauro, dos cosas:
+- **Calendario (`calendario.html`):** cada día dibuja **una barra de color por cada cabaña ocupada, nunca «+N»**. Antes se pintaban las tres primeras
+  reservas del día y el resto se resumía en «+1»: con las cuatro cabañas ocupadas, la Tiny (la dorada) a veces quedaba sin barra, según el orden en
+  que habían entrado las reservas. Ahora van todas, ordenadas por el orden fijo de las cabañas (`orden`), y la celda sube a 66 px para que entren
+  las cuatro. El color de cada cabaña sigue siendo el de su posición en la lista.
+- **Capturas en «Reportar una falla» (`CV2.reportar`, `nucleo.js`):** la hoja tiene **«📎 Agregar captura o foto»** (el selector de siempre, cámara o
+  archivos; hasta **3**; miniatura con ✕). **Se suben al enviar**, no al elegirlas (`CV2.subirImagen`, carpeta `reportes`); si una no sube no se manda
+  nada y el texto queda. El reporte lleva **`imagen`** (la primera) e **`imagenes`** (todas); sin capturas no lleva ninguno de los dos campos. La regla de
+  `reportes/` no limita los campos: **no hace falta publicar reglas**. `ronda.mjs abrir` imprime todas las capturas de un reporte. Lo mismo, en Timón,
+  es `sugerir-26`.
+
+---
+
 ## El control del MEI de Esteban, 30-nov-2026 (`cv2-shell-v160`, `mei-1`)
 
 Contexto: desde mediados de noviembre los cobros de Airbnb entran a la cuenta de Esteban, que es MEI (plan `casaverde:A9`, aprobado el 14-nov;

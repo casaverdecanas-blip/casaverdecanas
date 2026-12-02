@@ -594,7 +594,9 @@
 //   WhatsApp; recuadro «¿Vienen en grupo?» (paquetes con varias cabañas, pedidos especiales). textos-sitio.js +7 claves (161).
 // v160 (30-nov-2026) — mei-1: «Control del MEI» (mei.html + mei-core.js), los depósitos de la cuenta de Esteban contra el límite del año;
 //   permiso nuevo `mei` en CV2.PERMISOS y entrada en el menú de Plata.
-const VERSION = 'cv2-shell-v160';
+// v161 (2-dic-2026) — calendario.html: una barra por cada cabaña ocupada, nunca «+N»; «Reportar una falla» con hasta tres capturas o fotos
+//   (nucleo.js + design-system.css); manual al día.
+const VERSION = 'cv2-shell-v161';
 
 const SHELL = [
   './',

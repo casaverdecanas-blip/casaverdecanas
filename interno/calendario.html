@@ -15,7 +15,7 @@
   .grilla { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 10px; }
   .dow { text-align: center; font-size: .7rem; color: var(--gris); padding: 3px 0; }
   .dia {
-    min-height: 62px; background: #fff; border: 1px solid var(--linea);
+    min-height: 66px; background: #fff; border: 1px solid var(--linea);
     border-radius: 8px; padding: 3px 4px; cursor: pointer; overflow: hidden;
   }
   .dia.fuera { opacity: .35; }
@@ -95,6 +95,7 @@ const nomCab = (id) => {
 const iso = (a, m, d) => `${a}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 
+const ordenCab = (id) => { const i = cabanas.findIndex((c) => c.id === id); return i < 0 ? 99 : i; };
 const activasEn = (d) => reservas.filter((r) =>
   r.estado === 'confirmada' && r.checkIn <= d && r.checkOut > d);
 
@@ -115,11 +116,14 @@ function render() {
   }
   for (let d = 1; d <= diasMes; d++) {
     const fecha = iso(anio, mes, d);
-    const acts = activasEn(fecha);
-    const barras = acts.slice(0, 3).map((r) =>
+    // 2-dic-2026 (pedido de Flor/Mauro): SIEMPRE la barra de color de cada cabaña ocupada, nunca «+1». Antes se dibujaban las tres
+    // primeras reservas del día y el resto se resumía en «+N»: con cuatro cabañas ocupadas, la Tiny a veces quedaba afuera. Ahora van
+    // todas, en el orden fijo de las cabañas (así cada color cae siempre en el mismo renglón).
+    const acts = activasEn(fecha).sort((a, b) => ordenCab(a.cabanaId) - ordenCab(b.cabanaId));
+    const barras = acts.map((r) =>
       `<div class="barra${r.checkIn === fecha ? ' entrada' : ''}" style="background:${colorCab(r.cabanaId)};"></div>`).join('');
     h += `<div class="dia${fecha === hoy ? ' hoy' : ''}${fecha === diaSel ? ' sel' : ''}" onclick="verDia('${fecha}')">
-      <span class="n">${d}</span>${barras}${acts.length > 3 ? '<span class="n">+' + (acts.length - 3) + '</span>' : ''}</div>`;
+      <span class="n">${d}</span>${barras}</div>`;
   }
   $('grilla').innerHTML = h;
 
