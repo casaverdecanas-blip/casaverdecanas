@@ -596,7 +596,9 @@
 //   permiso nuevo `mei` en CV2.PERMISOS y entrada en el menú de Plata.
 // v161 (2-dic-2026) — calendario.html: una barra por cada cabaña ocupada, nunca «+N»; «Reportar una falla» con hasta tres capturas o fotos
 //   (nucleo.js + design-system.css); manual al día.
-const VERSION = 'cv2-shell-v161';
+// v162 (2-dic-2026) — calendario-1: cada cabaña con su color y su RENGLÓN fijo en el calendario de ocupación (cabanas/{id}.calendario), editables
+//   en Datos de cabañas; calendario-core.js al SHELL.
+const VERSION = 'cv2-shell-v162';
 
 const SHELL = [
   './',
@@ -607,6 +609,7 @@ const SHELL = [
   './inventario.html',
   './tarifas.html',
   './informes-airbnb.html',
+  './calendario-core.js',
   './mei.html',
   './mei-core.js',
   './tarifas-core.js',

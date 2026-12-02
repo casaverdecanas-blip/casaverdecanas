@@ -24,6 +24,8 @@
   .dia .n { font-size: .72rem; color: var(--gris); }
   .barra { height: 7px; border-radius: 4px; margin-top: 2px; opacity: .85; }
   .barra.entrada { border-left: 3px solid #123c0e; }
+  .barra.vacia { visibility: hidden; }                     /* el hueco de una cabaña libre: mantiene su renglón */
+  .barra.doble { box-shadow: 0 0 0 2px #c0392b; }          /* dos reservas en la misma cabaña el mismo día: un choque */
   .leyenda { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: .78rem; color: var(--gris); }
   .leyenda span { display: inline-flex; align-items: center; gap: 5px; }
   .leyenda i { width: 14px; height: 8px; border-radius: 4px; display: inline-block; }
@@ -69,6 +71,7 @@
 import { db, collection, query, onSnapshot, getDocs } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
 import { RCore } from './reservas-core.js';
+import { lugaresDelCalendario, renglonesDelDia } from './calendario-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -82,11 +85,10 @@ let cabanas = [];
 let anio, mes;             // mes 0-11
 let diaSel = null;
 
-const COLORES_CAB = ['#2a9d8f', '#e76f51', '#4361ee', '#b8860b', '#7209b7'];
-const colorCab = (id) => {
-  const i = cabanas.findIndex((x) => x.id === id);
-  return COLORES_CAB[(i < 0 ? COLORES_CAB.length - 1 : i) % COLORES_CAB.length];
-};
+// calendario-1 (2-dic-2026): el color y el RENGLÓN de cada cabaña viven en `cabanas/{id}.calendario` ({ color, fila }) y se editan en «Datos
+// de cabañas». Cada cabaña ocupa SIEMPRE su renglón dentro de la casilla del día, esté o no ocupada (queda el hueco).
+let lugares = {};
+const colorCab = (id) => (lugares[id] && lugares[id].color) || '#6c757d';
 const nomCab = (id) => {
   const c = cabanas.find((x) => x.id === id);
   const n = c?.nombre;
@@ -95,7 +97,6 @@ const nomCab = (id) => {
 const iso = (a, m, d) => `${a}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 
-const ordenCab = (id) => { const i = cabanas.findIndex((c) => c.id === id); return i < 0 ? 99 : i; };
 const activasEn = (d) => reservas.filter((r) =>
   r.estado === 'confirmada' && r.checkIn <= d && r.checkOut > d);
 
@@ -116,18 +117,17 @@ function render() {
   }
   for (let d = 1; d <= diasMes; d++) {
     const fecha = iso(anio, mes, d);
-    // 2-dic-2026 (pedido de Flor/Mauro): SIEMPRE la barra de color de cada cabaña ocupada, nunca «+1». Antes se dibujaban las tres
-    // primeras reservas del día y el resto se resumía en «+N»: con cuatro cabañas ocupadas, la Tiny a veces quedaba afuera. Ahora van
-    // todas, en el orden fijo de las cabañas (así cada color cae siempre en el mismo renglón).
-    const acts = activasEn(fecha).sort((a, b) => ordenCab(a.cabanaId) - ordenCab(b.cabanaId));
-    const barras = acts.map((r) =>
-      `<div class="barra${r.checkIn === fecha ? ' entrada' : ''}" style="background:${colorCab(r.cabanaId)};"></div>`).join('');
+    // 2-dic-2026 (pedido de Flor/Mauro): SIEMPRE la barra de color de cada cabaña ocupada, nunca «+1» (antes se cortaba en tres y la Tiny
+    // quedaba en un «+1»), y cada cabaña en SU renglón, en el mismo nivel todos los días: si no está ocupada, queda el hueco.
+    const barras = renglonesDelDia(activasEn(fecha), lugares, fecha).map((b) => b
+      ? `<div class="barra${b.entrada ? ' entrada' : ''}${b.doble ? ' doble' : ''}" style="background:${b.color};"></div>`
+      : '<div class="barra vacia"></div>').join('');
     h += `<div class="dia${fecha === hoy ? ' hoy' : ''}${fecha === diaSel ? ' sel' : ''}" onclick="verDia('${fecha}')">
       <span class="n">${d}</span>${barras}</div>`;
   }
   $('grilla').innerHTML = h;
 
-  $('leyenda').innerHTML = cabanas.map((c) =>
+  $('leyenda').innerHTML = [...cabanas].sort((a, b) => (lugares[a.id]?.fila ?? 99) - (lugares[b.id]?.fila ?? 99)).map((c) =>
     `<span><i style="background:${colorCab(c.id)};"></i>${esc(nomCab(c.id))}</span>`).join('')
     + '<span><i style="background:#888;border-left:3px solid #123c0e;"></i>día de entrada</span>';
 
@@ -219,6 +219,7 @@ if (_d && /^\d{4}-\d{2}-\d{2}$/.test(_d)) {
 const sc = await getDocs(collection(db, 'cabanas'));
 sc.forEach((d) => cabanas.push({ id: d.id, ...d.data() }));
 cabanas.sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
+lugares = lugaresDelCalendario(cabanas);
 
 // ═══ Suscripción — AL FINAL ═══════════════════════════════
 onSnapshot(query(collection(db, 'reservas')), (snap) => {

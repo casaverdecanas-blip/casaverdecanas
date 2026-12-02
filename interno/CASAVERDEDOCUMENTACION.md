@@ -8,13 +8,21 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 
 ---
 
-## Calendario siempre con su barra, y capturas en los reportes, 2-dic-2026 (`cv2-shell-v161`)
+## Calendario siempre con su barra, y capturas en los reportes, 2-dic-2026 (`cv2-shell-v161`; renglón fijo por cabaña: `v162`, `calendario-1`)
 
 Pedido de Flor y Mauro, dos cosas:
 - **Calendario (`calendario.html`):** cada día dibuja **una barra de color por cada cabaña ocupada, nunca «+N»**. Antes se pintaban las tres primeras
   reservas del día y el resto se resumía en «+1»: con las cuatro cabañas ocupadas, la Tiny (la dorada) a veces quedaba sin barra, según el orden en
   que habían entrado las reservas. Ahora van todas, ordenadas por el orden fijo de las cabañas (`orden`), y la celda sube a 66 px para que entren
-  las cuatro. El color de cada cabaña sigue siendo el de su posición en la lista.
+  las cuatro.
+- **Cada cabaña, en SU renglón (`calendario-1`, v162; pedido de Flor y Mauro: «además del color también guardar la posición y respetar siempre
+  en la visualización, ocupadas o no, cada cabaña en su línea, en su mismo nivel»):** el color y el renglón viven juntos en
+  `cabanas/{id}.calendario = { color: '#rrggbb', fila: 1..N }` y se editan en **Datos de cabañas** («Color en el calendario» y «Renglón en el
+  calendario»; dos cabañas no comparten renglón). La casilla de cada día tiene **un renglón por cabaña**: si la cabaña está ocupada se ve su barra de color;
+  si no, queda el **hueco** (así la Tiny está siempre en el cuarto, el departamento en el tercero…, y todas las casillas tienen la misma altura). Una cabaña
+  sin nada guardado toma el color y el renglón de su lugar en la lista (`orden`), que es como se pintaba hasta ahora; las cuatro actuales se guardaron
+  con esos mismos valores el 2-dic. La lógica está en `interno/calendario-core.js` (banco `calendario.mjs`). Un **choque** (dos reservas activas en la misma
+  cabaña el mismo día) se marca con un borde rojo en la barra.
 - **Capturas en «Reportar una falla» (`CV2.reportar`, `nucleo.js`):** la hoja tiene **«📎 Agregar captura o foto»** (el selector de siempre, cámara o
   archivos; hasta **3**; miniatura con ✕). **Se suben al enviar**, no al elegirlas (`CV2.subirImagen`, carpeta `reportes`); si una no sube no se manda
   nada y el texto queda. El reporte lleva **`imagen`** (la primera) e **`imagenes`** (todas); sin capturas no lleva ninguno de los dos campos. La regla de
@@ -1299,7 +1307,7 @@ pagadoFecha, pagadoMonto, pagadoPor, movimientoId, anteriorId, creadoEn, creadoP
 
 ### `cabanas/{c1|c2|c3}`
 `nombre {es,pt,en}, descripcion {es,pt,en}, capacidad {base, max, condicionMax}, orden, activa,
-tarifas {noche, limpieza, extraPersona, moneda}, amenities [], fotos [url], calendarId,
+tarifas {noche, limpieza, extraPersona, moneda}, calendario {color, fila} (calendario-1: el color y el renglón en el calendario de ocupación), amenities [], fotos [url], calendarId,
 airbnbUrl, notaEspecial {es,pt,en}, inventarioBase [{item, cantidad, categoria?}],
 guia {es,pt,en}, guiaFotos [{url, pie {es,pt,en}}]`
 · **`guia` y `guiaFotos`** (23-nov-2026): lo que lee el huésped al escanear el QR de ese alojamiento

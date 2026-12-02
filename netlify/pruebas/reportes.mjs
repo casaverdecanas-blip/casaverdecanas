@@ -1,14 +1,13 @@
-// Banco de «Reportar una falla» con capturas (interno/nucleo.js) y del calendario — sin red ni npm:
+// Banco de «Reportar una falla» con capturas (interno/nucleo.js) — sin red ni npm (el calendario tiene el suyo: calendario.mjs):
 //   node netlify/pruebas/reportes.mjs
 // Lo que importa (2-dic-2026, Flor y Mauro): un reporte puede llevar hasta tres capturas que se suben AL ENVIAR (no al elegirlas);
-// si una no sube no se manda nada; el reporte lleva `imagen` e `imagenes`; el calendario dibuja una barra por cabaña, nunca «+N».
+// si una no sube no se manda nada; el reporte lleva `imagen` e `imagenes`.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
 let pasadas = 0, fallidas = 0;
 const prueba = (n, f) => { try { f(); pasadas++; console.log("  ✓ " + n); } catch (e) { fallidas++; console.log("  ✗ " + n + "\n      " + e.message); } };
 const nu = fs.readFileSync("interno/nucleo.js", "utf8");
-const cal = fs.readFileSync("interno/calendario.html", "utf8");
 const regla = fs.readFileSync("interno/firestore.rules", "utf8");
 
 prueba("el reporte tiene su lugar para capturas: hasta tres, con el selector de cámara o archivos", () => {
@@ -32,12 +31,5 @@ prueba("al abrir la hoja las capturas anteriores no quedan, y la regla de report
   const r = regla.slice(regla.indexOf("match /reportes/{id}"), regla.indexOf("match /reportes/{id}") + 600);
   assert.ok(/allow create: if activo\(\)/.test(r) && !/hasOnly|keys\(\)/.test(r));
 });
-prueba("calendario: una barra por cada cabaña ocupada, en el orden de las cabañas, y nunca «+N»", () => {
-  assert.ok(!/slice\(0, *3\)/.test(cal), "ya no se cortan en tres");
-  assert.ok(!/'<span class="n">\+'/.test(cal), "ya no hay «+N»");
-  assert.match(cal, /activasEn\(fecha\)\.sort\(\(a, b\) => ordenCab\(a\.cabanaId\) - ordenCab\(b\.cabanaId\)\)/);
-  assert.match(cal, /const barras = acts\.map\(/);
-});
-
 console.log(`\n  ${pasadas} pasan, ${fallidas} fallan\n`);
 process.exit(fallidas ? 1 : 0);
