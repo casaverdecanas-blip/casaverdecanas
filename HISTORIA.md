@@ -457,3 +457,15 @@ El reglamento propio y completo sigue siendo
 `interno/CASAVERDEDOCUMENTACION.md`: los protocolos de `datos` mandan sobre lo
 que es común a los tres sitios, y este documento sobre lo que es propio de Casa
 Verde.
+
+
+---
+
+## 3-dic-2026 — una página por alojamiento (alojamiento-1)
+
+Mauro preguntó si lo que se había hecho para el Paseo (páginas por espacio para el buscador) estaba hecho en Casa Verde. Estaba lo básico (título, canonical,
+datos estructurados de la casa, mapa del sitio), pero no una página por cabaña, y `sitemap.xml` no tenía `opiniones.html` aunque la documentación decía que sí.
+Se sumaron `alquiler-cabana-vista-bosque`, `alquiler-loft-terraza`, `alquiler-departamento-familias` y `alquiler-studio-tiny-house` (en español; el texto fijo no
+lleva un precio ni una cantidad, para que no mienta el día que cambien: eso viene de la base), enlazadas desde la tarjeta de cada cabaña y el pie de la portada,
+y se arregló el sitemap. Quedan pendientes las versiones en portugués e inglés (con `hreflang`) y que Mauro pida la indexación en Search Console y cree el
+perfil de Google Business.

@@ -668,6 +668,11 @@ Deploys → un despliegue anterior → *Publish deploy*.
 ```
 /index.html              → EL SITIO PÚBLICO (portada trilingüe). NO redirige al login.
 /recuerdos.html          → el muro de recuerdos (se entra por el QR)
+/alquiler-*.html         → UNA PÁGINA POR ALOJAMIENTO (cabana-vista-bosque, loft-terraza, departamento-familias, studio-tiny-house;
+                           alojamiento-1, 3-dic-2026) con su `alojamiento.css` y `alojamiento.js`: texto fijo y genérico
+                           para el buscador (sin precios ni cantidades), lo variable sale de `cabanas/{id}` y `config/sitio`.
+                           Se suman a mano en `FICHAS` de index.html, en su pie, en sitemap.xml y en `PAGINAS` del banco
+                           `netlify/pruebas/paginas.mjs` (que lo exige). Sólo en español; las versiones pt/en, pendientes.
 /404.html                → cartel + mapa de URLs viejas → nuevas (§7.9)
 /CNAME                   → el dominio propio. Nada lo puede borrar.
 /.nojekyll               → imprescindible: sin él, Pages procesa el sitio con Jekyll

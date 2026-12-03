@@ -372,6 +372,8 @@
   footer b{color:var(--crema)}
   footer a{color:var(--menta)}
   .pie-links{margin-top:14px;font-size:.94rem}
+  .ficha-link{display:inline-block;margin:-4px 0 12px;font-size:.88rem;color:var(--selva-osc);font-weight:600;text-decoration:none;border-bottom:1.5px solid var(--menta)}
+  .ficha-link:hover{border-bottom-color:var(--selva-osc)}
   .pie-links a{text-decoration:none;border-bottom:1px solid rgba(159,210,176,.4);padding-bottom:1px}
   .redes{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
   .redes a{display:inline-flex;align-items:center;gap:7px;text-decoration:none;
@@ -729,6 +731,12 @@
       <a href="./opiniones.html">⭐ <span data-t="opi_t">Lo que dicen quienes ya vinieron</span></a>
     </div>
     <div class="pie-links" style="margin-top:8px;">
+      <a href="./alquiler-cabana-vista-bosque.html">Cabaña con vista al bosque</a> ·
+      <a href="./alquiler-loft-terraza.html">Loft con terraza</a> ·
+      <a href="./alquiler-departamento-familias.html">Departamento para familias</a> ·
+      <a href="./alquiler-studio-tiny-house.html">Studio Tiny House</a>
+    </div>
+    <div class="pie-links" style="margin-top:8px;">
       <a href="./recuerdos.html">🌿 <span data-t="recuerdos">Recuerdos de nuestros huéspedes</span></a>
     </div>
 
@@ -919,6 +927,16 @@ function capTexto(c) {
   return (piso ? piso + '–' + tope : String(tope)) + ' ' + t('pers');
 }
 
+// ── Una página por alojamiento (alojamiento-1, 3-dic-2026) ───────────────────────────────────────────────────
+// Para que el buscador tome cada alojamiento por separado y cada anuncio apunte al suyo (alquiler-*.html, en español; su texto fijo
+// es genérico y lo que cambia lo trae alojamiento.js de la base). El id es el del documento de `cabanas/`. Si se suma o renombra una,
+// cambia acá, en el pie, en sitemap.xml y en `PAGINAS` de netlify/pruebas/paginas.mjs (el banco lo exige).
+const FICHAS = {
+  c1: './alquiler-cabana-vista-bosque.html', c2: './alquiler-loft-terraza.html',
+  c3: './alquiler-departamento-familias.html', c4: './alquiler-studio-tiny-house.html'
+};
+const FICHA_TXT = { es: 'Ver ficha completa', pt: 'Ver detalhes (em espanhol)', en: 'Full details (in Spanish)' };
+
 // ── Cabañas con slider ───────────────────────────────────────
 function pintarCabanas() {
   if (!cabanas.length) { $('cabanas').innerHTML = '<div class="cargando">—</div>'; return; }
@@ -948,6 +966,7 @@ function pintarCabanas() {
       <div class="cuerpo">
         <h3${ed('nombre.' + lang)}>${esc(txt(c.nombre))}</h3>
         <p class="desc"${ed('descripcion.' + lang)}>${esc(txt(c.descripcion))}</p>
+        ${FICHAS[c.id] ? `<a class="ficha-link" href="${FICHAS[c.id]}">${esc(FICHA_TXT[lang] || FICHA_TXT.es)} →</a>` : ''}
         <div class="datos">
           ${capTxt ? `<span><b>${esc(capTxt)}</b></span>` : ''}
           ${noche ? `<span class="precio">${esc(t('desde'))} R$ ${noche} <small>${esc(t('noite'))}</small></span>` : ''}
