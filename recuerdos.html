@@ -43,6 +43,11 @@
   .barra img{height:38px;width:auto;display:block}
   .barra a.volver{margin-left:auto;color:var(--selva-osc);text-decoration:none;
     font-weight:600;font-size:.88rem}
+  .idiomas{display:flex;gap:2px;margin-left:auto}
+  .idiomas + a.volver{margin-left:10px}
+  .idiomas button{border:0;background:none;font:inherit;font-size:.8rem;cursor:pointer;
+    padding:5px 8px;border-radius:999px;color:var(--gris)}
+  .idiomas button.on{background:var(--menta);color:var(--selva-osc);font-weight:600}
 
   .intro{padding:30px 0 6px;text-align:center}
   .intro h1{font-size:clamp(1.7rem,5vw,2.5rem);color:var(--selva-osc)}
@@ -121,20 +126,25 @@
     <!-- Enlaces RELATIVOS: en GitHub Pages el sitio vive en /casaverdecanas/,
          así que "/" apunta a la raíz de la organización y da 404. Relativo
          funciona igual antes y después de la mudanza al dominio. -->
-    <a class="volver" href="./index.html">‹ Volver al sitio</a>
+    <div class="idiomas" id="idiomas">
+      <button data-i="pt">PT</button>
+      <button data-i="es">ES</button>
+      <button data-i="en">EN</button>
+    </div>
+    <a class="volver" href="./index.html" data-r="volver">‹ Volver al sitio</a>
   </div>
 </header>
 
 <div class="wrap">
   <div class="intro">
-    <h1>Recuerdos de nuestros huéspedes</h1>
+    <h1 data-r="h1">Recuerdos de nuestros huéspedes</h1>
     <p id="bajada">Momentos compartidos en Casa Verde Canas.</p>
-    <button class="cta oculto" id="btnDejar">✍️ Dejar mi recuerdo</button>
+    <button class="cta oculto" id="btnDejar" data-r="dejar">✍️ Dejar mi recuerdo</button>
     <div class="puerta oculto" id="puerta"></div>
   </div>
 
   <div class="muro" id="muro">
-    <div class="vacio">Cargando recuerdos…</div>
+    <div class="vacio" data-r="cargando">Cargando recuerdos…</div>
   </div>
 </div>
 
@@ -143,55 +153,55 @@
     <b>Casa Verde Canas</b> 🌿 · Canasvieiras, Florianópolis — SC, Brasil<br>
     <a href="https://www.instagram.com/casaverdecanasvieiras/" target="_blank" rel="noopener">Instagram</a> ·
     <a href="https://www.facebook.com/share/1C5rEdBRaV/" target="_blank" rel="noopener">Facebook</a> ·
-    <a href="./index.html">Portada</a>
+    <a href="./index.html" data-r="portada">Portada</a>
   </div>
 </footer>
 
 <!-- ═══ Paso 1 · quién sos ═══════════════════════════════════ -->
 <dialog id="mQuien">
-  <h2>Antes de escribir</h2>
-  <p class="sub">Solo para saber a quién agradecerle. Tu mail no se publica.</p>
+  <h2 data-r="q_t">Antes de escribir</h2>
+  <p class="sub" data-r="q_sub">Solo para saber a quién agradecerle. Tu mail no se publica.</p>
 
   <button class="btn btn-ancho" id="btnGoogle">
     <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-2.7-.4-3.9H24v7.1h12.1c-.2 1.8-1.6 4.6-4.5 6.4l-.1.3 6.5 5 .5.1c4.1-3.8 6.6-9.4 6.6-15z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-6.9-5.4c-1.8 1.3-4.3 2.2-7.6 2.2-5.8 0-10.7-3.8-12.5-9.1l-.3.02-6.8 5.2-.1.3C7.9 41 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.5 28.4c-.5-1.4-.7-2.9-.7-4.4s.3-3 .7-4.4v-.3l-6.9-5.3-.2.1A22 22 0 0 0 2 24c0 3.5.9 6.9 2.4 9.9l7.1-5.5z"/><path fill="#EB4335" d="M24 10.6c4.1 0 6.9 1.8 8.5 3.3l6.2-6C34.9 4.4 29.9 2 24 2 15.4 2 7.9 7 4.4 14.1l7.1 5.5c1.8-5.3 6.7-9 12.5-9z"/></svg>
-    Continuar con Google</button>
+    <span data-r="google">Continuar con Google</span></button>
 
-  <button class="btn btn-ancho" id="btnSimple">Solo con mi nombre</button>
+  <button class="btn btn-ancho" id="btnSimple" data-r="simple">Solo con mi nombre</button>
 
   <div id="formSimple" class="oculto">
-    <label for="inNombre">Tu nombre</label>
-    <input id="inNombre" type="text" maxlength="60" autocomplete="name" placeholder="Cómo querés firmar">
-    <label for="inMail">Tu mail <span style="font-weight:400;color:var(--gris)">(opcional, no se publica)</span></label>
-    <input id="inMail" type="email" maxlength="120" autocomplete="email" placeholder="por si queremos agradecerte">
+    <label for="inNombre" data-r="q_nombre">Tu nombre</label>
+    <input id="inNombre" type="text" maxlength="60" autocomplete="name" placeholder="Cómo querés firmar" data-r-ph="q_nombre_ph">
+    <label for="inMail"><span data-r="q_mail">Tu mail</span> <span style="font-weight:400;color:var(--gris)" data-r="q_opc">(opcional, no se publica)</span></label>
+    <input id="inMail" type="email" maxlength="120" autocomplete="email" placeholder="por si queremos agradecerte" data-r-ph="q_mail_ph">
   </div>
 
   <div id="errQuien" class="aviso oculto"></div>
 
   <div class="fila">
-    <button class="btn" id="cancelarQuien">Cancelar</button>
-    <button class="btn btn-pri oculto" id="seguirSimple">Seguir</button>
+    <button class="btn" id="cancelarQuien" data-r="cancelar">Cancelar</button>
+    <button class="btn btn-pri oculto" id="seguirSimple" data-r="seguir">Seguir</button>
   </div>
 </dialog>
 
 <!-- ═══ Paso 2 · el recuerdo ═════════════════════════════════ -->
 <dialog id="mEscribir">
-  <h2>Tu recuerdo</h2>
+  <h2 data-r="e_t">Tu recuerdo</h2>
   <p class="sub" id="subEscribir"></p>
 
-  <label for="inTexto">¿Qué te llevás de Casa Verde?</label>
-  <textarea id="inTexto" maxlength="600" placeholder="Contanos cómo la pasaste…"></textarea>
+  <label for="inTexto" data-r="e_label">¿Qué te llevás de Casa Verde?</label>
+  <textarea id="inTexto" maxlength="600" placeholder="Contanos cómo la pasaste…" data-r-ph="e_ph"></textarea>
   <div class="contador"><span id="cuenta">0</span>/600</div>
 
   <!-- El alojamiento YA NO se elige: lo dice la clave del QR. -->
   <div class="donde oculto" id="donde"></div>
 
-  <label>Una foto <span style="font-weight:400;color:var(--gris)">(opcional)</span></label>
+  <label><span data-r="e_foto">Una foto</span> <span style="font-weight:400;color:var(--gris)" data-r="e_opc2">(opcional)</span></label>
   <!-- DOS entradas a propósito (lección jul-2026): con un solo input,
        iPad abre el explorador y esconde la cámara, y 'capture' hace lo
        contrario. Ningún input solo ofrece las dos cosas de forma fiable. -->
   <div style="display:flex;gap:9px">
-    <button class="btn" id="btnCamara" style="flex:1">📷 Cámara</button>
-    <button class="btn" id="btnArchivo" style="flex:1">🖼️ Galería</button>
+    <button class="btn" id="btnCamara" style="flex:1" data-r="camara">📷 Cámara</button>
+    <button class="btn" id="btnArchivo" style="flex:1" data-r="galeria">🖼️ Galería</button>
   </div>
   <input id="inCamara" type="file" accept="image/*" capture="environment" class="oculto">
   <input id="inArchivo" type="file" accept="image/*" class="oculto">
@@ -208,16 +218,20 @@
        aparece si dejó un mail, porque sin mail no hay a dónde escribir. -->
   <label class="novedades oculto" id="filaNovedades" for="inNovedades">
     <input type="checkbox" id="inNovedades">
-    <span>Quiero recibir novedades y promociones de Casa Verde por mail.
+    <span data-r="novedades">Quiero recibir novedades y promociones de Casa Verde por mail.
       Me puedo dar de baja cuando quiera.</span>
   </label>
 
-  <p class="legal">Al enviarlo aceptás que publiquemos tu nombre, tu texto y tu foto
-    en esta página. Lo revisamos antes de que aparezca.</p>
+  <!-- recuerdos-2: lo que se guarda se dice. Hasta recuerdos-1 la nota hablaba sólo de publicar, y el
+       registro de huéspedes (nombre, idioma, de qué alojamiento) se anotaba sin avisar (LGPD: finalidad). -->
+  <p class="legal" data-r="legal">Al enviarlo aceptás que publiquemos tu nombre, tu texto y tu foto
+    en esta página. Lo revisamos antes de que aparezca. Además guardamos tu nombre, tu idioma y el
+    alojamiento desde el que escribiste, para saber quién nos escribió. Tu mail sólo lo usamos si marcás
+    la casilla de arriba, y si querés que borremos tus datos, pedínoslo y lo hacemos.</p>
 
   <div class="fila">
-    <button class="btn" id="cancelarEscribir">Cancelar</button>
-    <button class="btn btn-pri" id="enviar">Enviar</button>
+    <button class="btn" id="cancelarEscribir" data-r="cancelar">Cancelar</button>
+    <button class="btn btn-pri" id="enviar" data-r="enviar">Enviar</button>
   </div>
 </dialog>
 
@@ -225,14 +239,14 @@
 <dialog id="mGracias">
   <div style="text-align:center">
     <div style="font-size:2.6rem;line-height:1">🌿</div>
-    <h2 style="margin-top:8px">¡Gracias por tu recuerdo!</h2>
-    <p class="sub" style="margin-top:8px">Lo revisamos y, si todo está bien, aparece
+    <h2 style="margin-top:8px" data-r="g_t">¡Gracias por tu recuerdo!</h2>
+    <p class="sub" style="margin-top:8px" data-r="g_sub">Lo revisamos y, si todo está bien, aparece
       acá en unas horas.</p>
-    <p style="font-size:.9rem;color:var(--gris);margin:0 0 6px">
+    <p style="font-size:.9rem;color:var(--gris);margin:0 0 6px" data-r="g_etiq">
       Si querés, etiquetanos en tu foto:</p>
     <a class="btn btn-ancho" href="https://www.instagram.com/casaverdecanasvieiras/"
-       target="_blank" rel="noopener">@casaverdecanasvieiras en Instagram</a>
-    <button class="btn btn-pri" id="cerrarGracias" style="margin-top:6px">Cerrar</button>
+       target="_blank" rel="noopener" data-r="g_ig">@casaverdecanasvieiras en Instagram</a>
+    <button class="btn btn-pri" id="cerrarGracias" style="margin-top:6px" data-r="cerrar">Cerrar</button>
   </div>
 </dialog>
 
@@ -264,6 +278,15 @@
 //
 //  Flujo: clave → quién sos → sesión (Google o anónima) → escribir →
 //  documento en 'pendiente'. Publicar es del panel.
+//
+//  recuerdos-2 (7-dic-2026) — ARREGLOS ANTES DE IMPRIMIR LOS QR
+//  · EL SDK SE ESPERA ANTES DE VERIFICAR LA CLAVE. Desde `init-2` (14-sep) `doc` y
+//    `getDoc` valen `undefined` hasta que `cargarFirebase()` resuelve; esta página se
+//    restauró el 15-nov con la verificación ANTES de esa espera: `doc is not a function`,
+//    «No pudimos verificar tu código» y ni el botón de escribir, con cualquier clave.
+//    Lo cuida `netlify/pruebas/recuerdos.mjs`.
+//  · Trilingüe (es / pt / en), con el idioma que eligió el huésped en la guía.
+//  · La nota legal dice también lo que se guarda (nombre, idioma, alojamiento).
 // ═══════════════════════════════════════════════════════════
 import {
   cargarFirebase,
@@ -275,6 +298,129 @@ import {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ═══ IDIOMAS (recuerdos-2) ═════════════════════════════════
+// es / pt / en, como la guía. El español es el original y el último respaldo. El idioma que el huésped
+// eligió en la guía (`cv-idioma`) se respeta; si no, el del navegador.
+const TR = {
+  es: {
+    volver: '‹ Volver al sitio', h1: 'Recuerdos de nuestros huéspedes', bajada: 'Momentos compartidos en Casa Verde Canas.',
+    bajadaOk: 'Gracias por escanear el código de tu alojamiento. Contanos cómo la pasaste.',
+    dejar: '✍️ Dejar mi recuerdo', cargando: 'Cargando recuerdos…', portada: 'Portada',
+    q_t: 'Antes de escribir', q_sub: 'Solo para saber a quién agradecerle. Tu mail no se publica.',
+    google: 'Continuar con Google', simple: 'Solo con mi nombre', q_nombre: 'Tu nombre', q_nombre_ph: 'Cómo querés firmar',
+    q_mail: 'Tu mail', q_opc: '(opcional, no se publica)', q_mail_ph: 'por si queremos agradecerte',
+    cancelar: 'Cancelar', seguir: 'Seguir',
+    e_t: 'Tu recuerdo', e_label: '¿Qué te llevás de Casa Verde?', e_ph: 'Contanos cómo la pasaste…',
+    e_foto: 'Una foto', e_opc2: '(opcional)', camara: '📷 Cámara', galeria: '🖼️ Galería',
+    novedades: 'Quiero recibir novedades y promociones de Casa Verde por mail. Me puedo dar de baja cuando quiera.',
+    legal: 'Al enviarlo aceptás que publiquemos tu nombre, tu texto y tu foto en esta página. Lo revisamos antes de que aparezca. Además guardamos tu nombre, tu idioma y el alojamiento desde el que escribiste, para saber quién nos escribió. Tu mail sólo lo usamos si marcás la casilla de arriba, y si querés que borremos tus datos, pedínoslo y lo hacemos.',
+    enviar: 'Enviar', g_t: '¡Gracias por tu recuerdo!', g_sub: 'Lo revisamos y, si todo está bien, aparece acá en unas horas.',
+    g_etiq: 'Si querés, etiquetanos en tu foto:', g_ig: '@casaverdecanasvieiras en Instagram', cerrar: 'Cerrar',
+    SIN_CLAVE_t: 'Los recuerdos se dejan desde el alojamiento.',
+    SIN_CLAVE_p: 'En tu cabaña hay un código QR. Escanealo con la cámara del teléfono y esta misma página se abre con el formulario habilitado. Si ya no estás alojado y querés dejarnos unas líneas, escribinos y lo publicamos nosotros.',
+    CLAVE_DESCONOCIDA_t: 'Ese código no lo reconocemos.',
+    CLAVE_DESCONOCIDA_p: 'Puede ser que el enlace se haya cortado al copiarlo. Volvé a escanear el QR de tu alojamiento, sin copiar ni pegar nada.',
+    CLAVE_INACTIVA_t: 'Ese código fue dado de baja.',
+    CLAVE_INACTIVA_p: 'El QR de tu alojamiento fue reemplazado por uno nuevo. Fijate si hay otro código pegado, o avisanos y lo resolvemos.',
+    CLAVE_VENCIDA_t: 'Ese código ya venció.',
+    CLAVE_VENCIDA_p: 'Los códigos tienen fecha de vencimiento. Avisanos y te pasamos uno nuevo.',
+    SIN_RED_t: 'No pudimos verificar tu código.', SIN_RED_p: 'Puede ser la conexión. Probá de nuevo en un minuto.',
+    vacio_t: 'Todavía no hay recuerdos publicados.', vacio_p: '¡Sé la primera persona en dejar el tuyo!',
+    muro_err: 'No pudimos cargar los recuerdos ahora. Probá de nuevo en un rato.',
+    huesped: 'Un huésped', recuerdo_de: 'Recuerdo de', firmas: 'Firmás como', donde: 'Tu recuerdo va a figurar en',
+    enviando: 'Enviando…', subiendo: 'Subiendo la foto…',
+    err_nombre: 'Escribí tu nombre, aunque sea el de pila.', err_texto: 'Escribí algo, aunque sean dos líneas.',
+    err_clave: 'Tu código dejó de ser válido. Volvé a escanear el QR.', err_sesion_cerrada: 'Se cerró tu sesión. Cerrá y volvé a empezar.',
+    err_clave2: 'Tu código dejó de ser válido (CLAVE_DESCONOCIDA). Volvé a escanear el QR del alojamiento, o escribinos y lo publicamos nosotros.',
+    err_apagado: 'El muro todavía no está habilitado. Escribinos por WhatsApp y lo publicamos nosotros.',
+    err_sesion: 'No pudimos abrir tu sesión', err_google: 'No pudimos entrar con Google', err_google2: 'Podés seguir solo con tu nombre.',
+    err_guardar: 'No pudimos guardarlo.'
+  },
+  pt: {
+    volver: '‹ Voltar ao site', h1: 'Lembranças dos nossos hóspedes', bajada: 'Momentos compartilhados na Casa Verde Canas.',
+    bajadaOk: 'Obrigado por escanear o código da sua hospedagem. Conte para nós como foi.',
+    dejar: '✍️ Deixar minha lembrança', cargando: 'Carregando lembranças…', portada: 'Página inicial',
+    q_t: 'Antes de escrever', q_sub: 'Só para sabermos a quem agradecer. Seu e-mail não é publicado.',
+    google: 'Continuar com o Google', simple: 'Só com meu nome', q_nombre: 'Seu nome', q_nombre_ph: 'Como você quer assinar',
+    q_mail: 'Seu e-mail', q_opc: '(opcional, não é publicado)', q_mail_ph: 'caso queiramos agradecer',
+    cancelar: 'Cancelar', seguir: 'Continuar',
+    e_t: 'Sua lembrança', e_label: 'O que você leva da Casa Verde?', e_ph: 'Conte como foi…',
+    e_foto: 'Uma foto', e_opc2: '(opcional)', camara: '📷 Câmera', galeria: '🖼️ Galeria',
+    novedades: 'Quero receber novidades e promoções da Casa Verde por e-mail. Posso cancelar quando quiser.',
+    legal: 'Ao enviar, você aceita que publiquemos seu nome, seu texto e sua foto nesta página. Nós revisamos antes de aparecer. Também guardamos seu nome, seu idioma e a hospedagem de onde você escreveu, para sabermos quem nos escreveu. Só usamos seu e-mail se você marcar a caixa acima, e se quiser que apaguemos seus dados, é só pedir.',
+    enviar: 'Enviar', g_t: 'Obrigado pela sua lembrança!', g_sub: 'Vamos revisar e, se estiver tudo certo, ela aparece aqui em algumas horas.',
+    g_etiq: 'Se quiser, marque a gente na sua foto:', g_ig: '@casaverdecanasvieiras no Instagram', cerrar: 'Fechar',
+    SIN_CLAVE_t: 'As lembranças são deixadas a partir da hospedagem.',
+    SIN_CLAVE_p: 'Na sua hospedagem há um código QR. Escaneie com a câmera do celular e esta mesma página abre com o formulário liberado. Se você já não está hospedado e quer nos deixar algumas linhas, escreva para nós e publicamos.',
+    CLAVE_DESCONOCIDA_t: 'Não reconhecemos esse código.',
+    CLAVE_DESCONOCIDA_p: 'Pode ser que o link tenha sido cortado ao copiar. Escaneie de novo o QR da sua hospedagem, sem copiar nem colar nada.',
+    CLAVE_INACTIVA_t: 'Esse código foi desativado.',
+    CLAVE_INACTIVA_p: 'O QR da sua hospedagem foi substituído por um novo. Veja se há outro código colado, ou nos avise e resolvemos.',
+    CLAVE_VENCIDA_t: 'Esse código já venceu.',
+    CLAVE_VENCIDA_p: 'Os códigos têm data de validade. Nos avise e enviamos um novo.',
+    SIN_RED_t: 'Não conseguimos verificar seu código.', SIN_RED_p: 'Pode ser a conexão. Tente de novo em um minuto.',
+    vacio_t: 'Ainda não há lembranças publicadas.', vacio_p: 'Seja a primeira pessoa a deixar a sua!',
+    muro_err: 'Não conseguimos carregar as lembranças agora. Tente de novo daqui a pouco.',
+    huesped: 'Um hóspede', recuerdo_de: 'Lembrança de', firmas: 'Você assina como', donde: 'Sua lembrança vai aparecer em',
+    enviando: 'Enviando…', subiendo: 'Enviando a foto…',
+    err_nombre: 'Escreva seu nome, nem que seja só o primeiro.', err_texto: 'Escreva alguma coisa, nem que sejam duas linhas.',
+    err_clave: 'Seu código deixou de ser válido. Escaneie o QR de novo.', err_sesion_cerrada: 'Sua sessão foi encerrada. Feche e comece de novo.',
+    err_clave2: 'Seu código deixou de ser válido (CLAVE_DESCONOCIDA). Escaneie o QR da hospedagem de novo, ou escreva para nós e publicamos.',
+    err_apagado: 'O mural ainda não está habilitado. Escreva para nós pelo WhatsApp e publicamos.',
+    err_sesion: 'Não conseguimos abrir sua sessão', err_google: 'Não conseguimos entrar com o Google', err_google2: 'Você pode continuar só com seu nome.',
+    err_guardar: 'Não conseguimos salvar.'
+  },
+  en: {
+    volver: '‹ Back to the site', h1: 'Memories from our guests', bajada: 'Moments shared at Casa Verde Canas.',
+    bajadaOk: 'Thanks for scanning the code at your accommodation. Tell us how your stay was.',
+    dejar: '✍️ Leave my memory', cargando: 'Loading memories…', portada: 'Home',
+    q_t: 'Before you write', q_sub: 'Just so we know who to thank. Your email is never published.',
+    google: 'Continue with Google', simple: 'Just with my name', q_nombre: 'Your name', q_nombre_ph: 'How you want to sign',
+    q_mail: 'Your email', q_opc: '(optional, never published)', q_mail_ph: 'in case we want to thank you',
+    cancelar: 'Cancel', seguir: 'Continue',
+    e_t: 'Your memory', e_label: 'What are you taking away from Casa Verde?', e_ph: 'Tell us how it went…',
+    e_foto: 'A photo', e_opc2: '(optional)', camara: '📷 Camera', galeria: '🖼️ Gallery',
+    novedades: 'I would like to receive news and offers from Casa Verde by email. I can unsubscribe at any time.',
+    legal: 'By sending it you agree that we publish your name, your text and your photo on this page. We review it before it appears. We also keep your name, your language and the accommodation you wrote from, so we know who wrote to us. We only use your email if you tick the box above, and if you want us to delete your data, just ask.',
+    enviar: 'Send', g_t: 'Thank you for your memory!', g_sub: 'We will review it and, if all is well, it will appear here in a few hours.',
+    g_etiq: 'If you like, tag us in your photo:', g_ig: '@casaverdecanasvieiras on Instagram', cerrar: 'Close',
+    SIN_CLAVE_t: 'Memories are left from your accommodation.',
+    SIN_CLAVE_p: 'There is a QR code in your accommodation. Scan it with your phone camera and this same page opens with the form enabled. If you are no longer staying with us and would like to leave a few lines, write to us and we will publish them.',
+    CLAVE_DESCONOCIDA_t: 'We do not recognise that code.',
+    CLAVE_DESCONOCIDA_p: 'The link may have been cut off when copied. Scan the QR at your accommodation again, without copying or pasting anything.',
+    CLAVE_INACTIVA_t: 'That code has been switched off.',
+    CLAVE_INACTIVA_p: 'The QR at your accommodation was replaced by a new one. Look for another code on the wall, or let us know and we will sort it out.',
+    CLAVE_VENCIDA_t: 'That code has expired.',
+    CLAVE_VENCIDA_p: 'Codes have an expiry date. Let us know and we will give you a new one.',
+    SIN_RED_t: 'We could not check your code.', SIN_RED_p: 'It may be the connection. Please try again in a minute.',
+    vacio_t: 'No memories have been published yet.', vacio_p: 'Be the first to leave yours!',
+    muro_err: 'We could not load the memories right now. Please try again in a while.',
+    huesped: 'A guest', recuerdo_de: 'Memory from', firmas: 'You are signing as', donde: 'Your memory will appear under',
+    enviando: 'Sending…', subiendo: 'Uploading the photo…',
+    err_nombre: 'Please write your name, even just your first name.', err_texto: 'Please write something, even two lines.',
+    err_clave: 'Your code is no longer valid. Please scan the QR again.', err_sesion_cerrada: 'Your session closed. Please close this and start again.',
+    err_clave2: 'Your code is no longer valid (CLAVE_DESCONOCIDA). Please scan the QR at your accommodation again, or write to us and we will publish it.',
+    err_apagado: 'The guest wall is not enabled yet. Write to us on WhatsApp and we will publish it.',
+    err_sesion: 'We could not open your session', err_google: 'We could not sign in with Google', err_google2: 'You can continue with just your name.',
+    err_guardar: 'We could not save it.'
+  }
+};
+const IDIOMAS = ['es', 'pt', 'en'];
+let lang = (() => {
+  try { const g = localStorage.getItem('cv-idioma'); if (IDIOMAS.includes(g)) return g; } catch (e) { /* sin memoria */ }
+  const n = (navigator.language || 'es').slice(0, 2);
+  return IDIOMAS.includes(n) ? n : 'es';
+})();
+const tr = (k) => (TR[lang] && TR[lang][k]) || TR.es[k] || k;
+const LOCALE = { es: 'es-AR', pt: 'pt-BR', en: 'en-GB' };
+
+function aplicarEstaticos() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-r]').forEach((el) => { el.textContent = tr(el.dataset.r); });
+  document.querySelectorAll('[data-r-ph]').forEach((el) => { el.placeholder = tr(el.dataset.rPh); });
+  document.querySelectorAll('#idiomas button').forEach((b) => b.classList.toggle('on', b.dataset.i === lang));
+}
 
 // El nombre de la cabaña es multilingüe: {es, pt, en}. Nunca crudo.
 const nombreCabana = (x, id) => {
@@ -352,37 +498,13 @@ let acceso = null;       // { ok, clave, cabanaId, etiqueta } | { ok:false, codi
 
 // ═══ LA CLAVE ══════════════════════════════════════════════
 const MEMORIA = 'cv-recuerdos-clave';
-const DIAS = 15;
+const DIAS = 45;   // recuerdos-2: era 15 fijos; ahora 45 y se renuevan cada vez que la clave sirve (hay estadías de 28 noches o más)
 // Formato admitido. Filtra basura ANTES de tocar Firestore: un '/'
 // en la clave rompería la ruta del documento.
 const FORMA = /^[A-Za-z0-9._-]{6,64}$/;
 
-const MENSAJES = {
-  SIN_CLAVE: {
-    t: 'Los recuerdos se dejan desde el alojamiento.',
-    p: 'En tu cabaña hay un código QR. Escanealo con la cámara del teléfono y esta '
-      + 'misma página se abre con el formulario habilitado. Si ya no estás alojado y '
-      + 'querés dejarnos unas líneas, escribinos y lo publicamos nosotros.'
-  },
-  CLAVE_DESCONOCIDA: {
-    t: 'Ese código no lo reconocemos.',
-    p: 'Puede ser que el enlace se haya cortado al copiarlo. Volvé a escanear el QR '
-      + 'de tu alojamiento, sin copiar ni pegar nada.'
-  },
-  CLAVE_INACTIVA: {
-    t: 'Ese código fue dado de baja.',
-    p: 'El QR de tu alojamiento fue reemplazado por uno nuevo. Fijate si hay otro '
-      + 'código pegado, o avisanos y lo resolvemos.'
-  },
-  CLAVE_VENCIDA: {
-    t: 'Ese código ya venció.',
-    p: 'Los códigos tienen fecha de vencimiento. Avisanos y te pasamos uno nuevo.'
-  },
-  SIN_RED: {
-    t: 'No pudimos verificar tu código.',
-    p: 'Puede ser la conexión. Probá de nuevo en un minuto.'
-  }
-};
+// Los mensajes de la puerta están en TR (`<CODIGO>_t` y `<CODIGO>_p`), en los tres idiomas.
+const CODIGOS = ['SIN_CLAVE', 'CLAVE_DESCONOCIDA', 'CLAVE_INACTIVA', 'CLAVE_VENCIDA', 'SIN_RED'];
 
 function recordarClave(clave) {
   try {
@@ -437,22 +559,49 @@ function pintarPuerta() {
   if (acceso && acceso.ok) {
     $('btnDejar').classList.remove('oculto');
     $('puerta').classList.add('oculto');
-    $('bajada').textContent = 'Gracias por escanear el código de tu alojamiento. '
-      + 'Contanos cómo la pasaste.';
+    $('bajada').textContent = tr('bajadaOk');
     return;
   }
-  const m = MENSAJES[(acceso && acceso.codigo) || 'SIN_CLAVE'] || MENSAJES.SIN_CLAVE;
+  $('bajada').textContent = tr('bajada');
+  const cod = CODIGOS.includes(acceso && acceso.codigo) ? acceso.codigo : 'SIN_CLAVE';
   $('btnDejar').classList.add('oculto');
   $('puerta').classList.remove('oculto');
-  $('puerta').innerHTML = '<b>' + esc(m.t) + '</b><p>' + esc(m.p) + '</p>'
+  $('puerta').innerHTML = '<b>' + esc(tr(cod + '_t')) + '</b><p>' + esc(tr(cod + '_p')) + '</p>'
     + '<span class="codigo">' + esc(acceso && acceso.codigo ? acceso.codigo : 'SIN_CLAVE') + '</span>'
     + (ultimoFallo ? '<span class="codigo">' + esc(ultimoFallo) + '</span>' : '');
 }
 
 // ── Muro ───────────────────────────────────────────────────
 const fmtFecha = (d) => d
-  ? d.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })
+  ? d.toLocaleDateString(LOCALE[lang] || 'es-AR', { day: 'numeric', month: 'long', year: 'numeric' })
   : '';
+let filasMuro = null;      // lo publicado, para volver a dibujarlo si cambia el idioma
+let muroFalla = false;
+
+function dibujarMuro() {
+  if (muroFalla) { $('muro').innerHTML = '<div class="vacio">' + esc(tr('muro_err')) + '</div>'; return; }
+  if (!filasMuro) return;
+  const filas = filasMuro;
+  if (!filas.length) {
+    $('muro').innerHTML = '<div class="vacio">' + esc(tr('vacio_t')) + '<br>' + esc(tr('vacio_p')) + '</div>';
+    return;
+  }
+  $('muro').innerHTML = filas.map((raw) => {
+    const f = { ...raw, nombre: raw.nombre || tr('huesped') };
+    const cab = cabanas.find((c) => c.id === f.cabanaId);
+    return `<article class="tarjeta">
+      ${f.foto ? `<img src="${esc(f.foto)}" alt="${esc(tr('recuerdo_de'))} ${esc(f.nombre)}" loading="lazy">` : ''}
+      <div class="cuerpo">
+        <p>${esc(f.texto)}</p>
+        <div class="firma">
+          <b>${esc(f.nombre)}</b>
+          ${cab ? `<span>· ${esc(cab.nombre)}</span>` : ''}
+          <span>${esc(fmtFecha(f.ms ? new Date(f.ms) : null))}</span>
+        </div>
+      </div>
+    </article>`;
+  }).join('');
+}
 
 async function pintarMuro() {
   try {
@@ -464,7 +613,7 @@ async function pintarMuro() {
     snap.forEach((d) => {
       const x = d.data();
       filas.push({
-        nombre: x.nombre || 'Un huésped',
+        nombre: x.nombre || '',
         texto: x.texto || '',
         foto: x.foto || '',
         cabanaId: x.cabanaId || '',
@@ -472,31 +621,13 @@ async function pintarMuro() {
       });
     });
     filas.sort((a, b) => b.ms - a.ms);
-
-    if (!filas.length) {
-      $('muro').innerHTML = '<div class="vacio">Todavía no hay recuerdos publicados.<br>'
-        + '¡Sé la primera persona en dejar el tuyo!</div>';
-      return;
-    }
-
-    $('muro').innerHTML = filas.map((f) => {
-      const cab = cabanas.find((c) => c.id === f.cabanaId);
-      return `<article class="tarjeta">
-        ${f.foto ? `<img src="${esc(f.foto)}" alt="Recuerdo de ${esc(f.nombre)}" loading="lazy">` : ''}
-        <div class="cuerpo">
-          <p>${esc(f.texto)}</p>
-          <div class="firma">
-            <b>${esc(f.nombre)}</b>
-            ${cab ? `<span>· ${esc(cab.nombre)}</span>` : ''}
-            <span>${esc(fmtFecha(f.ms ? new Date(f.ms) : null))}</span>
-          </div>
-        </div>
-      </article>`;
-    }).join('');
+    filasMuro = filas;
+    muroFalla = false;
+    dibujarMuro();
   } catch (e) {
     console.warn('recuerdos', e);
-    $('muro').innerHTML = '<div class="vacio">No pudimos cargar los recuerdos ahora. '
-      + 'Probá de nuevo en un rato.</div>';
+    muroFalla = true;
+    dibujarMuro();
   }
 }
 
@@ -536,7 +667,7 @@ $('btnSimple').addEventListener('click', () => {
 $('seguirSimple').addEventListener('click', async () => {
   const nombre = $('inNombre').value.trim();
   const email = $('inMail').value.trim();
-  if (nombre.length < 2) { errQuien('Escribí tu nombre, aunque sea el de pila.'); return; }
+  if (nombre.length < 2) { errQuien(tr('err_nombre')); return; }
   errQuien('');
   $('seguirSimple').disabled = true;
   try {
@@ -556,8 +687,8 @@ $('seguirSimple').addEventListener('click', async () => {
     const apagado = e.code === 'auth/operation-not-allowed'
                  || e.code === 'auth/admin-restricted-operation';
     errQuien(apagado
-      ? 'El muro todavía no está habilitado. Escribinos por WhatsApp y lo publicamos nosotros.'
-      : 'No pudimos abrir tu sesión (' + (e.code || e.message || 'sin código') + ').');
+      ? tr('err_apagado')
+      : tr('err_sesion') + ' (' + (e.code || e.message || 'sin código') + ').');
   } finally {
     $('seguirSimple').disabled = false;
   }
@@ -579,14 +710,13 @@ $('btnGoogle').addEventListener('click', async () => {
     }
     if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
     console.error('google', e);
-    errQuien('No pudimos entrar con Google (' + (e.code || 'sin código')
-      + '). Podés seguir solo con tu nombre.');
+    errQuien(tr('err_google') + ' (' + (e.code || 'sin código') + '). ' + tr('err_google2'));
   }
 });
 
 function entrarConGoogle(user) {
   persona = {
-    nombre: (user.displayName || '').trim() || 'Un huésped',
+    nombre: (user.displayName || '').trim() || tr('huesped'),
     email: user.email || '',
     proveedor: 'google'
   };
@@ -594,17 +724,22 @@ function entrarConGoogle(user) {
 }
 
 // ── Paso 2 · escribir ──────────────────────────────────────
-function abrirEscribir() {
-  if (!acceso || !acceso.ok) { pintarPuerta(); return; }
-  if ($('mQuien').open) $('mQuien').close();
-  $('subEscribir').textContent = 'Firmás como ' + persona.nombre + '.';
-  const cab = cabanas.find((c) => c.id === acceso.cabanaId);
+function pintarEscribir() {
+  if (!persona) return;
+  $('subEscribir').textContent = tr('firmas') + ' ' + persona.nombre + '.';
+  const cab = acceso && acceso.ok ? cabanas.find((c) => c.id === acceso.cabanaId) : null;
   if (cab) {
-    $('donde').textContent = 'Tu recuerdo va a figurar en ' + cab.nombre + '.';
+    $('donde').textContent = tr('donde') + ' ' + cab.nombre + '.';
     $('donde').classList.remove('oculto');
   } else {
     $('donde').classList.add('oculto');
   }
+}
+
+function abrirEscribir() {
+  if (!acceso || !acceso.ok) { pintarPuerta(); return; }
+  if ($('mQuien').open) $('mQuien').close();
+  pintarEscribir();
   // Sin mail no hay novedades que ofrecer.
   $('filaNovedades').classList.toggle('oculto', !(persona && persona.email));
   $('errEscribir').classList.add('oculto');
@@ -734,17 +869,17 @@ $('enviar').addEventListener('click', async () => {
     $('errEscribir').textContent = m;
     $('errEscribir').classList.toggle('oculto', !m);
   };
-  if (!texto) { err('Escribí algo, aunque sean dos líneas.'); return; }
-  if (!acceso || !acceso.ok) { err('Tu código dejó de ser válido. Volvé a escanear el QR.'); return; }
-  if (!auth.currentUser) { err('Se cerró tu sesión. Cerrá y volvé a empezar.'); return; }
+  if (!texto) { err(tr('err_texto')); return; }
+  if (!acceso || !acceso.ok) { err(tr('err_clave')); return; }
+  if (!auth.currentUser) { err(tr('err_sesion_cerrada')); return; }
 
   err('');
   $('enviar').disabled = true;
-  $('enviar').textContent = 'Enviando…';
+  $('enviar').textContent = tr('enviando');
   try {
     let foto = null;
     if (fotoFile) {
-      $('enviar').textContent = 'Subiendo la foto…';
+      $('enviar').textContent = tr('subiendo');
       foto = await subirFoto(fotoFile);
     }
     // 'creadoEn' va con serverTimestamp porque las reglas exigen
@@ -784,24 +919,39 @@ $('enviar').addEventListener('click', async () => {
       olvidarClave();
       acceso = { ok: false, codigo: 'CLAVE_DESCONOCIDA' };
       pintarPuerta();
-      err('Tu código dejó de ser válido (CLAVE_DESCONOCIDA). Volvé a escanear el QR '
-        + 'del alojamiento, o escribinos y lo publicamos nosotros.');
+      err(tr('err_clave2'));
     } else {
       // El mensaje de Cloudinary ya viene armado desde subirFoto(); para
       // cualquier otra cosa se agrega el código de Firebase, que es lo que
       // permite arreglarlo sin una consola delante.
-      err((e.message || 'No pudimos guardarlo.')
+      err((e.message || tr('err_guardar'))
         + (e.code ? ' (' + e.code + ')' : ''));
     }
   } finally {
     $('enviar').disabled = false;
-    $('enviar').textContent = 'Enviar';
+    $('enviar').textContent = tr('enviar');
   }
 });
 
 $('cerrarGracias').addEventListener('click', () => $('mGracias').close());
 
 // ── Arranque ───────────────────────────────────────────────
+// 0) El SDK PRIMERO. `db`, `doc` y `getDoc` valen `undefined` hasta que `cargarFirebase()` resuelve
+//    (firebase-init.js, init-2): verificar la clave antes daba «doc is not a function» y la puerta
+//    decía SIN_RED con cualquier clave (recuerdos-1, restaurada el 15-nov con ese orden). Esta página
+//    es PÚBLICA y no pasa por `CV2.verificarAuth()`, así que lo pide ella. Si no baja, se sigue: la
+//    puerta dice SIN_RED y el muro avisa, en vez de dejar la página en blanco.
+let sdkOk = true;
+try { await cargarFirebase(); } catch (e) { sdkOk = false; console.warn('Firebase no bajó:', e && e.message); }
+
+aplicarEstaticos();
+document.querySelectorAll('#idiomas button').forEach((b) => b.addEventListener('click', () => {
+  lang = b.dataset.i;
+  try { localStorage.setItem('cv-idioma', lang); } catch (e) { /* sin memoria */ }
+  aplicarEstaticos(); pintarPuerta(); dibujarMuro(); pintarEscribir();
+  $('enviar').textContent = tr('enviar');
+}));
+
 // 1) La clave: primero la de la URL (recién escaneada), si no la
 //    recordada. La de la URL se guarda y se BORRA de la barra de
 //    direcciones: así no viaja en capturas de pantalla ni en enlaces
@@ -812,19 +962,14 @@ if (claveURL) {
   recordarClave(claveURL);
   history.replaceState({}, '', location.pathname);
 }
-acceso = await verificarClave(claveURL || claveRecordada());
+acceso = sdkOk ? await verificarClave(claveURL || claveRecordada()) : { ok: false, codigo: 'SIN_RED' };
 if (!acceso.ok && acceso.codigo !== 'SIN_RED') olvidarClave();
+if (acceso.ok) recordarClave(acceso.clave);
 pintarPuerta();
 
 // 2) El muro, que se lee sin nada.
-// El SDK de Firebase se baja diferido desde `firebase-init.js` sello `init-2`:
-// `db` vale `undefined` hasta que esto resuelva. Esta página es PÚBLICA y no
-// pasa por `CV2.verificarAuth()`, así que lo pide ella misma. Si no baja se
-// sigue igual: el muro queda vacío y los botones de dejar un recuerdo
-// avisan al tocarlos, en vez de dejar la página en blanco.
-try { await cargarFirebase(); } catch (e) { console.warn('Firebase no bajó:', e && e.message); }
-await cargarCabanas();
-await pintarMuro();
+if (sdkOk) { await cargarCabanas(); await pintarMuro(); }
+else { muroFalla = true; dibujarMuro(); }
 
 // 3) Vuelta de la redirección de Google (si la hubo). Va ÚLTIMO: abre
 //    el modal de escribir y necesita las cabañas ya cargadas.

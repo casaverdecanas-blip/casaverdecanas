@@ -122,7 +122,7 @@ export const T = {
     // ── Página "Como funciona a casa" ──
     'casa_volver':'Voltar ao início',
     'casa_titulo':'Como funciona a casa',
-    'casa_bajada':'O que convém saber antes de chegar: o que tem, como nos organizamos e em que horários esperamos você.',
+    'casa_bajada':'O que convém saber antes de chegar e durante a estadia: o que tem, como nos organizamos e em que horários esperamos você.',
 
     'casa_prop_t':'A propriedade',
     'casa_prop_p1':'No terreno há vários apartamentos. Três são alugados por temporada; os outros têm inquilinos permanentes. Nós também moramos aqui.',
@@ -224,7 +224,9 @@ export const T = {
     'casa_ayuda_btn':'Pedir ajuda pelo WhatsApp',
     'casa_libro_t':'O livro de visitas',
     'casa_libro_p':'Quando quiserem, deixem uma foto destes dias com um comentário. Nós revisamos antes de publicar no nosso site.',
-    'casa_libro_btn':'Deixar minha lembrança'
+    'casa_libro_btn':'Deixar minha lembrança',
+    'casa_clave_t':'Não conseguimos abrir a guia da sua hospedagem',
+    'casa_clave_p':'O código QR que você escaneou não é mais válido (pode ter sido substituído) ou o link foi cortado. Escaneie de novo o QR da sua hospedagem; se continuar assim, nos avise pelo WhatsApp e resolvemos.'
   },
 
   /* ─────────────────────────── ESPAÑOL ───────────────────────── */
@@ -283,7 +285,7 @@ export const T = {
     // ── Página "Cómo funciona la casa" ──
     'casa_volver':'Volver al inicio',
     'casa_titulo':'Cómo funciona la casa',
-    'casa_bajada':'Lo que conviene saber antes de llegar: qué hay, cómo nos organizamos y en qué horarios te esperamos.',
+    'casa_bajada':'Lo que conviene saber antes de llegar y durante la estadía: qué hay, cómo nos organizamos y en qué horarios te esperamos.',
 
     'casa_prop_t':'La propiedad',
     'casa_prop_p1':'En el predio hay varios apartamentos. Tres se alquilan por temporada; los otros tienen inquilinos permanentes. Nosotros también vivimos acá.',
@@ -385,7 +387,9 @@ export const T = {
     'casa_ayuda_btn':'Pedir ayuda por WhatsApp',
     'casa_libro_t':'El libro de visitas',
     'casa_libro_p':'Cuando quieran, dejen una foto de estos días con un comentario. La revisamos antes de publicarla en nuestro sitio.',
-    'casa_libro_btn':'Dejar mi recuerdo'
+    'casa_libro_btn':'Dejar mi recuerdo',
+    'casa_clave_t':'No pudimos abrir la guía de tu alojamiento',
+    'casa_clave_p':'El código QR que escaneaste ya no es válido (puede haber sido reemplazado) o el enlace se cortó. Volvé a escanear el QR de tu alojamiento; si sigue igual, avisanos por WhatsApp y lo resolvemos.'
   },
 
   /* ─────────────────────────── ENGLISH ───────────────────────── */
@@ -444,7 +448,7 @@ export const T = {
     // ── "How the house works" page ──
     'casa_volver':'Back to home',
     'casa_titulo':'How the house works',
-    'casa_bajada':'What is worth knowing before you arrive: what there is, how we organise ourselves, and the times we expect you.',
+    'casa_bajada':'What is worth knowing before you arrive and during your stay: what there is, how we organise ourselves, and the times we expect you.',
 
     'casa_prop_t':'The property',
     'casa_prop_p1':'There are several apartments on the grounds. Three are rented by the season; the others have permanent tenants. We live here too.',
@@ -546,7 +550,9 @@ export const T = {
     'casa_ayuda_btn':'Ask for help on WhatsApp',
     'casa_libro_t':'The guest book',
     'casa_libro_p':'Whenever you like, leave a photo from your days here with a comment. We review it before it goes on our site.',
-    'casa_libro_btn':'Leave my memory'
+    'casa_libro_btn':'Leave my memory',
+    'casa_clave_t':'We could not open the guide for your accommodation',
+    'casa_clave_p':'The QR code you scanned is no longer valid (it may have been replaced) or the link was cut off. Please scan the QR at your accommodation again; if it still does not work, message us on WhatsApp and we will sort it out.'
   }
 };
 

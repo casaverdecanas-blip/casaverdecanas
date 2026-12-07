@@ -311,6 +311,15 @@
   </div>
 </section>
 <section class="wrap" id="tuCasa" hidden></section>
+<!-- la-casa-2 (7-dic-2026): si el huésped llegó con un código que ya no sirve (de baja, vencido, mal copiado),
+     lo dice en vez de mostrar la página general como si nada. En el editor (?edit=1) se ve siempre, para
+     poder escribir su texto. -->
+<section class="wrap" id="avisoClave" hidden>
+  <div class="caja">
+    <h2 data-t="casa_clave_t">No pudimos abrir la guía de tu alojamiento</h2>
+    <p data-t="casa_clave_p">El código QR que escaneaste ya no es válido o el enlace se cortó. Volvé a escanear el QR de tu alojamiento.</p>
+  </div>
+</section>
 
 <!-- ── La propiedad ──────────────────────────────────────── -->
 <section class="wrap">
@@ -467,7 +476,7 @@
       <p data-t="casa_r_visitas_p">Si querés recibir a alguien, consultanos antes.</p>
     </div>
     <div class="regla">
-      <h3><span class="material-icons">bedtime</span><span data-t="casa_r_ruido_t">Silencio entre las 0:00 y las 8:00</span></h3>
+      <h3><span class="material-icons">bedtime</span><span data-t="casa_r_ruido_t">Silencio entre las 23:00 y las 8:00</span></h3>
       <p data-t="casa_r_ruido_p">Hay gente durmiendo a pocos metros.</p>
     </div>
     <div class="regla">
@@ -584,6 +593,8 @@ function esc(x) {
 // El español es el ORIGINAL del sitio: es el idioma en que se escribe
 // y desde el que se traduce. Por eso es también el último respaldo.
 var lang = (navigator.language || 'es').slice(0, 2);
+// la-casa-2: el idioma que el huésped eligió acá lo recuerda también el libro de visitas (recuerdos.html).
+try { var elegido = localStorage.getItem('cv-idioma'); if (elegido && T[elegido]) lang = elegido; } catch (e) { /* sin memoria */ }
 if (!T[lang]) lang = 'es';
 
 // Prioridad: lo editado en el panel → el diccionario → la clave.
@@ -684,6 +695,7 @@ for (var b = 0; b < botonesIdioma.length; b++) {
   botonesIdioma[b].addEventListener('click', function (ev) {
     // 'event' como global no existe en Safari/iOS: se toma del parámetro.
     lang = ev.currentTarget.dataset.i;
+    try { localStorage.setItem('cv-idioma', lang); } catch (e) { /* sin memoria */ }
     aplicarIdioma();
   });
 }
@@ -699,6 +711,7 @@ var MEMORIA = 'cv-recuerdos-clave';       // la misma que recuerdos.html: así e
 var FORMA_CLAVE = /^[A-Za-z0-9._-]{6,64}$/;
 var CLAVE = '';
 var MI = null;                            // { id, d } del alojamiento, o null
+var FALLO_CLAVE = false;                  // había una clave y NO sirvió (de baja, vencida, desconocida): se avisa
 
 function claveRecordada() {
   try {
@@ -709,7 +722,9 @@ function claveRecordada() {
   } catch (e) { return ''; }
 }
 function recordarClave(c) {
-  try { localStorage.setItem(MEMORIA, JSON.stringify({ clave: c, hasta: Date.now() + 15 * 86400000 })); } catch (e) { /* sin memoria */ }
+  // la-casa-2: 45 días y se RENUEVAN en cada visita que la clave sirve (antes 15 fijos: una estadía de 28 noches
+  // perdía la guía de su cabaña el día 16 sin enterarse).
+  try { localStorage.setItem(MEMORIA, JSON.stringify({ clave: c, hasta: Date.now() + 45 * 86400000 })); } catch (e) { /* sin memoria */ }
 }
 
 async function cargarMiCabana() {
@@ -719,20 +734,24 @@ async function cargarMiCabana() {
     // La clave se saca de la barra: no viaja en capturas ni en enlaces compartidos.
     try { history.replaceState({}, '', location.pathname); } catch (e) { /* nada */ }
   }
-  CLAVE = (url && FORMA_CLAVE.test(url)) ? url : claveRecordada();
-  MI = null;
-  if (!CLAVE || !FORMA_CLAVE.test(CLAVE) || EDITAR) return;
+  CLAVE = (url && FORMA_CLAVE.test(url)) ? url : (claveRecordada() || url);   // con una de la URL mal formada y ninguna recordada, se avisa
+  MI = null; FALLO_CLAVE = false;
+  if (!CLAVE || EDITAR) return;
+  // Una clave con forma de basura (cortada al copiar) también es un fallo que se dice.
+  if (!FORMA_CLAVE.test(CLAVE)) { FALLO_CLAVE = true; return; }
   try {
     var k = await getDoc(doc(db, 'claves_recuerdos', CLAVE));
-    if (!k.exists()) return;
-    var x = k.data();
-    if (x.activa !== true) return;
-    var vence = x.vence && x.vence.toMillis ? x.vence.toMillis() : 0;
-    if (vence && Date.now() > vence) return;
-    if (typeof x.cabanaId !== 'string' || !x.cabanaId) return;
+    var x = k.exists() ? k.data() : null;
+    var vence = x && x.vence && x.vence.toMillis ? x.vence.toMillis() : 0;
+    if (!x || x.activa !== true || (vence && Date.now() > vence) || typeof x.cabanaId !== 'string' || !x.cabanaId) {
+      FALLO_CLAVE = true;
+      try { localStorage.removeItem(MEMORIA); } catch (e) { /* nada */ }   // una clave que no sirve no se recuerda
+      return;
+    }
     var c = await getDoc(doc(db, 'cabanas', x.cabanaId));
-    if (c.exists()) MI = { id: c.id, d: c.data() };
-  } catch (e) { console.warn('alojamiento', e && e.message); }
+    if (c.exists()) { MI = { id: c.id, d: c.data() }; recordarClave(CLAVE); }
+    else FALLO_CLAVE = true;
+  } catch (e) { console.warn('alojamiento', e && e.message); }   // sin red: no se acusa a la clave
 }
 
 function enIdioma(obj) {
@@ -751,10 +770,13 @@ function guiaHtml(texto) {
 }
 
 function pintarMiCabana() {
+  $('avisoClave').hidden = !(FALLO_CLAVE || EDITAR);
   var sec = $('tuCasa');
   if (!MI) { sec.hidden = true; sec.innerHTML = ''; return; }
   var d = MI.d, h = '';
   h += '<div class="caja cabina"><h2>' + esc(t('casa_tucab_t')) + '</h2><p class="nombre">' + esc(enIdioma(d.nombre)) + '</p>';
+  // la-casa-2: el libro de visitas está al final de una página larga; con la clave de su alojamiento el huésped lo tiene acá arriba.
+  h += '<p style="margin:0 0 6px;"><a class="btn-wa" href="./recuerdos.html" style="padding:10px 20px;font-size:.9rem;">' + esc(t('casa_libro_btn')) + '</a></p>';
   var g = enIdioma(d.guia);
   // El título general sólo si la guía no abre con su propio subtítulo (así no quedan dos títulos seguidos).
   if (g) h += (g.trim().indexOf('# ') === 0 ? '' : '<h3>' + esc(t('casa_guia_t')) + '</h3>') + guiaHtml(g);

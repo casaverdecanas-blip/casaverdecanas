@@ -176,7 +176,7 @@
   <div class="hoja">
     <div class="marco" id="cajaQR"></div>
     <h3 id="qrTitulo"></h3>
-    <p class="pie">Escaneá · Escaneie · Scan 🌿<br>Tu alojamiento, cómo funciona todo y el libro de visitas</p>
+    <p class="pie">Escaneá · Escaneie · Scan 🌿<br>Tu alojamiento, cómo funciona todo y el libro de visitas<br>Seu alojamento, como tudo funciona e o livro de visitas<br>Your stay, how everything works and the guestbook</p>
     <p class="dir" id="qrDir"></p>
   </div>
   <div class="noimprimir" style="display:flex;gap:9px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap;">
@@ -256,14 +256,13 @@ const conteo = { pendiente: 0, publicado: 0, oculto: 0 };
 // definitivo; se puede cambiar y queda guardada en este navegador.
 // 23-nov-2026: el QR de cada alojamiento abre la GUÍA del huésped (la-casa.html: su alojamiento, el
 // inventario, cómo se usan las cosas, el acuerdo y el libro de visitas), que lleva a recuerdos.html con
-// la misma clave. Ningún QR se había impreso todavía; recuerdos.html sigue funcionando con cualquier clave.
+// la misma clave. Ningún QR se había impreso todavía. recuerdos.html (recuerdos-2, 7-dic) pide una clave válida y activa: apuntar el QR directo a recuerdos.html se saltearía la guía, por eso la dirección tiene que terminar en la-casa.html.
 const BASE_DEF = 'https://casaverdecanas.com.br/la-casa.html';
-const BASE_VIEJA = 'https://casaverdecanas.com.br/recuerdos.html';
 const BASE_MEM = 'cv-recuerdos-base';
 const baseGuardada = () => {
   try {
     const g = localStorage.getItem(BASE_MEM);
-    return g && g !== BASE_VIEJA ? g : BASE_DEF;   // la dirección vieja guardada en este navegador no manda
+    return g && !/recuerdos\.html$/.test(g) ? g : BASE_DEF;   // la dirección vieja guardada en este navegador no manda
   } catch (e) { return BASE_DEF; }
 };
 const urlDeClave = (clave) => baseGuardada() + '?k=' + encodeURIComponent(clave);
@@ -475,8 +474,8 @@ async function cargarClaves() {
 $('inBase').value = baseGuardada();
 $('btnBase').addEventListener('click', () => {
   const v = $('inBase').value.trim();
-  if (!/^https?:\/\/.+recuerdos\.html$/.test(v)) {
-    CV2.toast('Tiene que ser una dirección completa que termine en recuerdos.html', 'error');
+  if (!/^https?:\/\/.+la-casa\.html$/.test(v)) {
+    CV2.toast('Tiene que ser una dirección completa que termine en la-casa.html (la guía de la cabaña; recuerdos.html se saltearía la guía)', 'error');
     return;
   }
   try { localStorage.setItem(BASE_MEM, v); } catch (e) { /* modo privado */ }

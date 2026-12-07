@@ -8,6 +8,20 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 
 ---
 
+## El camino del QR antes de imprimir, 7-dic-2026 (`cv2-shell-v163`, `recuerdos-2`, `la-casa-2`; banco `netlify/pruebas/recuerdos.mjs`)
+
+Antes de pegar los QR en las cabañas se revisó todo el camino: **QR → `la-casa.html?k=` (guía) → `recuerdos.html` (libro de visitas) → panel «Claves y QR»**. Lo que se encontró y se arregló:
+
+- **El libro de visitas no dejaba escribir con NINGUNA clave.** `recuerdos.html` (público, no pasa por `verificarAuth`) verificaba la clave **antes** de `await cargarFirebase()`: `doc` valía `undefined`, el error se leía como «sin conexión» y el botón «Dejar mi recuerdo» nunca aparecía. Se rompió el 15-nov, al restaurar el archivo desde una copia anterior a `init-2`; el único recuerdo de prueba (29-jul) es anterior. Ahora espera al SDK primero y, si no baja, dice «sin conexión» sin intentar tocar la base. El banco `recuerdos.mjs` lo vigila (el orden de las dos líneas).
+- **Clave que no sirve = cartel, no silencio.** `la-casa.html` muestra «No pudimos abrir la guía de tu alojamiento» (`casa_clave_t/_p`, tres idiomas) cuando la clave de la URL o la recordada está dada de baja, vencida, no existe o llegó cortada, y la olvida. **Sin red no se acusa a la clave.** Una visita sin clave no ve ningún cartel.
+- **La memoria de la clave pasó de 15 a 45 días y se renueva** cada vez que sirve (en `la-casa.html` y en `recuerdos.html`): hay estadías de 28 noches o más.
+- **«Dejar mi recuerdo» arriba**, en la tarjeta «Su alojamiento» (antes sólo estaba al final de una página de ~7.000 px en el celular).
+- **`recuerdos.html` en portugués, español e inglés** (diccionario `TR`, idioma = el elegido en la guía `cv-idioma`, si no el del navegador) y su aviso legal dice qué se guarda: nombre, idioma y alojamiento; el mail sólo si se tilda, y se borra a pedido (LGPD).
+- **Panel «Claves y QR»**: la dirección base tiene que terminar en **`la-casa.html`** (el validador pedía `recuerdos.html`, que contradecía el valor por defecto y habría saltado la guía); una dirección vieja guardada en un navegador que termine en `recuerdos.html` no manda; el pie de la hoja impresa va en tres idiomas.
+- **Sigue abierto, a propósito:** (1) `notify-whatsapp` es público (CORS `*`, sin autenticación): cualquiera que conozca la dirección puede mandar texto al WhatsApp del negocio; (2) el QR identifica un **lugar**, no una **estadía**: no hay «tu estadía» ni saludo por reserva (la colección pública `disponibilidad` lo permitiría; está pendiente desde el 23-nov); (3) las guías de c1 y c4 y el inventario de c3 los carga Mauro. **Los comentarios siguen abiertos con moderación** (decisión del 7-dic). No toca reglas ni el zip de Netlify.
+
+---
+
 ## Calendario siempre con su barra, y capturas en los reportes, 2-dic-2026 (`cv2-shell-v161`; renglón fijo por cabaña: `v162`, `calendario-1`)
 
 Pedido de Flor y Mauro, dos cosas:
@@ -377,7 +391,7 @@ en los tres idiomas, y que se pueda editar sin tocar código.
   **`la-casa.html?k=<clave>`** (`BASE_DEF` de `interno/recuerdos.html`; la dirección vieja guardada en un
   navegador ya no manda). La página lee la clave (`get` público, nunca `list`), la guarda en el mismo lugar que
   `recuerdos.html` y la saca de la barra: el botón «Dejar mi recuerdo» entra al libro de visitas ya identificado.
-  `recuerdos.html` sigue andando con cualquier clave. Ningún QR se había impreso.
+  Desde el 7-dic `recuerdos.html` pide una clave válida y activa (ver «El camino del QR antes de imprimir», abajo). Ningún QR se había impreso.
 - **Lo general** vive en `textos-sitio.js` (ahora 140 claves por idioma, +21): la **bienvenida siempre a
   Casa Verde Canas** (nunca a una cabaña), cómo se usa **el lavarropas** (con la foto de su panel), **los espacios
   de todos** (parrillero, sala de juegos con TV, hamacas) y **pedir ayuda por WhatsApp**. Se edita en el editor

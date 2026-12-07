@@ -598,7 +598,11 @@
 //   (nucleo.js + design-system.css); manual al día.
 // v162 (2-dic-2026) — calendario-1: cada cabaña con su color y su RENGLÓN fijo en el calendario de ocupación (cabanas/{id}.calendario), editables
 //   en Datos de cabañas; calendario-core.js al SHELL.
-const VERSION = 'cv2-shell-v162';
+// v163 (7-dic-2026) — EL CAMINO DEL QR ANTES DE IMPRIMIR (recuerdos-2 / la-casa-2). recuerdos.html (público) esperaba al SDK DESPUÉS de verificar la
+//   clave: ninguna clave dejaba escribir un recuerdo; ahora espera antes, está en es/pt/en y dice qué guarda. la-casa.html avisa cuando la clave no
+//   sirve, recuerda 45 días renovables y ofrece «Dejar mi recuerdo» arriba. interno/recuerdos.html: la dirección base tiene que terminar en
+//   la-casa.html y el pie de la hoja del QR va en tres idiomas. textos-sitio.js +2 claves por idioma (casa_clave_t / _p). Banco recuerdos.mjs.
+const VERSION = 'cv2-shell-v163';
 
 const SHELL = [
   './',
