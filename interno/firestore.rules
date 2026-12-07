@@ -14,6 +14,25 @@ rules_version = '2';
 //  nunca por fragmentos, y los casos especiales (config/integraciones)
 //  se excluyen a mano del bloque general.
 //
+//  CAMBIO 7-dic-2026 · LOS HUÉSPEDES Y EL PARRILLERO  [HUESPEDES]  (la-casa-3)
+//  Mauro: que quien recibe a la gente pueda atender lo de los huéspedes sin
+//  abrirle el contenido del sitio, que con Reservas también se pueda, que el
+//  huésped pueda reservar el parrillero desde la guía de su QR, y que Claude
+//  pueda ordenar también las claves del QR.
+//   · Permiso nuevo 'huespedes' (CV2.PERMISOS). atiendeHuespedes() = huespedes,
+//     reservas o contenido: modera recuerdos, lee el registro de huéspedes y
+//     los contactos de recuerdos, y atiende el parrillero. Las CLAVES del QR:
+//     contenido o huespedes (reservas no).
+//   · /parrillero/{AAAA-MM-DD_franja}: la reserva, PÚBLICA (fecha, franja,
+//     cabaña; sin nombres) para que cualquier huésped vea qué turno está
+//     tomado. El id es el turno: dos reservas del mismo turno no pueden
+//     existir. La crea un huésped con la clave de su QR, que va en un
+//     documento privado al lado (/parrillero_claves/{mismo id}), en el MISMO
+//     lote: una clave nunca queda en un documento público.
+//   · El agente lee y escribe /claves_recuerdos/ (con copia en _historial,
+//     como todo): sale de la lista de lo sellado aquí y en 'selladas' de
+//     datos/herramientas/firestore.mjs. Sigue sin depositarse en la bodega.
+//
 //  CAMBIO 2-nov-2026 · POR PAGAR  [POR-PAGAR]  (por-pagar-1)
 //  Mauro: «una lista de los pagos pendientes a hacer como ser el IPTU, pagos
 //  de impuestos, devoluciones… honorarios», para quien tiene finanzas.
@@ -204,6 +223,13 @@ service cloud.firestore {
       return tiene('mei') || tiene('finanzas');
     }
 
+    // [HUESPEDES · 7-dic-2026] Quien atiende a los huéspedes: el permiso propio
+    // 'huespedes' (para quien recibe a la gente sin abrirle nada más), o
+    // 'reservas', o 'contenido' (que lo hacía hasta hoy). El admin siempre.
+    function atiendeHuespedes() {
+      return tiene('huespedes') || tiene('reservas') || tiene('contenido');
+    }
+
     // Guarda contra 'resource' nulo (documento inexistente): sin el chequeo,
     // consultar algo que todavía no existe tira permission-denied.
     function esMio(campo) {
@@ -280,7 +306,8 @@ service cloud.firestore {
     // —«para poder ayudar a gestionar, y planificar»—, y quedó afuera sólo
     // lo que ABRE algo, que es su regla de siempre: el agente no maneja
     // información de autenticación.
-    //   · 'claves_recuerdos' — la llave del QR del huésped;
+    //   · 'claves_recuerdos' — la llave del QR del huésped (hasta el 7-dic-2026;
+    //     desde entonces el agente la lee y la escribe, ver [HUESPEDES]);
     //   · 'config' entero — adentro viven 'integraciones' (claves de
     //     terceros) y 'airbnb' (las direcciones .ics, que llevan su propia
     //     clave en la URL). 'config/fiscal' se abre aparte, más abajo,
@@ -309,15 +336,18 @@ service cloud.firestore {
     }
 
     match /{coleccion}/{resto=**} {
+      // [HUESPEDES · 7-dic-2026] 'claves_recuerdos' salió de la lista (Mauro:
+      // que Claude pueda ordenar también las claves del QR). Una clave abre
+      // sólo escribir un recuerdo moderado o reservar el parrillero.
       allow read: if esAgente() && !(coleccion in [
-        'claves_recuerdos', 'config', 'avisos_contacto'
+        'config', 'avisos_contacto'
       ]);
       // [AGENTE-ESCRIBE] 29-sep-2026, pedido de Mauro: «que el agente pueda
       // gestionar y editar todo, teniendo respaldos». Escribe lo mismo que
       // lee, MENOS los 'cierres' —inmutables para todos: son el registro de
       // los balances— y el historial, que tiene su propio bloque abajo.
       allow write: if esAgente() && !(coleccion in [
-        'claves_recuerdos', 'config', 'avisos_contacto', 'cierres', '_historial'
+        'config', 'avisos_contacto', 'cierres', '_historial'
       ]);
     }
     // El historial: antes de cada cambio, la herramienta del agente guarda
@@ -657,8 +687,8 @@ service cloud.firestore {
     // caracteres al azar sobre 31 símbolos.
     match /claves_recuerdos/{clave} {
       allow get:    if true;
-      allow list:   if tiene('contenido');
-      allow create, update, delete: if tiene('contenido');
+      allow list:   if tiene('contenido') || tiene('huespedes');
+      allow create, update, delete: if tiene('contenido') || tiene('huespedes');
     }
 
     // ── Recuerdos de huéspedes ─────────────────────────────────
@@ -722,18 +752,18 @@ service cloud.firestore {
       // campos lo son. El panel los archiva en /recuerdos_contactos/ y los
       // borra con deleteField(); esta regla lo garantiza aunque el código
       // se olvide.
-      allow update: if tiene('contenido')
+      allow update: if atiendeHuespedes()
         && !('clave' in request.resource.data)
         && !('email' in request.resource.data)
         && request.resource.data.estado in ['pendiente', 'publicado', 'oculto'];
 
-      allow delete: if tiene('contenido');
+      allow delete: if atiendeHuespedes();
     }
 
     // [CLAVE] Lo privado que sale del recuerdo al moderar: mail del
     // huésped y de qué QR vino. Mismo ID que el recuerdo. Nunca público.
     match /recuerdos_contactos/{id} {
-      allow read, write: if tiene('contenido');
+      allow read, write: if atiendeHuespedes();
     }
 
     // ── [CLAVE] Registro de huéspedes ──────────────────────────
@@ -748,7 +778,7 @@ service cloud.firestore {
     // 'novedades' es un SÍ explícito del huésped, nunca por defecto: es la
     // única base legítima para mandarle algo (LGPD).
     match /huespedes/{uid} {
-      allow read: if tiene('contenido') || (logueado() && request.auth.uid == uid);
+      allow read: if atiendeHuespedes() || (logueado() && request.auth.uid == uid);
 
       allow create: if logueado() && request.auth.uid == uid
         && claveValida(request.resource.data.clave)
@@ -783,7 +813,65 @@ service cloud.firestore {
         && request.resource.data.primeraVez == resource.data.primeraVez;
 
       // Borrar es del equipo: es el "quiero que me saquen de la lista".
-      allow delete: if tiene('contenido');
+      allow delete: if atiendeHuespedes();
+    }
+
+    // ── [HUESPEDES] El parrillero ──────────────────────────────
+    // Es de uso común; reservarlo es para quien lo quiere para sí un turno.
+    // El ID es el turno: «2026-12-24_noche». Firestore no deja crear un
+    // documento que ya existe, así que dos reservas del mismo turno no
+    // pueden convivir (sin transacción ni contador).
+    // Público y sin nombres: la guía muestra a todos qué turno está tomado.
+    function turnoValido(id, d) {
+      return d.fecha is string
+        && d.fecha.matches('^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+        && d.franja in ['mediodia', 'noche']
+        && id == d.fecha + '_' + d.franja
+        // Desde ayer hasta 90 días adelante: nadie toma el verano entero.
+        && timestamp.date(int(d.fecha[0:4]), int(d.fecha[5:7]), int(d.fecha[8:10]))
+             > request.time - duration.value(1, 'd')
+        && timestamp.date(int(d.fecha[0:4]), int(d.fecha[5:7]), int(d.fecha[8:10]))
+             < request.time + duration.value(90, 'd');
+    }
+    match /parrillero/{id} {
+      allow read: if true;
+      // El huésped, con su sesión (anónima) y la clave de su QR en el
+      // documento privado de al lado, escrito en el MISMO lote (getAfter).
+      // La cabaña la dice la clave, como en los recuerdos.
+      allow create: if logueado()
+        && request.resource.data.keys().hasOnly(['fecha', 'franja', 'cabanaId', 'uid', 'creadoEn', 'origen'])
+        && request.resource.data.keys().hasAll(['fecha', 'franja', 'cabanaId', 'uid', 'creadoEn'])
+        && turnoValido(id, request.resource.data)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.creadoEn == request.time
+        && request.resource.data.cabanaId is string
+        && request.resource.data.cabanaId.size() > 0
+        && request.resource.data.cabanaId.size() <= 40
+        && (
+          // el equipo la anota por un huésped que la pidió por WhatsApp
+          ( atiendeHuespedes() && request.resource.data.get('origen', '') == 'equipo' )
+          // el huésped, con su clave
+          || ( request.resource.data.get('origen', 'huesped') == 'huesped'
+            && existsAfter(/databases/$(database)/documents/parrillero_claves/$(id))
+            && getAfter(/databases/$(database)/documents/parrillero_claves/$(id)).data.uid == request.auth.uid
+            && request.resource.data.cabanaId
+                 == claveDeRecuerdo(getAfter(/databases/$(database)/documents/parrillero_claves/$(id)).data.clave).get('cabanaId', '') )
+        );
+      // Cancelar: quien la hizo (desde el mismo teléfono) o el equipo.
+      allow delete: if atiendeHuespedes()
+        || (logueado() && resource.data.uid == request.auth.uid);
+    }
+    // Lo privado de cada reserva: la clave con la que se hizo. Nunca público.
+    match /parrillero_claves/{id} {
+      allow read: if atiendeHuespedes();
+      allow create: if logueado()
+        && claveValida(request.resource.data.clave)
+        && request.resource.data.keys().hasOnly(['clave', 'uid', 'creadoEn'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.creadoEn == request.time
+        && existsAfter(/databases/$(database)/documents/parrillero/$(id));
+      allow delete: if atiendeHuespedes()
+        || (logueado() && resource.data.uid == request.auth.uid);
     }
 
 

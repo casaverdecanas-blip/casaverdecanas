@@ -168,6 +168,12 @@ CV2.PERMISOS = [
     id: 'horas', label: 'Horas del equipo', icono: 'insights',
     detalle: 'Gestor de sesiones y análisis de horas de todas las personas.'
   },
+  // 7-dic-2026 (la-casa-3): quien RECIBE a la gente atiende lo de los huéspedes sin abrirle el contenido del sitio
+  // ni las reservas. Con 'reservas' o 'contenido' también se atiende (regla atiendeHuespedes()).
+  {
+    id: 'huespedes', label: 'Huéspedes', icono: 'waving_hand',
+    detalle: 'Modera los recuerdos, ve el registro de huéspedes, atiende las reservas del parrillero y hace los QR.'
+  },
   // 30-nov-2026 (mei-1): quien lleva el MEI ve y carga SÓLO esa pantalla, sin abrirle el resto de las finanzas.
   {
     id: 'mei', label: 'Control del MEI', icono: 'speed',
@@ -455,7 +461,8 @@ CV2.NAV = [
   { id: 'editar', label: 'Editar el sitio', href: './editar.html', icono: 'edit_note', permiso: 'contenido', grupo: 'sitio' },
   { id: 'cabanas', label: 'Datos de cabañas', href: './cabanas.html', icono: 'cottage', permiso: 'contenido', grupo: 'sitio' },
   { id: 'espacios', label: 'Espacios (alta y orden)', href: './espacios.html', icono: 'deck', permiso: 'contenido', grupo: 'sitio' },
-  { id: 'recuerdos', label: 'Recuerdos', href: './recuerdos.html', icono: 'photo_library', permiso: 'contenido', grupo: 'sitio' },
+  // 7-dic-2026 (la-casa-3): «Huéspedes» = recuerdos, QR, registro y parrillero; lo atiende 'huespedes', 'reservas' o 'contenido'.
+  { id: 'recuerdos', label: 'Huéspedes y recuerdos', href: './recuerdos.html', icono: 'photo_library', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'sitio' },
   // Opiniones ≠ Recuerdos, y por eso son dos pantallas: los recuerdos son
   // fotos que suben los huéspedes DESPUÉS de la estadía; las opiniones son
   // palabra ajena que se lee ANTES de decidir. Juntarlas mezclaría dos
@@ -1514,7 +1521,7 @@ CV2.estadoDelPago = estadoDelPago;
 CV2.pagosPorHacer = pagosPorHacer;
 CV2.totalesPorMoneda = totalesPorMoneda;
 
-CV2.VERSION = 'nucleo-avisos-27';
+CV2.VERSION = 'nucleo-avisos-28';   // 7-dic-2026: permiso 'huespedes' y el menú «Huéspedes y recuerdos»
 
 // El Netlify PROPIO de Casa Verde: lo que es sólo de este sitio (las fotos del
 // editor, los calendarios de Airbnb).

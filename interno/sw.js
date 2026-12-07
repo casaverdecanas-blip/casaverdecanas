@@ -602,7 +602,11 @@
 //   clave: ninguna clave dejaba escribir un recuerdo; ahora espera antes, está en es/pt/en y dice qué guarda. la-casa.html avisa cuando la clave no
 //   sirve, recuerda 45 días renovables y ofrece «Dejar mi recuerdo» arriba. interno/recuerdos.html: la dirección base tiene que terminar en
 //   la-casa.html y el pie de la hoja del QR va en tres idiomas. textos-sitio.js +2 claves por idioma (casa_clave_t / _p). Banco recuerdos.mjs.
-const VERSION = 'cv2-shell-v163';
+// v164 (7-dic-2026) — LA GUÍA DEL HUÉSPED EN PESTAÑAS Y EL PARRILLERO (la-casa-3, recuerdos-3). la-casa.html: bienvenida con canal de contacto,
+//   pestañas (Bienvenida, Tu alojamiento, Espacios comunes —piscina, parrillero con reserva, sala y TV—, Acuerdo, La casa). Permiso nuevo
+//   `huespedes` (nucleo-avisos-28) y el menú «Huéspedes y recuerdos» para huespedes|reservas|contenido; interno/recuerdos.html con la solapa
+//   Parrillero y la reserva probable de cada huésped; clientes.html con el idioma; textos-sitio.js +52 claves por idioma. Reglas nuevas.
+const VERSION = 'cv2-shell-v164';
 
 const SHELL = [
   './',

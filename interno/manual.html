@@ -64,7 +64,7 @@
     <a href="#honorarios"><span class="material-icons">payments</span>Cobros</a>
     <a href="#dinero"><span class="material-icons">savings</span>Dinero</a>
     <a href="#cabanas"><span class="material-icons">cottage</span>Sitio</a>
-    <a href="#recuerdos"><span class="material-icons">photo_library</span>Recuerdos</a>
+    <a href="#recuerdos"><span class="material-icons">photo_library</span>Huéspedes y recuerdos</a>
     <a href="#usuarios"><span class="material-icons">group</span>Usuarios</a>
     <a href="#problemas"><span class="material-icons">help</span>Si algo falla</a>
   </div>
@@ -700,11 +700,24 @@
   <!-- ══════════════════════════════════════════════════════ -->
   <!-- ══════════════════════════════════════════════════════ -->
   <div class="cap" id="recuerdos">
-    <h2><span class="material-icons">photo_library</span>Recuerdos y guía del huésped</h2>
-    <p>El muro de los huéspedes. En cada alojamiento hay un código QR: quien lo escanea
-    llega a <b>la página «La casa» con su alojamiento ya resuelto</b>: la bienvenida, lo que hay que saber de
-    ese lugar (con fotos), su inventario, cómo se usa el lavarropas y los espacios de todos, el acuerdo de
-    convivencia y, al final, el botón para dejar su recuerdo con una foto y un comentario.</p>
+    <h2><span class="material-icons">photo_library</span>Huéspedes, recuerdos y guía del huésped</h2>
+    <p>En cada alojamiento hay un código QR: quien lo escanea llega a <b>la guía «La casa» con su alojamiento ya
+    resuelto</b>, ordenada en <b>pestañas</b>:</p>
+    <ul>
+      <li><b>Bienvenida</b> — el saludo, en qué alojamiento está, <b>a quién escribirle</b> (WhatsApp y el teléfono a la
+        vista), atajos a lo demás y la invitación a dejar un <b>recuerdo</b> en el libro de visitas.</li>
+      <li><b>Tu alojamiento</b> — lo de ese lugar (consejos, fotos) y su inventario.</li>
+      <li><b>Espacios comunes</b> — cómo se comparten; la <b>piscina</b> (ducharse antes de entrar y no usarla para
+        enjuagarse); el <b>parrillero</b> (cómo se usa y cómo <b>reservarlo</b>); la <b>sala y la TV</b> (queda apagada:
+        apagarla al terminar); el lavarropas.</li>
+      <li><b>Acuerdo</b> — las reglas de convivencia.</li>
+      <li><b>La casa</b> — la propiedad, horarios, qué hay y qué no.</li>
+    </ul>
+    <p>En <b>Editar «La casa»</b> se ven todas las pestañas juntas, una abajo de la otra, para corregir cualquier texto.</p>
+
+    <div class="nota"><b>¿Quién entra a esta sección del panel?</b> Quien tiene el permiso <b>Huéspedes</b>
+    (el propio, desde el 7-dic-2026: se da en <b>Usuarios</b>), <b>Reservas</b> o <b>Contenido</b>. Las
+    <b>Claves y QR</b> las ven sólo <b>Huéspedes</b> o <b>Contenido</b>: con Reservas solo, esa solapa no aparece.</div>
 
     <div class="nota"><b>Dónde se edita lo que lee el huésped.</b> Lo de <b>cada alojamiento</b> (consejos, fotos) está en <b>Datos de cabañas → Datos</b>, en «Guía para el huésped»; su <b>inventario con cantidades</b>, en <b>Inventario</b>. Lo <b>general</b>
     (lavarropas, espacios de todos, reglas, horarios) está en <b>Editar «La casa»</b>. Antes de que llegue un
@@ -754,7 +767,7 @@
     <b>ocultalo</b>.</div>
 
     <h3>Claves y QR</h3>
-    <p>La segunda solapa de la página. Una <b>clave</b> es la llave de un QR. Hacés una
+    <p>La última solapa de la página. Una <b>clave</b> es la llave de un QR. Hacés una
     por alojamiento y listo — pero podés hacer las que quieras: una para la cabaña 2,
     otra para un evento, otra para el cartel de la entrada.</p>
 
@@ -777,9 +790,10 @@
     para siempre: el cartel que la lleve deja de servir y no hay forma de recuperarla.</p>
 
     <h3>Huéspedes</h3>
-    <p>La tercera solapa. Quien deja un recuerdo queda anotado con su nombre, su mail si
-    lo dejó, en qué cabaña estuvo y cuándo. Sirve para hablarles después: novedades,
-    promociones, o reservar directo con nosotros la próxima vez.</p>
+    <p>La segunda solapa. Quien deja un recuerdo queda anotado con su nombre, su mail si
+    lo dejó, en qué cabaña estuvo, cuándo y en qué idioma eligió leer la guía. Sirve para hablarles después: novedades,
+    promociones, o reservar directo con nosotros la próxima vez. Debajo de cada uno aparece su <b>reserva probable</b>
+    (la del mismo alojamiento cuya estadía incluye el día en que pasó): es una ayuda para reconocerlo, no se guarda.</p>
 
     <div class="ojo"><b>Solo se le escribe a quien dijo que sí.</b> En el formulario hay
     un casillero aparte para aceptar novedades, y viene desmarcado. Quien no lo marcó
@@ -794,6 +808,19 @@
     <div class="nota">Si el huésped entró con <b>Google</b>, lo reconocemos cuando
     vuelve. Si entró solo con su nombre, lo que queda anotado es el <b>teléfono</b>, no
     la persona: dos personas en el mismo iPad figuran como una sola.</div>
+
+    <h3>Parrillero</h3>
+    <p>El parrillero es de <b>uso común</b>. Si un grupo lo quiere para él solo, lo pide desde la guía de su
+    alojamiento: <b>mediodía o noche</b>, en los próximos 14 días, hasta <b>dos turnos</b> a la vez. El resto del
+    área sigue siendo compartida. Cuando alguien reserva o libera, llega un aviso por WhatsApp.</p>
+    <div class="paso"><span class="n">1</span><div>En la solapa <b>Parrillero</b> ves los turnos pedidos, día por
+      día, con el alojamiento y quién lo anotó (el huésped o el equipo).</div></div>
+    <div class="paso"><span class="n">2</span><div>Si alguien lo pide por WhatsApp o en persona: elegí el día, el
+      turno y para quién (una cabaña o <b>Uso de la casa</b>) y tocá <kbd>Reservar</kbd>.</div></div>
+    <div class="paso"><span class="n">3</span><div><kbd>Liberar</kbd> deja el turno libre otra vez. Si lo había
+      pedido un huésped, <b>avisale vos</b>: la guía sólo le muestra el turno libre.</div></div>
+    <div class="nota">Dos no pueden tener el mismo turno: lo garantiza la base, aunque toquen a la vez. Y la clave del
+    QR del huésped no queda a la vista de nadie: el turno público sólo dice qué alojamiento lo tiene.</div>
 
     <h3>Cuando algo no anda</h3>
     <p>Si un huésped te dice que no puede escribir, la página le muestra un código.

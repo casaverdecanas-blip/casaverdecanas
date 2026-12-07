@@ -931,13 +931,20 @@ $('fCliente').addEventListener('change', async () => {
   const v = $('fCliente').value;
   $('fNombre').classList.toggle('oculto', v !== '__libre');
   if (v === '__libre') { $('fNombre').focus(); return; }
-  if (v !== '__nuevo') return;
+  if (v !== '__nuevo') {
+    // 7-dic-2026: el idioma de la ficha llena el de la reserva si estaba vacío (nunca lo pisa).
+    const c = clientes.find((x) => x.id === v);
+    if (c && c.idioma && !$('fIdioma').value && [...$('fIdioma').options].some((o) => o.value === c.idioma)) $('fIdioma').value = c.idioma;
+    return;
+  }
   const nombre = (prompt('Nombre del nuevo cliente:') ?? '').trim();
   if (!nombre) { $('fCliente').value = ''; return; }
   const telefono = (prompt('Teléfono con código de país (opcional):') ?? '').trim();
   try {
     const ref = await addDoc(collection(db, 'clientes'), {
-      nombre, telefono: telefono || null, email: null, pais: null, notas: '',
+      // 7-dic-2026: la misma forma que una ficha hecha en Clientes (antes faltaban idioma y llegoPor).
+      nombre, telefono: telefono || null, email: null, pais: null, idioma: null,
+      llegoPor: null, llegoPorDetalle: null, notas: '',
       creadoEn: serverTimestamp(), creadoPor: u.uid, creadoNombre: u.nombre ?? ''
     });
     clientes.push({ id: ref.id, nombre, telefono });

@@ -207,6 +207,73 @@
   .ayuda h3{font-size:1.06rem;color:var(--selva-osc);margin-bottom:6px}
   .ayuda .btn-wa{margin-top:14px}
 
+  /* ── Las pestañas (la-casa-3, 7-dic-2026) ─────────────────
+     Pegadas debajo de la barra: su lugar sale del alto REAL de la barra
+     (--alto-barra, lo mide el script), no de un número a mano. */
+  .pestanas{position:sticky;top:var(--alto-barra,0px);z-index:40;background:rgba(250,244,230,.96);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--linea);margin-top:6px}
+  .pestanas-fila{display:flex;gap:6px;overflow-x:auto;padding:8px 20px;scrollbar-width:none;
+    -webkit-overflow-scrolling:touch}
+  .pestanas-fila::-webkit-scrollbar{display:none}
+  .pestanas button{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--linea);
+    background:#fff;color:var(--gris);font:inherit;font-size:.88rem;font-weight:500;padding:7px 14px;
+    border-radius:999px;cursor:pointer;white-space:nowrap}
+  .pestanas button .material-icons{font-size:17px}
+  .pestanas button.on{background:var(--selva-osc);border-color:var(--selva-osc);color:#fff;font-weight:600}
+  .panel{display:none}
+  .panel.on{display:block}
+  .panel > section:first-child{padding-top:22px}
+  /* En el editor se ve TODO, sin pestañas: cada texto tiene que estar a mano. */
+  .cv-ed .pestanas{display:none}
+  .cv-ed .panel{display:block;border-top:2px dashed var(--selva-clara);margin-top:10px}
+
+  .donde{display:flex;align-items:center;gap:4px;font-family:Fraunces,serif;color:var(--terracota-osc) !important;
+    font-size:1.02rem !important;margin:0 0 10px !important}
+  .donde .material-icons{font-size:19px}
+  .ayuda .tel{font-size:.88rem;margin:12px 0 0;color:var(--gris)}
+  .ayuda .tel b{color:var(--selva-osc);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .libro{background:var(--crema);border-color:transparent;text-align:center;padding:26px 22px}
+  .libro h2{font-size:1.3rem}
+  .libro p{max-width:520px;margin:0 auto}
+
+  /* La casa de un vistazo: una tarjeta por cosa, que lleva a su lugar. */
+  .atajos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  @media(min-width:620px){ .atajos{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  .atajo{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;
+    background:#fff;border:1px solid var(--linea);border-radius:14px;padding:14px 14px 13px;
+    box-shadow:var(--sombra);font:inherit;color:var(--tinta);cursor:pointer;min-width:0;overflow:hidden}
+  .atajo:hover{border-color:var(--selva-clara)}
+  .atajo .material-icons{font-size:24px;color:var(--selva);margin-bottom:4px;max-width:100%;overflow:hidden}
+  .atajo b{font-family:Fraunces,serif;font-weight:600;font-size:1rem;color:var(--selva-osc);line-height:1.2}
+  .atajo span:last-child{font-size:.82rem;color:var(--gris);line-height:1.35}
+
+  .grupo > h3{display:flex;align-items:center;gap:8px;font-size:1.15rem}
+  .grupo > h3 .material-icons{font-size:22px;color:var(--selva)}
+  .grupo p{font-size:.95rem;color:var(--tinta)}
+  .grupo .gracias{font-family:Fraunces,serif;color:var(--selva-osc);font-size:1rem;margin-top:4px}
+  #piscina,#parrillero,#tele,#lavarropas{scroll-margin-top:calc(var(--alto-barra,0px) + 64px)}
+
+  /* La reserva del parrillero: un renglón por día, un botón por turno. */
+  .reserva{background:var(--papel);border:1px solid var(--linea);border-radius:14px;padding:16px;margin-top:16px}
+  .reserva h4{font-family:Fraunces,serif;font-weight:600;font-size:1.02rem;color:var(--selva-osc);margin:0 0 4px}
+  .reserva > p{font-size:.88rem !important;color:var(--gris) !important}
+  .aviso-res{background:#fff;border-left:3px solid var(--terracota);padding:8px 12px;border-radius:8px;
+    font-size:.88rem !important;color:var(--tinta) !important}
+  .aviso-res.ok{border-left-color:var(--selva)}
+  .turnos{display:grid;gap:6px;margin-top:10px}
+  .turno-dia{display:grid;grid-template-columns:5.6em 1fr 1fr;gap:6px;align-items:center}
+  .turno-dia .dia{font-size:.82rem;color:var(--gris);text-transform:capitalize;line-height:1.2}
+  .turno{border:1px solid var(--linea);background:#fff;border-radius:10px;padding:7px 8px;font:inherit;
+    font-size:.8rem;line-height:1.25;cursor:pointer;color:var(--tinta);text-align:left;min-height:44px}
+  .turno small{display:block;font-size:.72rem;color:var(--gris)}
+  .turno.t-libre:hover{border-color:var(--selva)}
+  .turno.t-libre small{color:var(--selva)}
+  .turno.t-mio{background:rgba(48,94,48,.1);border-color:var(--selva);font-weight:600}
+  .turno.t-mio small{color:var(--selva-osc)}
+  .turno.t-suyo{background:rgba(48,94,48,.06)}
+  .turno.t-ocupado{background:#f1ece0;color:var(--gris);cursor:default}
+  .turno[disabled]{cursor:default}
+
   /* ── Cierre ────────────────────────────────────────────── */
   .cierre{text-align:center;padding:30px 0 10px}
   .cierre h2{font-size:1.4rem;margin-bottom:8px}
@@ -300,244 +367,334 @@
   </svg>
 </div>
 
-<!-- ── La bienvenida: SIEMPRE a Casa Verde Canas, no a una cabaña (pedido de
-     Mauro, 23-nov-2026). Es el estándar, en los tres idiomas. Debajo, si el
-     huésped llegó por el QR de su alojamiento (?k=…), aparece SU alojamiento:
-     lo que dice cabanas/{id}.guia, sus fotos y su inventario. ────────── -->
-<section class="wrap" id="bienvenida">
-  <div class="caja bienv">
-    <h2 data-t="casa_bienv_t">Bienvenidos a Casa Verde Canas</h2>
-    <p data-t="casa_bienv_p">Nos alegra mucho tenerlos acá.</p>
+<!-- ═══ LAS PESTAÑAS (la-casa-3, 7-dic-2026) ═══════════════════
+     Mauro: que quien llega tenga «una visión simple, clara y global de la casa»:
+     primero la bienvenida, a quién pedirle lo que haga falta y el libro de
+     visitas; después, en pestañas, su alojamiento (guía e inventario), los
+     espacios comunes (piscina, parrillero —con su reserva—, sala y TV,
+     lavarropas), el acuerdo de convivencia y la ficha de la casa.
+     Son botones y no enlaces: la página es UNA (se manda por WhatsApp y se
+     imprime en el QR) y se elige qué parte se ve. La pestaña queda en la
+     dirección (#espacios, #piscina…) para que se pueda mandar un enlace
+     directo. En el editor (?edit=1) se ven TODAS las partes, una abajo de la
+     otra: el editor y el traductor tienen que alcanzar cada texto. ──── -->
+<nav class="pestanas" id="pestanas" aria-label="Partes de la guía">
+  <div class="wrap pestanas-fila" role="tablist">
+    <button role="tab" data-p="inicio"><span class="material-icons">waving_hand</span><span data-t="casa_tab_inicio">Bienvenida</span></button>
+    <button role="tab" data-p="alojamiento" id="tabAloj" hidden><span class="material-icons">bed</span><span data-t="casa_tab_aloj">Su alojamiento</span></button>
+    <button role="tab" data-p="espacios"><span class="material-icons">pool</span><span data-t="casa_tab_espacios">Espacios comunes</span></button>
+    <button role="tab" data-p="acuerdo"><span class="material-icons">handshake</span><span data-t="casa_tab_acuerdo">Convivencia</span></button>
+    <button role="tab" data-p="casa"><span class="material-icons">home</span><span data-t="casa_tab_casa">La casa</span></button>
   </div>
-</section>
-<section class="wrap" id="tuCasa" hidden></section>
-<!-- la-casa-2 (7-dic-2026): si el huésped llegó con un código que ya no sirve (de baja, vencido, mal copiado),
-     lo dice en vez de mostrar la página general como si nada. En el editor (?edit=1) se ve siempre, para
-     poder escribir su texto. -->
-<section class="wrap" id="avisoClave" hidden>
-  <div class="caja">
-    <h2 data-t="casa_clave_t">No pudimos abrir la guía de tu alojamiento</h2>
-    <p data-t="casa_clave_p">El código QR que escaneaste ya no es válido o el enlace se cortó. Volvé a escanear el QR de tu alojamiento.</p>
-  </div>
-</section>
+</nav>
 
-<!-- ── La propiedad ──────────────────────────────────────── -->
-<section class="wrap">
-  <h2 data-t="casa_prop_t">La propiedad</h2>
-  <p data-t="casa_prop_p1">En el predio hay varios apartamentos.</p>
-  <p data-t="casa_prop_p2">Cada apartamento tiene su privacidad.</p>
-  <p data-t="casa_prop_p3">Estamos a tres cuadras de la playa.</p>
-</section>
+<!-- ═══ BIENVENIDA ═══════════════════════════════════════════
+     La bienvenida: SIEMPRE a Casa Verde Canas, no a una cabaña (Mauro,
+     23-nov-2026). Debajo, a quién pedirle algo (con el número a la vista: si
+     no lo tienen agendado, ahí está), un vistazo de la casa que lleva a cada
+     parte, y el libro de visitas. -->
+<div class="panel" data-panel="inicio">
+  <!-- la-casa-2 (7-dic-2026): si el huésped llegó con un código que ya no sirve (de baja, vencido, mal copiado),
+       lo dice en vez de mostrar la página general como si nada. En el editor (?edit=1) se ve siempre, para
+       poder escribir su texto. -->
+  <section class="wrap" id="avisoClave" hidden>
+    <div class="caja">
+      <h2 data-t="casa_clave_t">No pudimos abrir la guía de tu alojamiento</h2>
+      <p data-t="casa_clave_p">El código QR que escaneaste ya no es válido o el enlace se cortó. Volvé a escanear el QR de tu alojamiento.</p>
+    </div>
+  </section>
 
-<!-- ── Espacios compartidos ──────────────────────────────── -->
-<section class="wrap">
-  <h2 data-t="casa_comunes_t">Los espacios compartidos</h2>
-  <p data-t="casa_comunes_p1">Afuera están la piscina, el asador y la terraza.</p>
-</section>
+  <section class="wrap" id="bienvenida">
+    <div class="caja bienv">
+      <h2 data-t="casa_bienv_t">Bienvenidos a Casa Verde Canas</h2>
+      <p class="donde" id="dondeEstan" hidden><span class="material-icons">location_on</span> <span data-t="casa_donde">Su alojamiento:</span> <b id="dondeNombre"></b></p>
+      <p data-t="casa_bienv_p">Nos alegra mucho tenerlos acá.</p>
+    </div>
+  </section>
 
-<!-- ── Qué hay ───────────────────────────────────────────────
+  <section class="wrap">
+    <div class="caja ayuda">
+      <h3 data-t="casa_ayuda_t">Si necesitan algo, pídanlo</h3>
+      <p data-t="casa_ayuda_p">Estamos a disposición.</p>
+      <a class="btn-wa" id="btnAyuda" href="#">
+        <span class="material-icons" style="font-size:19px;">chat</span>
+        <span data-t="casa_ayuda_btn">Escribirnos por WhatsApp</span>
+      </a>
+      <p class="tel" id="telVisible" hidden><span data-t="casa_tel">Nuestro WhatsApp:</span> <b id="telNumero"></b></p>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2 data-t="casa_vistazo_t">La casa de un vistazo</h2>
+    <div class="atajos" id="atajos">
+      <button class="atajo" data-ir="alojamiento" id="atajoAloj" hidden><span class="material-icons">bed</span><b data-t="casa_tab_aloj">Su alojamiento</b><span data-t="casa_at_aloj">Cómo se usa y qué hay adentro.</span></button>
+      <button class="atajo" data-ir="espacios#piscina"><span class="material-icons">pool</span><b data-t="casa_pile_t">La piscina</b><span data-t="casa_at_pile">Una ducha antes de entrar.</span></button>
+      <button class="atajo" data-ir="espacios#parrillero"><span class="material-icons">outdoor_grill</span><b data-t="casa_parr_t">El parrillero</b><span data-t="casa_at_parr">De todos; se puede reservar.</span></button>
+      <button class="atajo" data-ir="espacios#tele"><span class="material-icons">tv</span><b data-t="casa_tv_t">La sala de juegos y la TV</b><span data-t="casa_at_tv">Apagada cuando no se usa.</span></button>
+      <button class="atajo" data-ir="espacios#lavarropas"><span class="material-icons">local_laundry_service</span><b data-t="casa_lav_t">El lavarropas</b><span data-t="casa_at_lav">Sin cargo, para todos.</span></button>
+      <button class="atajo" data-ir="acuerdo"><span class="material-icons">handshake</span><b data-t="casa_tab_acuerdo">Convivencia</b><span data-t="casa_at_acuerdo">Lo que pedimos y por qué.</span></button>
+      <button class="atajo" data-ir="casa"><span class="material-icons">home</span><b data-t="casa_tab_casa">La casa</b><span data-t="casa_at_casa">Horarios, qué hay, quién recibe.</span></button>
+    </div>
+  </section>
+
+  <!-- El libro de visitas: lleva a recuerdos.html, que recuerda la clave del QR. -->
+  <section class="wrap" id="libro">
+    <div class="caja libro">
+      <h2 data-t="casa_libro_t">El libro de visitas</h2>
+      <p data-t="casa_libro_p">Dejen una foto de estos días con un comentario.</p>
+      <a class="btn-wa" id="btnLibro" href="./recuerdos.html" style="margin-top:14px;">
+        <span class="material-icons" style="font-size:19px;">photo_camera</span>
+        <span data-t="casa_libro_btn">Dejar mi recuerdo</span>
+      </a>
+    </div>
+  </section>
+</div>
+
+<!-- ═══ SU ALOJAMIENTO ═══════════════════════════════════════
+     Sólo cuando el huésped llegó por el QR de su alojamiento (?k=…): lo que
+     dice cabanas/{id}.guia, sus fotos y su inventario. Sin clave, la pestaña
+     no aparece. -->
+<div class="panel" data-panel="alojamiento">
+  <section class="wrap" id="tuCasa" hidden></section>
+</div>
+
+<!-- ═══ ESPACIOS COMUNES ═════════════════════════════════════
+     Cada espacio es un .grupo con su id (#piscina, #parrillero, #tele,
+     #lavarropas): un enlace a la-casa.html#piscina abre esta pestaña en ese
+     lugar. Cada renglón es su propia clave de textos-sitio.js (editable en
+     el editor visual y el traductor). La foto del panel del lavarropas es
+     fija: si se cambia la máquina, se cambia acá. -->
+<div class="panel" data-panel="espacios">
+  <section class="wrap">
+    <h2 data-t="casa_comunes_t">Los espacios compartidos</h2>
+    <p data-t="casa_comunes_p1">Afuera están la piscina, el asador y la terraza.</p>
+    <p data-t="casa_comun_p">Les pedimos dejar todo en orden.</p>
+  </section>
+
+  <section class="wrap" id="uso">
+    <div class="grupo" id="piscina">
+      <h3><span class="material-icons">pool</span><span data-t="casa_pile_t">La piscina</span></h3>
+      <p data-t="casa_pile_p1">La cuidamos todos los días.</p>
+      <p data-t="casa_pile_p2">La suciedad que entra queda en el agua.</p>
+      <ol class="pasos">
+        <li data-t="casa_pile_1">Antes de entrar, una ducha.</li>
+        <li data-t="casa_pile_2">La piscina no es para lavarse ni enjuagarse.</li>
+        <li data-t="casa_pile_3">Si notan algo en el agua, avísennos.</li>
+      </ol>
+      <p class="gracias" data-t="casa_pile_gracias">Gracias por cuidarla entre todos.</p>
+    </div>
+
+    <div class="grupo" id="parrillero">
+      <h3><span class="material-icons">outdoor_grill</span><span data-t="casa_parr_t">El parrillero</span></h3>
+      <p data-t="casa_parr_p1">Es de uso común.</p>
+      <p data-t="casa_parr_p2">Si lo quieren para ustedes, pueden reservarlo.</p>
+      <ol class="pasos">
+        <li data-t="casa_parr_1">Antes de prender el fuego, fíjense que no esté reservado.</li>
+        <li data-t="casa_parr_2">Al terminar, apaguen bien el fuego y dejen todo limpio.</li>
+        <li data-t="casa_parr_3">La basura a los tachos; las cenizas, frías.</li>
+        <li data-t="casa_parr_4">Respeten el horario de silencio.</li>
+      </ol>
+      <div class="reserva" id="reservaParr">
+        <h4 data-t="casa_parr_res_t">Reservar el parrillero</h4>
+        <p data-t="casa_parr_res_p">Elijan el día y el turno.</p>
+        <p class="aviso-res" id="parrSinClave" data-t="casa_parr_sinclave" hidden>Para reservar, escaneen el QR de su alojamiento.</p>
+        <div class="turnos" id="turnos"></div>
+        <p class="aviso-res" id="parrMsj" hidden></p>
+      </div>
+    </div>
+
+    <div class="grupo" id="tele">
+      <h3><span class="material-icons">tv</span><span data-t="casa_tv_t">La sala de juegos y la TV</span></h3>
+      <p data-t="casa_tv_p">La sala es de todos.</p>
+      <ol class="pasos">
+        <li data-t="casa_tv_1">La TV la mantenemos apagada.</li>
+        <li data-t="casa_tv_2">Cuando terminen, apáguenla.</li>
+        <li data-t="casa_tv_3">Volumen moderado.</li>
+      </ol>
+    </div>
+
+    <div class="grupo" id="lavarropas">
+      <h3><span class="material-icons">local_laundry_service</span><span data-t="casa_lav_t">El lavarropas</span></h3>
+      <p data-t="casa_lav_p">Está en el área de servicio y es de todos.</p>
+      <ol class="pasos">
+        <li data-t="casa_lav_1">Giren siempre la perilla a «DESL.» y después vuelvan a elegir el programa.</li>
+        <li data-t="casa_lav_2">Recomendamos el programa «Rápido».</li>
+        <li data-t="casa_lav_3">No dejen la ropa lavada adentro.</li>
+        <li data-t="casa_lav_4">Si traen canastos, vuelvan a dejarlos en el área.</li>
+      </ol>
+      <figure class="foto-uso">
+        <img src="https://res.cloudinary.com/dnwfu8ffn/image/upload/f_auto,q_auto,w_1200/v1795438776/l1etj3nbtx5ryovk1jhv.jpg" alt="Panel del lavarropas Electrolux: la perilla de programas con DESL. arriba y Rápido a la derecha" loading="lazy" width="1200" height="900">
+        <figcaption data-t="casa_lav_foto">El panel del lavarropas.</figcaption>
+      </figure>
+    </div>
+  </section>
+</div>
+
+<!-- ═══ CONVIVENCIA ══════════════════════════════════════════
+     Cada regla lleva su motivo debajo. Una regla sin porqué se discute;
+     con porqué se entiende. Es la diferencia entre un reglamento y un
+     acuerdo, y acuerdo es lo que queremos. -->
+<div class="panel" data-panel="acuerdo">
+  <section class="wrap">
+    <div class="acuerdo">
+      <h2 data-t="casa_reglas_t">Nuestro acuerdo de convivencia</h2>
+      <p class="intro" data-t="casa_reglas_bajada">Somos varias familias compartiendo un mismo predio.</p>
+
+      <div class="regla">
+        <h3><span class="material-icons">groups</span><span data-t="casa_r_pax_t">La capacidad está en la ficha</span></h3>
+        <p data-t="casa_r_pax_p">Está fijada por el tamaño real del espacio.</p>
+      </div>
+      <div class="regla">
+        <h3><span class="material-icons">lock</span><span data-t="casa_r_puerta_t">Puerta exterior cerrada con llave</span></h3>
+        <p data-t="casa_r_puerta_p">Es una propiedad abierta y viven familias acá todo el año.</p>
+      </div>
+      <div class="regla">
+        <h3><span class="material-icons">person_add_disabled</span><span data-t="casa_r_visitas_t">Solo personas alojadas</span></h3>
+        <p data-t="casa_r_visitas_p">Si querés recibir a alguien, consultanos antes.</p>
+      </div>
+      <div class="regla">
+        <h3><span class="material-icons">bedtime</span><span data-t="casa_r_ruido_t">Silencio entre las 23:00 y las 8:00</span></h3>
+        <p data-t="casa_r_ruido_p">Hay gente durmiendo a pocos metros.</p>
+      </div>
+      <div class="regla">
+        <h3><span class="material-icons">celebration</span><span data-t="casa_r_fiestas_t">Sin fiestas ni eventos</span></h3>
+        <p data-t="casa_r_fiestas_p">El predio es chico.</p>
+      </div>
+      <div class="regla">
+        <h3><span class="material-icons">smoke_free</span><span data-t="casa_r_fumar_t">No se fuma adentro</span></h3>
+        <p data-t="casa_r_fumar_p">El olor queda en cortinas y colchones.</p>
+      </div>
+      <div class="regla">
+        <h3><span class="material-icons">shower</span><span data-t="casa_r_ducha_t">Ducha exterior antes de la piscina</span></h3>
+        <p data-t="casa_r_ducha_p">El protector solar arruina el agua y la arena tapa las cañerías.</p>
+      </div>
+      <div class="regla">
+        <h3><span class="material-icons">pets</span><span data-t="casa_r_mascotas_t">Sin mascotas</span></h3>
+        <p data-t="casa_r_mascotas_p">No podemos garantizar que le venga bien a todos.</p>
+      </div>
+      <div class="regla">
+        <h3><span class="material-icons">lightbulb</span><span data-t="casa_r_luces_t">Luces y ventiladores apagados al salir</span></h3>
+        <p data-t="casa_r_luces_p">En temporada la cuenta se dispara.</p>
+      </div>
+      <div class="regla">
+        <h3><span class="material-icons">tv_off</span><span data-t="casa_r_tv_t">La TV común, apagada cuando no se usa</span></h3>
+        <p data-t="casa_r_tv_p">Es de todos y la mantenemos apagada.</p>
+      </div>
+      <div class="regla">
+        <h3><span class="material-icons">photo_camera</span><span data-t="casa_r_fotos_t">Fotografía comercial, solo con permiso</span></h3>
+        <p data-t="casa_r_fotos_p">Uso personal, todo el que quieras.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dicho en positivo: decir dónde NO hay cámaras tranquiliza mucho más
+       que decir dónde sí. -->
+  <section class="wrap">
+    <div class="caja">
+      <h2 data-t="casa_camaras_t">Cámaras</h2>
+      <p data-t="casa_camaras_p">Hay cámaras en el portón y el estacionamiento, en ningún otro lado.</p>
+    </div>
+  </section>
+</div>
+
+<!-- ═══ LA CASA ══════════════════════════════════════════════
+     La ficha de la propiedad: lo que conviene saber ANTES de llegar (los
+     anuncios y las páginas de cada alojamiento traen acá).
      Cada renglón es su propia clave (casa_lp_1, casa_ld_1…) y no un
      array. Así el editor visual y el traductor los toman con el
      mecanismo que ya existe, sin código nuevo y sin codificar nada
      para Firestore. El precio es que la CANTIDAD de renglones vive
-     acá: para agregar uno hay que tocar esta página. Para un
-     reglamento, que cambia una vez por año, es el precio correcto. -->
-<section class="wrap">
-  <h2 data-t="casa_hay_t">Qué hay</h2>
+     acá: para agregar uno hay que tocar esta página. -->
+<div class="panel" data-panel="casa">
+  <section class="wrap">
+    <h2 data-t="casa_prop_t">La propiedad</h2>
+    <p data-t="casa_prop_p1">En el predio hay varios apartamentos.</p>
+    <p data-t="casa_prop_p2">Cada apartamento tiene su privacidad.</p>
+    <p data-t="casa_prop_p3">Estamos a tres cuadras de la playa.</p>
+  </section>
 
-  <div class="grupo">
-    <h3 data-t="casa_g_propiedad">En la propiedad, para todos</h3>
-    <ul class="lista">
-      <li><span class="material-icons">pool</span><span data-t="casa_lp_1">Piscina</span></li>
-      <li><span class="material-icons">outdoor_grill</span><span data-t="casa_lp_2">Asador</span></li>
-      <li><span class="material-icons">deck</span><span data-t="casa_lp_3">Terraza techada con hamacas</span></li>
-      <li><span class="material-icons">dining</span><span data-t="casa_lp_4">Comedor al aire libre</span></li>
-      <li><span class="material-icons">shower</span><span data-t="casa_lp_5">Ducha exterior</span></li>
-      <li><span class="material-icons">local_laundry_service</span><span data-t="casa_lp_6">Lavarropas sin cargo</span></li>
-      <li><span class="material-icons">dry_cleaning</span><span data-t="casa_lp_7">Tendedero</span></li>
-      <li><span class="material-icons">local_parking</span><span data-t="casa_lp_8">Estacionamiento cerrado</span></li>
-      <li><span class="material-icons">wifi</span><span data-t="casa_lp_9">Wi-Fi</span></li>
-      <li><span class="material-icons">tv</span><span data-t="casa_lp_10">TV y juegos de mesa</span></li>
-      <li><span class="material-icons">rowing</span><span data-t="casa_lp_11">Kayak</span></li>
-    </ul>
-  </div>
+  <section class="wrap">
+    <h2 data-t="casa_hor_t">Horarios</h2>
+    <div class="horas">
+      <div class="hora">
+        <span data-t="casa_hor_kin">Llegada</span>
+        <b data-t="casa_hor_in">desde las 14:00</b>
+      </div>
+      <div class="hora">
+        <span data-t="casa_hor_kout">Salida</span>
+        <b data-t="casa_hor_out">hasta las 10:00</b>
+      </div>
+    </div>
+    <p data-t="casa_hor_nota">Si necesitás otro horario, escribinos.</p>
+  </section>
 
-  <div class="grupo">
-    <h3 data-t="casa_g_depto">En cada apartamento</h3>
-    <ul class="lista">
-      <li><span class="material-icons">kitchen</span><span data-t="casa_ld_1">Cocina equipada</span></li>
-      <li><span class="material-icons">restaurant</span><span data-t="casa_ld_2">Platos y cubiertos</span></li>
-      <li><span class="material-icons">bed</span><span data-t="casa_ld_3">Ropa de cama</span></li>
-      <li><span class="material-icons">checkroom</span><span data-t="casa_ld_4">Placard y perchas</span></li>
-      <li><span class="material-icons">water_drop</span><span data-t="casa_ld_5">Agua caliente</span></li>
-      <li><span class="material-icons">air</span><span data-t="casa_ld_6">Ventiladores</span></li>
-    </ul>
-  </div>
+  <section class="wrap">
+    <h2 data-t="casa_hay_t">Qué hay</h2>
 
-  <!-- Este bloque es el que evita mentir. El aire acondicionado, la
-       capacidad y la escalera son distintos en cada apartamento:
-       escribirlos como si fueran de todos dejaría mal descritos a dos
-       de tres. Viven en cabanas/{id}.amenities, que el index pinta bajo
-       cada ficha. -->
-  <div class="varia">
-    <h3 data-t="casa_varia_t">Lo que cambia de un apartamento a otro</h3>
-    <p data-t="casa_varia_p">El aire acondicionado, la capacidad y el acceso están en la ficha de cada uno.</p>
-  </div>
-</section>
+    <div class="grupo">
+      <h3 data-t="casa_g_propiedad">En la propiedad, para todos</h3>
+      <ul class="lista">
+        <li><span class="material-icons">pool</span><span data-t="casa_lp_1">Piscina</span></li>
+        <li><span class="material-icons">outdoor_grill</span><span data-t="casa_lp_2">Asador</span></li>
+        <li><span class="material-icons">deck</span><span data-t="casa_lp_3">Terraza techada con hamacas</span></li>
+        <li><span class="material-icons">dining</span><span data-t="casa_lp_4">Comedor al aire libre</span></li>
+        <li><span class="material-icons">shower</span><span data-t="casa_lp_5">Ducha exterior</span></li>
+        <li><span class="material-icons">local_laundry_service</span><span data-t="casa_lp_6">Lavarropas sin cargo</span></li>
+        <li><span class="material-icons">dry_cleaning</span><span data-t="casa_lp_7">Tendedero</span></li>
+        <li><span class="material-icons">local_parking</span><span data-t="casa_lp_8">Estacionamiento cerrado</span></li>
+        <li><span class="material-icons">wifi</span><span data-t="casa_lp_9">Wi-Fi</span></li>
+        <li><span class="material-icons">tv</span><span data-t="casa_lp_10">TV y juegos de mesa</span></li>
+        <li><span class="material-icons">rowing</span><span data-t="casa_lp_11">Kayak</span></li>
+      </ul>
+    </div>
 
-<!-- ── Lo que no hay ─────────────────────────────────────── -->
-<section class="wrap">
-  <div class="grupo">
-    <h3 data-t="casa_nohay_t">Lo que no hay</h3>
-    <ul class="lista no">
-      <li><span class="material-icons">remove_circle_outline</span><span data-t="casa_nohay_1">Secadora de ropa.</span></li>
-    </ul>
-  </div>
-</section>
+    <div class="grupo">
+      <h3 data-t="casa_g_depto">En cada apartamento</h3>
+      <ul class="lista">
+        <li><span class="material-icons">kitchen</span><span data-t="casa_ld_1">Cocina equipada</span></li>
+        <li><span class="material-icons">restaurant</span><span data-t="casa_ld_2">Platos y cubiertos</span></li>
+        <li><span class="material-icons">bed</span><span data-t="casa_ld_3">Ropa de cama</span></li>
+        <li><span class="material-icons">checkroom</span><span data-t="casa_ld_4">Placard y perchas</span></li>
+        <li><span class="material-icons">water_drop</span><span data-t="casa_ld_5">Agua caliente</span></li>
+        <li><span class="material-icons">air</span><span data-t="casa_ld_6">Ventiladores</span></li>
+      </ul>
+    </div>
 
-<!-- ── Horarios ──────────────────────────────────────────── -->
-<section class="wrap">
-  <h2 data-t="casa_hor_t">Horarios</h2>
-  <div class="horas">
-    <div class="hora">
-      <span data-t="casa_hor_kin">Llegada</span>
-      <b data-t="casa_hor_in">desde las 14:00</b>
+    <!-- Este bloque es el que evita mentir. El aire acondicionado, la
+         capacidad y la escalera son distintos en cada apartamento:
+         escribirlos como si fueran de todos dejaría mal descritos a dos
+         de tres. Viven en cabanas/{id}.amenities, que el index pinta bajo
+         cada ficha. -->
+    <div class="varia">
+      <h3 data-t="casa_varia_t">Lo que cambia de un apartamento a otro</h3>
+      <p data-t="casa_varia_p">El aire acondicionado, la capacidad y el acceso están en la ficha de cada uno.</p>
     </div>
-    <div class="hora">
-      <span data-t="casa_hor_kout">Salida</span>
-      <b data-t="casa_hor_out">hasta las 10:00</b>
-    </div>
-  </div>
-  <p data-t="casa_hor_nota">Si necesitás otro horario, escribinos.</p>
-</section>
 
-<!-- ── Quién recibe ──────────────────────────────────────── -->
-<section class="wrap">
-  <div class="caja">
-    <h2 data-t="casa_recibe_t">Quién te recibe</h2>
-    <p data-t="casa_recibe_p1">En temporada estamos nosotros.</p>
-  </div>
-</section>
+    <div class="grupo" style="margin-top:14px;">
+      <h3 data-t="casa_nohay_t">Lo que no hay</h3>
+      <ul class="lista no">
+        <li><span class="material-icons">remove_circle_outline</span><span data-t="casa_nohay_1">Secadora de ropa.</span></li>
+      </ul>
+    </div>
+  </section>
 
-<!-- ── Cómo se usa lo de todos (23-nov-2026, Mauro): el lavarropas, los
-     espacios comunes y pedir ayuda. Como el resto de la página, cada texto es
-     una clave de textos-sitio.js (editable desde el editor visual) y cada
-     renglón de la lista es su propia clave. La foto del panel del lavarropas
-     es fija: si se cambia la máquina, se cambia acá. ────────────────── -->
-<section class="wrap" id="uso">
-  <h2 data-t="casa_uso_t">Cómo se usa lo de todos</h2>
-  <div class="grupo">
-    <h3 data-t="casa_lav_t">El lavarropas</h3>
-    <p data-t="casa_lav_p">Está en el área de servicio y es de todos.</p>
-    <ol class="pasos">
-      <li data-t="casa_lav_1">Giren siempre la perilla a «DESL.» y después vuelvan a elegir el programa.</li>
-      <li data-t="casa_lav_2">Recomendamos el programa «Rápido».</li>
-      <li data-t="casa_lav_3">No dejen la ropa lavada adentro.</li>
-      <li data-t="casa_lav_4">Si traen canastos, vuelvan a dejarlos en el área.</li>
-    </ol>
-    <figure class="foto-uso">
-      <img src="https://res.cloudinary.com/dnwfu8ffn/image/upload/f_auto,q_auto,w_1200/v1795438776/l1etj3nbtx5ryovk1jhv.jpg" alt="Panel del lavarropas Electrolux: la perilla de programas con DESL. arriba y Rápido a la derecha" loading="lazy" width="1200" height="900">
-      <figcaption data-t="casa_lav_foto">El panel del lavarropas.</figcaption>
-    </figure>
-  </div>
-  <div class="grupo">
-    <h3 data-t="casa_comun_t">Los espacios de todos</h3>
-    <p data-t="casa_comun_p">El parrillero, la sala de juegos con TV y el espacio de las hamacas están a disposición de todos.</p>
-  </div>
-  <div class="caja ayuda">
-    <h3 data-t="casa_ayuda_t">Si necesitan ayuda, pídanla</h3>
-    <p data-t="casa_ayuda_p">No duden en pedirnos ayuda.</p>
-    <a class="btn-wa" id="btnAyuda" href="#">
-      <span class="material-icons" style="font-size:19px;">chat</span>
-      <span data-t="casa_ayuda_btn">Pedir ayuda por WhatsApp</span>
-    </a>
-  </div>
-</section>
+  <section class="wrap">
+    <div class="caja">
+      <h2 data-t="casa_recibe_t">Quién te recibe</h2>
+      <p data-t="casa_recibe_p1">En temporada estamos nosotros.</p>
+    </div>
+  </section>
 
-<!-- ── EL ACUERDO ────────────────────────────────────────────
-     Cada regla lleva su motivo debajo. Una regla sin porqué se discute;
-     con porqué se entiende. Es la diferencia entre un reglamento y un
-     acuerdo, y acuerdo es lo que queremos. -->
-<section class="wrap">
-  <div class="acuerdo">
-    <h2 data-t="casa_reglas_t">Nuestro acuerdo de convivencia</h2>
-    <p class="intro" data-t="casa_reglas_bajada">Somos varias familias compartiendo un mismo predio.</p>
-
-    <div class="regla">
-      <h3><span class="material-icons">groups</span><span data-t="casa_r_pax_t">La capacidad está en la ficha</span></h3>
-      <p data-t="casa_r_pax_p">Está fijada por el tamaño real del espacio.</p>
+  <section class="wrap">
+    <div class="caja">
+      <h2 data-t="casa_largas_t">Estadías largas</h2>
+      <p data-t="casa_largas_p">Recibimos estadías de 28 días o más.</p>
     </div>
-    <div class="regla">
-      <h3><span class="material-icons">lock</span><span data-t="casa_r_puerta_t">Puerta exterior cerrada con llave</span></h3>
-      <p data-t="casa_r_puerta_p">Es una propiedad abierta y viven familias acá todo el año.</p>
-    </div>
-    <div class="regla">
-      <h3><span class="material-icons">person_add_disabled</span><span data-t="casa_r_visitas_t">Solo personas alojadas</span></h3>
-      <p data-t="casa_r_visitas_p">Si querés recibir a alguien, consultanos antes.</p>
-    </div>
-    <div class="regla">
-      <h3><span class="material-icons">bedtime</span><span data-t="casa_r_ruido_t">Silencio entre las 23:00 y las 8:00</span></h3>
-      <p data-t="casa_r_ruido_p">Hay gente durmiendo a pocos metros.</p>
-    </div>
-    <div class="regla">
-      <h3><span class="material-icons">celebration</span><span data-t="casa_r_fiestas_t">Sin fiestas ni eventos</span></h3>
-      <p data-t="casa_r_fiestas_p">El predio es chico.</p>
-    </div>
-    <div class="regla">
-      <h3><span class="material-icons">smoke_free</span><span data-t="casa_r_fumar_t">No se fuma adentro</span></h3>
-      <p data-t="casa_r_fumar_p">El olor queda en cortinas y colchones.</p>
-    </div>
-    <div class="regla">
-      <h3><span class="material-icons">shower</span><span data-t="casa_r_ducha_t">Ducha exterior antes de la piscina</span></h3>
-      <p data-t="casa_r_ducha_p">El protector solar arruina el agua y la arena tapa las cañerías.</p>
-    </div>
-    <div class="regla">
-      <h3><span class="material-icons">pets</span><span data-t="casa_r_mascotas_t">Sin mascotas</span></h3>
-      <p data-t="casa_r_mascotas_p">No podemos garantizar que le venga bien a todos.</p>
-    </div>
-    <div class="regla">
-      <h3><span class="material-icons">lightbulb</span><span data-t="casa_r_luces_t">Luces y ventiladores apagados al salir</span></h3>
-      <p data-t="casa_r_luces_p">En temporada la cuenta se dispara.</p>
-    </div>
-    <div class="regla">
-      <h3><span class="material-icons">photo_camera</span><span data-t="casa_r_fotos_t">Fotografía comercial, solo con permiso</span></h3>
-      <p data-t="casa_r_fotos_p">Uso personal, todo el que quieras.</p>
-    </div>
-  </div>
-</section>
-
-<!-- ── Cámaras ──────────────────────────────────────────────
-     Dicho en positivo: decir dónde NO hay cámaras tranquiliza mucho más
-     que decir dónde sí. -->
-<section class="wrap">
-  <div class="caja">
-    <h2 data-t="casa_camaras_t">Cámaras</h2>
-    <p data-t="casa_camaras_p">Hay cámaras en el portón y el estacionamiento, en ningún otro lado.</p>
-  </div>
-</section>
-
-<!-- ── Estadías largas ───────────────────────────────────── -->
-<section class="wrap">
-  <div class="caja">
-    <h2 data-t="casa_largas_t">Estadías largas</h2>
-    <p data-t="casa_largas_p">Recibimos estadías de 28 días o más.</p>
-  </div>
-</section>
-
-<!-- ── El libro de visitas: lleva a recuerdos.html, que recuerda la clave del QR ── -->
-<section class="wrap" id="libro">
-  <div class="caja">
-    <h2 data-t="casa_libro_t">El libro de visitas</h2>
-    <p data-t="casa_libro_p">Dejen una foto de estos días con un comentario.</p>
-    <a class="btn-wa" id="btnLibro" href="./recuerdos.html" style="margin-top:14px;">
-      <span class="material-icons" style="font-size:19px;">photo_camera</span>
-      <span data-t="casa_libro_btn">Dejar mi recuerdo</span>
-    </a>
-  </div>
-</section>
+  </section>
+</div>
 
 <!-- ── Cierre ────────────────────────────────────────────── -->
-<section class="wrap cierre">
+<section class="wrap cierre" id="cierre">
   <h2 data-t="casa_dudas_t">¿Alguna duda?</h2>
   <p data-t="casa_dudas_p">Escribinos por WhatsApp.</p>
   <a class="btn-wa" id="btnWa" href="#">
@@ -570,7 +727,12 @@
 // no muestra cabañas ni disponibilidad, así que no pide esas
 // colecciones. Cuanto menos baja, más rápido se lee desde la playa.
 // ═══════════════════════════════════════════════════════════
-import { cargarFirebase, db, doc, getDoc } from './interno/firebase-init.js';
+// la-casa-3 (7-dic-2026): suma la reserva del parrillero, que necesita una sesión (anónima, como el libro de
+// visitas) y escribe en un lote. Todo sigue saliendo de firebase-init.js, diferido.
+import {
+  cargarFirebase, db, auth, doc, getDoc, getDocs, collection, query, where, writeBatch, serverTimestamp,
+  signInAnonymously
+} from './interno/firebase-init.js';
 import { T } from './interno/textos-sitio.js';
 
 var WHATSAPP = '';
@@ -680,6 +842,7 @@ function aplicarIdioma() {
   }
   aplicarOcultos();
   pintarMiCabana();
+  pintarTurnos();
   var bs = document.querySelectorAll('.idiomas button');
   for (var j = 0; j < bs.length; j++) {
     bs[j].classList.toggle('on', bs[j].dataset.i === lang);
@@ -771,12 +934,17 @@ function guiaHtml(texto) {
 
 function pintarMiCabana() {
   $('avisoClave').hidden = !(FALLO_CLAVE || EDITAR);
+  // la-casa-3: con la clave de su alojamiento aparecen la pestaña, su tarjeta en «de un vistazo» y su nombre en la bienvenida.
+  $('tabAloj').hidden = !(MI || EDITAR);
+  $('atajoAloj').hidden = !(MI || EDITAR);
+  $('dondeEstan').hidden = !MI && !EDITAR;
+  $('dondeNombre').textContent = MI ? enIdioma(MI.d.nombre) : '';
+  // Quien ya está alojado tiene a quién escribir en la Bienvenida: el cierre «pedir presupuesto» es para quien todavía no vino.
+  $('cierre').hidden = !!MI && !EDITAR;
   var sec = $('tuCasa');
   if (!MI) { sec.hidden = true; sec.innerHTML = ''; return; }
   var d = MI.d, h = '';
   h += '<div class="caja cabina"><h2>' + esc(t('casa_tucab_t')) + '</h2><p class="nombre">' + esc(enIdioma(d.nombre)) + '</p>';
-  // la-casa-2: el libro de visitas está al final de una página larga; con la clave de su alojamiento el huésped lo tiene acá arriba.
-  h += '<p style="margin:0 0 6px;"><a class="btn-wa" href="./recuerdos.html" style="padding:10px 20px;font-size:.9rem;">' + esc(t('casa_libro_btn')) + '</a></p>';
   var g = enIdioma(d.guia);
   // El título general sólo si la guía no abre con su propio subtítulo (así no quedan dos títulos seguidos).
   if (g) h += (g.trim().indexOf('# ') === 0 ? '' : '<h3>' + esc(t('casa_guia_t')) + '</h3>') + guiaHtml(g);
@@ -835,6 +1003,199 @@ function armarLink() {
       ? 'Hi! ' + (donde ? 'We are staying at "' + donde + '" and ' : '') + 'we need a hand with something.'
       : 'Hola! ' + (donde ? 'Estamos en "' + donde + '" y ' : '') + 'necesitamos una mano con algo.';
   $('btnAyuda').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(ayuda);
+  // la-casa-3 (Mauro): «por las dudas que le deje una vía de comunicación» — el número, a la vista.
+  $('telNumero').textContent = telLegible(WHATSAPP);
+  $('telVisible').hidden = false;
+}
+
+// 5548999990000 → +55 48 99999-0000 (Brasil); cualquier otro, con su + y nada más.
+function telLegible(n) {
+  n = String(n || '');
+  if (/^55\d{10,11}$/.test(n)) {
+    var ddd = n.slice(2, 4), r = n.slice(4);
+    return '+55 ' + ddd + ' ' + r.slice(0, r.length - 4) + '-' + r.slice(-4);
+  }
+  return '+' + n;
+}
+
+// ═══ LAS PESTAÑAS (la-casa-3) ════════════════════════════════
+// Una sola página; se ve una parte por vez. La parte (y el lugar dentro de
+// ella) queda en la dirección: la-casa.html#parrillero abre Espacios comunes
+// en el parrillero, y se puede mandar por WhatsApp. En el editor se ve todo.
+var PANELES = ['inicio', 'alojamiento', 'espacios', 'acuerdo', 'casa'];
+var ANCLAS = { piscina: 'espacios', parrillero: 'espacios', tele: 'espacios', lavarropas: 'espacios', libro: 'inicio' };
+var PANEL = 'inicio';
+
+function verPanel(cual, ancla, sinSubir) {
+  if (PANELES.indexOf(cual) === -1 || (cual === 'alojamiento' && !MI && !EDITAR)) cual = 'inicio';
+  PANEL = cual;
+  var ps = document.querySelectorAll('.panel');
+  for (var i = 0; i < ps.length; i++) ps[i].classList.toggle('on', ps[i].dataset.panel === cual);
+  var bs = document.querySelectorAll('.pestanas button');
+  for (var j = 0; j < bs.length; j++) {
+    var on = bs[j].dataset.p === cual;
+    bs[j].classList.toggle('on', on);
+    bs[j].setAttribute('aria-selected', on ? 'true' : 'false');
+    if (on && bs[j].scrollIntoView) { try { bs[j].scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* viejo */ } }
+  }
+  if (sinSubir) return;   // al abrir no se toca la dirección
+  try { history.replaceState({}, '', location.pathname + '#' + (ancla || cual)); } catch (e) { /* nada */ }
+  if (ancla && $(ancla)) { $(ancla).scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  // Al cambiar de parte se sube hasta el principio de esa parte (no hasta arriba de todo: la bienvenida ya se vio).
+  var panel = document.querySelector('.panel.on');
+  if (!panel) return;
+  var y = panel.getBoundingClientRect().top + window.pageYOffset - altoBarra() - $('pestanas').offsetHeight;
+  if (window.pageYOffset > y) window.scrollTo(0, y);
+}
+function altoBarra() { var h = document.querySelector('header'); return h ? h.offsetHeight : 0; }
+function medirBarra() { document.documentElement.style.setProperty('--alto-barra', altoBarra() + 'px'); }
+function irDesdeHash() {
+  var h = (location.hash || '').replace('#', '');
+  if (ANCLAS[h]) verPanel(ANCLAS[h], h);
+  else verPanel(h || 'inicio', '', true);
+}
+(function () {
+  var bs = document.querySelectorAll('.pestanas button');
+  for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function (ev) { verPanel(ev.currentTarget.dataset.p); });
+  var as = document.querySelectorAll('.atajo');
+  for (var j = 0; j < as.length; j++) as[j].addEventListener('click', function (ev) {
+    var ir = ev.currentTarget.dataset.ir.split('#');
+    verPanel(ir[0], ir[1] || '');
+  });
+  window.addEventListener('resize', medirBarra);
+  medirBarra();
+})();
+
+// ═══ EL PARRILLERO (la-casa-3) ══════════════════════════════
+// Es de uso común; reservarlo es para quien lo quiere para sí un turno
+// (mediodía o noche). /parrillero/{AAAA-MM-DD_franja} es PÚBLICO y sin
+// nombres —fecha, turno, cabaña—, así que cualquiera ve qué está tomado. La
+// clave del QR viaja en un documento privado al lado (/parrillero_claves/,
+// mismo id) escrito en el MISMO lote: la regla lo exige y nunca queda pública.
+// El id es el turno, así que dos reservas del mismo turno no pueden existir.
+// Se reserva con la sesión anónima del teléfono (la del libro de visitas):
+// desde ese mismo teléfono se puede cancelar; si no, por WhatsApp.
+// Uso: UNA lectura por visita (los turnos desde hoy), y dos escrituras por reserva.
+var FRANJAS = ['mediodia', 'noche'];
+var DIAS_PARR = 14;            // lo que se muestra; la regla deja hasta 90 días
+var TOPE_PARR = 2;             // turnos a la vez por alojamiento (lo cuida la pantalla; el equipo puede cancelar)
+var TURNOS = {};
+var LOCALE = { es: 'es-AR', pt: 'pt-BR', en: 'en-GB' };
+var SERVIDOR = 'https://timon-servidor.netlify.app/.netlify/functions';   // el mismo aviso que el libro de visitas
+
+function dos(n) { return (n < 10 ? '0' : '') + n; }
+function isoLocal(d) { return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
+function miUid() { return auth && auth.currentUser ? auth.currentUser.uid : ''; }
+function etiquetaDia(iso) {
+  var p = iso.split('-');
+  var d = new Date(+p[0], +p[1] - 1, +p[2]);
+  try { return d.toLocaleDateString(LOCALE[lang] || 'es-AR', { weekday: 'short', day: 'numeric', month: 'numeric' }); }
+  catch (e) { return iso; }
+}
+
+async function cargarTurnos() {
+  TURNOS = {};
+  if (EDITAR) return;
+  try {
+    var s = await getDocs(query(collection(db, 'parrillero'), where('fecha', '>=', isoLocal(new Date()))));
+    s.forEach(function (d) { TURNOS[d.id] = d.data(); });
+  } catch (e) { console.warn('parrillero', e && e.message); }
+}
+
+function msjParr(texto, ok) {
+  var m = $('parrMsj');
+  m.textContent = texto || '';
+  m.hidden = !texto;
+  m.classList.toggle('ok', !!ok);
+}
+
+function pintarTurnos() {
+  $('parrSinClave').hidden = !!MI && !EDITAR;
+  var hoy = new Date(), h = '';
+  for (var i = 0; i < DIAS_PARR; i++) {
+    var f = isoLocal(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i));
+    h += '<div class="turno-dia"><span class="dia">' + esc(etiquetaDia(f)) + '</span>';
+    for (var j = 0; j < FRANJAS.length; j++) {
+      var id = f + '_' + FRANJAS[j], x = TURNOS[id], est, txt;
+      if (!x) { est = 'libre'; txt = t('casa_parr_libre'); }
+      else if (x.uid && x.uid === miUid()) { est = 'mio'; txt = t('casa_parr_tuyo'); }
+      else if (MI && x.cabanaId === MI.id) { est = 'suyo'; txt = t('casa_parr_suyo'); }
+      else { est = 'ocupado'; txt = t('casa_parr_ocupado'); }
+      var apagado = est === 'ocupado' || est === 'suyo' || (est === 'libre' && !MI);
+      h += '<button class="turno t-' + est + '" data-id="' + esc(id) + '" data-est="' + est + '"' + (apagado ? ' disabled' : '') + '>'
+        + esc(t('casa_parr_' + FRANJAS[j])) + '<small>' + esc(txt) + '</small></button>';
+    }
+    h += '</div>';
+  }
+  $('turnos').innerHTML = h;
+}
+
+$('turnos').addEventListener('click', function (ev) {
+  var b = ev.target.closest ? ev.target.closest('.turno') : null;
+  if (!b || b.disabled || EDITAR) return;
+  var id = b.dataset.id, partes = id.split('_');
+  var cuando = etiquetaDia(partes[0]) + ' · ' + t('casa_parr_' + partes[1]);
+  if (b.dataset.est === 'mio') {
+    if (confirm(t('casa_parr_cancelar_q').replace('{cuando}', cuando))) cancelarTurno(id, cuando);
+    return;
+  }
+  var mios = Object.keys(TURNOS).filter(function (k) { return MI && TURNOS[k].cabanaId === MI.id; }).length;
+  if (mios >= TOPE_PARR) { msjParr(t('casa_parr_tope'), false); return; }
+  if (confirm(t('casa_parr_confirmar').replace('{cuando}', cuando))) reservarTurno(id, cuando);
+});
+
+async function asegurarSesion() {
+  if (!auth.currentUser) await signInAnonymously(auth);
+  return auth.currentUser.uid;
+}
+
+async function reservarTurno(id, cuando) {
+  if (!MI || !CLAVE) return;
+  msjParr(t('casa_parr_guardando'), true);
+  try {
+    var uid = await asegurarSesion();
+    var p = id.split('_');
+    var b = writeBatch(db);
+    b.set(doc(db, 'parrillero', id), { fecha: p[0], franja: p[1], cabanaId: MI.id, uid: uid, creadoEn: serverTimestamp() });
+    b.set(doc(db, 'parrillero_claves', id), { clave: CLAVE, uid: uid, creadoEn: serverTimestamp() });
+    await b.commit();
+    avisarParrillero('🔥 Parrillero reservado', cuando);
+    await cargarTurnos();
+    pintarTurnos();
+    msjParr(t('casa_parr_ok').replace('{cuando}', cuando), true);
+  } catch (e) {
+    console.warn('reservar', e && (e.code || e.message));
+    await cargarTurnos();
+    pintarTurnos();
+    msjParr(t('casa_parr_err'), false);
+  }
+}
+
+async function cancelarTurno(id, cuando) {
+  try {
+    var b = writeBatch(db);
+    b.delete(doc(db, 'parrillero', id));
+    b.delete(doc(db, 'parrillero_claves', id));
+    await b.commit();
+    avisarParrillero('↩️ Parrillero liberado', cuando);
+    await cargarTurnos();
+    pintarTurnos();
+    msjParr(t('casa_parr_cancelado'), true);
+  } catch (e) {
+    console.warn('cancelar', e && (e.code || e.message));
+    msjParr(t('casa_parr_err'), false);
+  }
+}
+
+// El equipo se entera por el WhatsApp del negocio (la misma función que el libro de visitas). Nunca hace fallar la reserva.
+function avisarParrillero(titulo, cuando) {
+  var nombre = MI ? (MI.d.nombre && (MI.d.nombre.es || MI.d.nombre.pt) || MI.id) : '';
+  try {
+    fetch(SERVIDOR + '/notify-whatsapp', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: titulo + '\n' + nombre + ' · ' + cuando + '\nSe ve en el panel: Huéspedes y recuerdos → Parrillero.' })
+    }).catch(function () { /* nada */ });
+  } catch (e) { /* nada */ }
 }
 
 // ── Carga (lectura pública) ──────────────────────────────────
@@ -891,7 +1252,9 @@ await cargarTodo(); aplicarIdioma(); },
 try { await cargarFirebase(); } catch (e) { console.warn('Firebase no bajó:', e && e.message); }
 await cargarTodo();
 await cargarMiCabana();
+await cargarTurnos();
 aplicarIdioma();
+irDesdeHash();
 </script>
 </body>
 </html>

@@ -8,6 +8,43 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 
 ---
 
+## La guía del huésped en pestañas, el parrillero y el permiso Huéspedes, 7-dic-2026 (`cv2-shell-v164`, `la-casa-3`, `recuerdos-3`, `nucleo-avisos-28`; bancos `recuerdos.mjs` y `reglas-huespedes.mjs`)
+
+Pedido de Mauro: que quien llega tenga **una visión simple, clara y global** de la casa —la bienvenida primero, un canal para pedir lo que
+necesite, la invitación a dejar un recuerdo— y aparte, en pestañas, el inventario, el acuerdo y cómo funcionan los espacios comunes; con la
+piscina (higiene antes de entrar), el parrillero (cómo se usa y cómo reservarlo) y la TV (queda apagada). Y que el equipo y el chat puedan
+**ordenar** la información, también la de reservas y clientes.
+
+- **`la-casa.html` (la-casa-3) en cinco pestañas**: Bienvenida (dónde estás, «¿Necesitás algo?» con WhatsApp y el teléfono a la vista, atajos,
+  el libro de visitas), Tu alojamiento (sólo con la clave del QR), Espacios comunes (piscina, parrillero, sala y TV, lavarropas), Acuerdo (suma
+  «La TV queda apagada») y La casa. La pestaña se elige con un botón o con `#piscina`, `#parrillero`, `#tele`, `#lavarropas`, `#libro`; en el
+  editor (`?edit=1`) se ven todos los paneles. **52 claves nuevas por idioma** en `textos-sitio.js` (`casa_tab_*`, `casa_pile_*`, `casa_parr_*`,
+  `casa_tv_*`…). **Los textos de procedimiento del parrillero y de la TV son un borrador**: se corrigen en el editor. El de `casa_libro_p` en
+  español sigue siendo el que escribió Mauro (vive en `config/sitio`, manda sobre el diccionario).
+- **Parrillero reservable** (colecciones nuevas, con su regla): `parrillero/{AAAA-MM-DD_franja}` (franja `mediodia` o `noche`) es **público**
+  —la guía muestra qué está tomado— y **no lleva la clave del QR**; la clave del huésped va en `parrillero_claves/{mismo id}`, que sólo lee quien
+  atiende, escrita en el **mismo lote** (la regla lo exige con `existsAfter`/`getAfter` y comprueba que la clave sea del mismo alojamiento). El id
+  es el turno: dos no pueden tener el mismo. Fechas desde ayer hasta 90 días (la guía muestra 14 y deja dos turnos por alojamiento). El huésped
+  entra con sesión anónima; libera el mismo teléfono o el equipo. Reservar y liberar avisan por WhatsApp (`notify-whatsapp`). El equipo anota con
+  `origen: 'equipo'` (también «Uso de la casa», `cabanaId: 'casa'`).
+- **Permiso nuevo `huespedes`** (`CV2.PERMISOS`): modera recuerdos, ve el registro de huéspedes, atiende el parrillero y hace los QR. La sección
+  del panel pasa a llamarse **«Huéspedes y recuerdos»** y entra con `huespedes`, `reservas` o `contenido` (`atiendeHuespedes()` de las reglas);
+  **las claves del QR, sólo `contenido` o `huespedes`**. Solapas: Recuerdos, Huéspedes (con su **reserva probable**: misma cabaña, confirmada,
+  estadía que contiene el día en que pasó; no se guarda), **Parrillero** (lista, liberar, anotar) y Claves y QR.
+- **El agente**: lee y escribe también `claves_recuerdos` (con copia en `_historial/`, como todo); quedan selladas `config` (salvo `config/fiscal`
+  y la puerta de `config/airbnb`) y `avisos_contacto`. **Las claves no se depositan en la bodega.** Las reservas y los clientes se **ordenan**
+  directo con copia (formato, notas, fichas repetidas); fechas, cabaña, anular, cuántos son, la hora y la plata se siguen **proponiendo**.
+- **Registros a medio hacer (revisados con cuentas, sin copiar datos de personas)**: el **idioma del cliente** estaba en siete fichas y en ninguna
+  pantalla → ahora se elige en Clientes («Idioma en que le escribimos», los mismos valores que `contacto.idioma` de la reserva) y llena el de la
+  reserva si estaba vacío; la ficha que nace desde Reservas tiene la misma forma que la de Clientes; el registro de huéspedes guarda el idioma
+  **elegido** (es/pt/en) y no el del teléfono. Lo demás está sano: sin fichas repetidas, sin reservas con cliente inexistente, sin fechas mal
+  formadas; las reservas de Airbnb sin ficha de cliente (4) las marca la ronda como siempre, y tres reservas directas tienen un nombre distinto al
+  de su ficha (puede ser a propósito: quien reserva para otro) — quedan para mirar en la ronda.
+- **Hay que publicar `interno/firestore.rules`** (bloque `[HUESPEDES]`). Sin eso, la reserva del parrillero falla con permiso denegado y el
+  permiso Huéspedes no abre nada. No toca el zip de Netlify.
+
+---
+
 ## El camino del QR antes de imprimir, 7-dic-2026 (`cv2-shell-v163`, `recuerdos-2`, `la-casa-2`; banco `netlify/pruebas/recuerdos.mjs`)
 
 Antes de pegar los QR en las cabañas se revisó todo el camino: **QR → `la-casa.html?k=` (guía) → `recuerdos.html` (libro de visitas) → panel «Claves y QR»**. Lo que se encontró y se arregló:

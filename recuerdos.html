@@ -287,6 +287,9 @@
 //    Lo cuida `netlify/pruebas/recuerdos.mjs`.
 //  · Trilingüe (es / pt / en), con el idioma que eligió el huésped en la guía.
 //  · La nota legal dice también lo que se guarda (nombre, idioma, alojamiento).
+//
+//  recuerdos-3 (7-dic-2026): el registro de huéspedes guarda el idioma que el huésped ELIGIÓ
+//  (es / pt / en, el mismo de la guía), no el del navegador: es en el que se le escribe después.
 // ═══════════════════════════════════════════════════════════
 import {
   cargarFirebase,
@@ -848,7 +851,7 @@ async function registrarHuesped() {
       cabanaId: acceso.cabanaId,
       clave: acceso.clave,
       claveEtiqueta: acceso.etiqueta,
-      idioma: (navigator.language || '').slice(0, 12),
+      idioma: (lang || navigator.language || '').slice(0, 12),   // recuerdos-3: el que ELIGIÓ (es/pt/en), no el del teléfono
       novedades: !!(persona.email && $('inNovedades').checked),
       ultimaVez: serverTimestamp()
     };

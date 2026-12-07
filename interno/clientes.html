@@ -64,6 +64,11 @@
   <input id="fEmail" type="email" inputmode="email" maxlength="80">
   <label>País</label>
   <input id="fPais" maxlength="40" placeholder="Argentina, Brasil, Uruguay…">
+  <label>Idioma en que le escribimos</label>
+  <select id="fIdiomaCli">
+    <option value="">—</option><option value="es">Español</option><option value="pt">Portugués</option>
+    <option value="en">Inglés</option><option value="otro">Otro idioma</option>
+  </select>
   <label>¿Por dónde llegó?</label>
   <select id="fLlegoPor"></select>
   <input id="fLlegoPorDetalle" maxlength="80" style="margin-top:6px;">
@@ -203,6 +208,7 @@ function render() {
     let h = `<div class="cli" id="cli-${c.id}" onclick="abrir('${c.id}')">
       <div class="fila1"><b>${esc(c.nombre)}</b>
         ${c.pais ? `<span class="chip">${esc(c.pais)}</span>` : ''}
+        ${IDIOMA_CLI[c.idioma] ? `<span class="chip" title="Idioma">🌐 ${esc(IDIOMA_CLI[c.idioma])}</span>` : ''}
         ${ORIGEN[c.llegoPor] ? `<span class="chip" title="Por dónde llegó"><span class="material-icons" style="font-size:14px;">${ORIGEN[c.llegoPor].i}</span>${esc(c.llegoPorDetalle || ORIGEN[c.llegoPor].n)}</span>` : ''}
         ${rs.length ? `<span class="texto-gris">${rs.length} reserva(s)</span>` : ''}
       </div>
@@ -262,6 +268,11 @@ function ajustarDetalle() {
 }
 $('fLlegoPor').addEventListener('change', ajustarDetalle);
 
+// 7-dic-2026: el IDIOMA del cliente. Siete fichas lo traían (de una carga vieja) y ninguna pantalla lo
+// mostraba ni lo editaba: un campo a medio hacer. Son los mismos valores que `contacto.idioma` de la
+// reserva y que el registro de huéspedes del QR (es / pt / en), para que se lean igual en los tres lados.
+const IDIOMA_CLI = { es: 'español', pt: 'portugués', en: 'inglés', otro: 'otro idioma' };
+
 function abrirModal(c) {
   editId = c?.id ?? null;
   $('mTit').textContent = editId ? 'Editar cliente' : 'Nuevo cliente';
@@ -269,6 +280,7 @@ function abrirModal(c) {
   $('fTelefono').value = CV2.telVisible(c?.telefono);
   $('fEmail').value = c?.email ?? '';
   $('fPais').value = c?.pais ?? '';
+  $('fIdiomaCli').value = IDIOMA_CLI[c?.idioma] ? c.idioma : '';
   $('fLlegoPor').value = ORIGEN[c?.llegoPor] ? c.llegoPor : '';
   $('fLlegoPorDetalle').value = c?.llegoPorDetalle ?? '';
   ajustarDetalle();
@@ -288,6 +300,7 @@ $('mGuardar').addEventListener('click', async () => {
     telefono: CV2.telVisible($('fTelefono').value) || null,
     email: $('fEmail').value.trim() || null,
     pais: $('fPais').value.trim() || null,
+    idioma: $('fIdiomaCli').value || null,
     llegoPor: $('fLlegoPor').value || null,
     llegoPorDetalle: ($('fLlegoPor').value && $('fLlegoPorDetalle').value.trim()) || null,
     notas: $('fNotas').value.trim() || '',
