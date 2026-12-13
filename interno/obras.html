@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CasaVerde 2.0 · Obras</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="design-system.css">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a27">
+<style>
+  .pestanas { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+  .pestanas button { border: 1px solid var(--linea); background: #fff; border-radius: 999px; padding: 6px 13px; font: inherit; font-size: .84rem; cursor: pointer; }
+  .pestanas button.activo { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .kpis { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+  .kpi { background: #fff; border: 1px solid var(--linea); border-radius: var(--radio); padding: 10px 16px; box-shadow: var(--sombra); min-width: 130px; }
+  .kpi b { display: block; font-size: 1.05rem; } .kpi span { font-size: .78rem; color: var(--gris); }
+  .visor { position: relative; background: linear-gradient(#e9f0e6, #f7f9f5); border: 1px solid var(--linea); border-radius: var(--radio); overflow: hidden; }
+  .visor canvas { display: block; width: 100%; height: min(62vh, 460px); touch-action: none; cursor: grab; }
+  .visor .aviso { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; color: var(--gris); }
+  .capas { display: flex; gap: 12px; flex-wrap: wrap; margin: 6px 0 12px; font-size: .84rem; }
+  .capas label { display: inline-flex; gap: 5px; align-items: center; margin: 0; }
+  .capas input { width: auto; }
+  .plano { background: #fff; border: 1px solid var(--linea); border-radius: var(--radio); padding: 8px; overflow-x: auto; margin: 8px 0 16px; }
+  .plano svg { max-width: 100%; height: auto; display: block; }
+  table.t { width: 100%; border-collapse: collapse; font-size: .84rem; background: #fff; }
+  table.t th, table.t td { border-bottom: 1px solid var(--linea); padding: 6px 7px; text-align: left; vertical-align: top; }
+  table.t th { font-size: .74rem; color: var(--gris); }
+  table.t td.n, table.t th.n { text-align: right; white-space: nowrap; }
+  table.t input { width: 86px; padding: 4px 6px; }
+  .tabla-caja { overflow-x: auto; }
+  .rubro { margin: 14px 0 4px; font-weight: 600; color: var(--verde-osc); }
+  .nota-d { color: var(--gris); font-size: .76rem; display: block; }
+  .ok { color: var(--ok); } .rojo { color: var(--rojo); }
+  .duda { background: #fff8e1; border: 1px solid #f0d98a; border-radius: var(--radio); padding: 10px 14px; margin: 10px 0; font-size: .86rem; }
+  .duda li { margin: 3px 0; }
+  .btn-mini { border: 1px solid var(--linea); background: #fff; border-radius: 7px; padding: 5px 9px; font: inherit; font-size: .8rem; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  .fila2 { display: flex; gap: 10px; flex-wrap: wrap; } .fila2 > div { flex: 1; min-width: 110px; }
+  textarea.msg { width: 100%; min-height: 220px; font: inherit; font-size: .85rem; }
+  .pasos { counter-reset: p; padding-left: 0; list-style: none; }
+  .pasos li { counter-increment: p; margin: 8px 0; padding-left: 34px; position: relative; font-size: .9rem; }
+  .pasos li::before { content: counter(p); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--verde); color: #fff; text-align: center; line-height: 24px; font-size: .8rem; }
+  .gasto { display: flex; gap: 10px; align-items: center; background: #fff; border: 1px solid var(--linea); border-radius: var(--radio); padding: 8px 12px; margin: 6px 0; font-size: .88rem; }
+  .gasto .info { flex: 1; min-width: 0; } .gasto small { display: block; color: var(--gris); }
+  .vacio { text-align: center; color: var(--gris); padding: 24px 10px; }
+</style>
+</head>
+<body>
+
+<div id="nav"></div>
+
+<div class="contenedor">
+  <h1>Obras · falsos muros de aislación acústica</h1>
+  <p class="texto-gris" style="margin-top:-6px;">Dos muros de perfilería liviana autoportante, <b>separados entre sí</b>, del piso al techo:
+  la guía de la obra, el dibujo 3D, el plano de cada pieza, los materiales, los pedidos, lo que llegó y lo que se gastó.</p>
+
+  <div class="kpis" id="kpis"></div>
+  <div class="pestanas" id="pestanas"></div>
+  <div id="vista"><div class="vacio">Cargando…</div></div>
+</div>
+
+<script type="module">
+// Regla del 2.0: definiciones primero, suscripción AL FINAL.
+// Todo lo calculado (cortes, materiales, plata) vive en obras-core.js, que prueba netlify/pruebas/obras.mjs.
+// Lo guardado vive en UN documento: obras/falsos-muros { params, precios, proveedor, recibido, pedido, gastos }.
+// El 3D (three.js, desde cdnjs) se pide recién al abrir esa pestaña y dentro de un try: si no carga, queda el plano.
+import { db, doc, onSnapshot, setDoc, serverTimestamp } from './firebase-init.js';
+import { CV2 } from './nucleo.js';
+import * as O from './obras-core.js';
+
+CV2.registrarSW();
+const u = await CV2.verificarAuth();
+CV2.renderNav('obras');
+
+const $ = (id) => document.getElementById(id);
+const esc = CV2.esc;
+
+if (!CV2.puedeAlguno(['obras', 'finanzas'])) {
+  $('vista').innerHTML = '<div class="vacio">Esta pantalla es de quien lleva las obras o las finanzas.</div>';
+  throw new Error('sin permiso');
+}
+
+const REF = () => doc(db, 'obras', 'falsos-muros');
+let datos = { params: {}, precios: {}, proveedor: {}, recibido: {}, pedido: {}, gastos: [] };
+let pestana = 'guia';
+let X = O.materiales({});
+const m = (n) => String(Math.round(n * 1000) / 1000).replace('.', ',');
+const cm = (n) => String(Math.round(n * 1000) / 10).replace('.', ',');
+
+const PESTANAS = [['guia', 'Guía'], ['3d', 'Dibujo 3D'], ['plano', 'Plano de piezas'], ['mat', 'Materiales y precios'],
+  ['pedidos', 'Pedidos'], ['stock', 'Stock'], ['gastos', 'Gastos']];
+
+async function guardar(cambios) {
+  try {
+    await setDoc(REF(), { ...cambios, actualizadoEn: serverTimestamp(), actualizadoPor: u.uid }, { merge: true });
+  } catch (e) { CV2.toast('No se pudo guardar: ' + (e.code ?? e.message), 'error'); }
+}
+
+// ═══ Cabecera ═════════════════════════════════════════════
+function cabecera() {
+  const pr = O.presupuesto(X.filas, datos.precios);
+  const g = O.gastado(datos.gastos);
+  const t = (o) => { const k = Object.keys(o); return k.length ? k.map((c) => CV2.fmtMonto(o[c], c)).join(' + ') : '—'; };
+  const faltan = pr.sinPrecio.length;
+  $('kpis').innerHTML = `
+    <div class="kpi"><b>${t(pr.porMoneda)}</b><span>Presupuesto${faltan ? ` (faltan ${faltan} precios)` : ''}</span></div>
+    <div class="kpi"><b>${t(g)}</b><span>Gastado</span></div>
+    <div class="kpi"><b>${X.filas.length} materiales</b><span>2 muros · ${m(X.c[0].area + X.c[1].area)} m² de pared</span></div>`;
+  $('pestanas').innerHTML = PESTANAS.map(([k, t2]) => `<button data-p="${k}" class="${pestana === k ? 'activo' : ''}">${t2}</button>`).join('');
+}
+$('pestanas').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-p]'); if (!b) return;
+  pestana = b.dataset.p; pintar();
+});
+
+// ═══ Guía ═════════════════════════════════════════════════
+function vGuia() {
+  const p = X.p, s = O.pendiente(p), esp = X.esp;
+  const dudas = [
+    `<b>Ancho del muro 1</b>: el croquis se lee 2,262 o 4,262. Ahora se calcula con <b>${m(p.anchoM1)}</b> (se cambia abajo).`,
+    `<b>Espesor</b>: pediste 5 cm; perfil de ${cm(p.perfil)} mm + ${p.capas} placa(s) de ${cm(p.placa)} mm dan <b>${cm(esp)} mm</b>. Si los 5 cm son con la placa, hay que bajar a un perfil de 35 mm.`,
+    `<b>Línea de 3,645</b> (muro 1): se tomó como el cielo en el plano del muro; los tirantes cuelgan por debajo.`,
+    `<b>Cercha</b>: el palo horizontal se alinea con el inicio del 3.er tirante (1,979). Los dos diagonales se proyectan «más o menos»: <b>no se cortan hasta marcarlos en obra</b>.`,
+    `<b>Muro 2</b>: el 2,409 se midió desde el inicio del muro; si salió de la línea punteada, se corre.`
+  ];
+  return `
+  <div class="card">
+    <h3 style="margin-top:0">Qué se hace</h3>
+    <ol class="pasos">
+      <li><b>Marcar</b> en piso, techo y paredes laterales la línea de cada muro. Los dos muros <b>no se tocan entre sí</b>.</li>
+      <li><b>Banda acústica</b> bajo las guías de piso y techo y en los montantes que tocan la pared lateral.</li>
+      <li><b>Guías</b> de piso y techo (en el muro 2 la guía de techo sigue la pendiente, ${s.porciento.toFixed(2).replace('.', ',')} % = ${s.grados.toFixed(2).replace('.', ',')}°), fijadas con bucha cada 60 cm.</li>
+      <li><b>Muescas</b> para los tirantes: <b>${cm(X.dm)} cm</b> de alto (9,5 / cos ${s.grados.toFixed(2).replace('.', ',')}° + espesor × tan) por 4 cm de ancho; la abertura de la cercha es de 4 × 9,5 a 2,645 del piso. Se cierran con un tramo de guía y sellador acústico.</li>
+      <li><b>Montantes</b> cada 60 cm o menos, 1 cm más cortos que el alto. Los que pasan de la barra de ${m(p.barra)} m se empalman con ${cm(p.empalme)} cm de solape. Ninguno cae sobre una abertura: se corre 4 cm.</li>
+      <li><b>PET</b> de 50 mm llenando el perfil, sin comprimirlo.</li>
+      <li><b>Placa de yeso</b> con tornillo cada 25 cm, juntas trabadas, sellador en el perímetro.</li>
+      <li><b>Juntas</b>: cinta, masilla, lijado. Nada del muro 1 se une al muro 2 (ni perfil, ni placa, ni masilla de lado a lado).</li>
+    </ol>
+  </div>
+  <div class="duda"><b>Para confirmar</b><ul>${dudas.map((d) => `<li>${d}</li>`).join('')}</ul></div>
+  <div class="card">
+    <h3 style="margin-top:0">Medidas que se pueden cambiar</h3>
+    <div class="fila2">
+      <div><label>Ancho muro 1 (m)</label><input id="pAncho" type="number" step="0.001" value="${p.anchoM1}"></div>
+      <div><label>Capas de placa</label><select id="pCapas">${[1, 2, 3].map((n) => `<option ${p.capas === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div><label>Separación montantes (m)</label><input id="pSep" type="number" step="0.01" value="${p.sep}"></div>
+      <div><label>Perfil (m)</label><input id="pPerfil" type="number" step="0.001" value="${p.perfil}"></div>
+      <div><label>Largo de barra (m)</label><input id="pBarra" type="number" step="0.1" value="${p.barra}"></div>
+    </div>
+    <div class="botones" style="display:flex;justify-content:flex-end;margin-top:10px;"><button class="btn btn-primario" id="pGuardar"><span class="material-icons">save</span> Guardar medidas</button></div>
+  </div>`;
+}
+function enlazarGuia() {
+  $('pGuardar')?.addEventListener('click', async () => {
+    const v = (id) => Number($(id).value);
+    await guardar({ params: { anchoM1: v('pAncho'), capas: v('pCapas'), sep: v('pSep'), perfil: v('pPerfil'), barra: v('pBarra') } });
+    CV2.toast('✓ Medidas guardadas', 'success');
+  });
+}
+
+// ═══ Plano (SVG) ═════════════════════════════════════════
+function svgMuro(mu, c, p, esp) {
+  const esc2 = 150, mg = 60;                            // 150 px por metro
+  const W = mu.L * esc2, H = Math.max(mu.hI, mu.hD) * esc2;
+  const X0 = (x) => mg + x * esc2, Y0 = (z) => mg + H - z * esc2;
+  const pts = [[0, 0], [mu.L, 0]];
+  const top = [[0, mu.hI]];
+  for (const a of mu.aberturas.filter((a2) => a2.tipo === 'muesca')) {
+    top.push([a.x, mu.techo(a.x)], [a.x, a.z0], [a.x + a.w, a.z0], [a.x + a.w, mu.techo(a.x + a.w)]);
+  }
+  top.push([mu.L, mu.hD]);
+  const poly = [...pts, ...top.slice().reverse()].map(([x, z]) => `${X0(x).toFixed(1)},${Y0(z).toFixed(1)}`).join(' ');
+  let s = `<svg viewBox="0 0 ${W + mg * 2} ${H + mg * 2 + 20}" role="img" aria-label="Plano de ${esc(mu.nombre)}">`;
+  s += `<polygon points="${poly}" fill="#f3f6f1" stroke="#1f3f1b" stroke-width="2"/>`;
+  for (const mo of c.montantes) {
+    s += `<line x1="${X0(mo.x)}" y1="${Y0(0)}" x2="${X0(mo.x)}" y2="${Y0(mo.len)}" stroke="${mo.corrido ? '#c0392b' : '#4a6b45'}" stroke-width="3"/>`;
+    s += `<text x="${X0(mo.x)}" y="${Y0(0) + 14}" font-size="10" text-anchor="middle" fill="#333">${m(mo.x)}</text>`;
+    s += `<text x="${X0(mo.x) + 4}" y="${Y0(mo.len / 2)}" font-size="9" fill="#666" transform="rotate(-90 ${X0(mo.x) + 4} ${Y0(mo.len / 2)})" text-anchor="middle">${m(mo.len)}</text>`;
+  }
+  mu.aberturas.forEach((a, k) => {
+    s += `<rect x="${X0(a.x)}" y="${Y0(a.z1)}" width="${a.w * esc2}" height="${(a.z1 - a.z0) * esc2}" fill="${a.tipo === 'agujero' ? '#e8c07a' : '#c98a4a'}" stroke="#7a4a1a"/>`;
+    s += `<text x="${X0(a.x) + a.w * esc2 / 2}" y="${Y0(a.z1) - 5}" font-size="11" font-weight="700" text-anchor="middle" fill="#7a4a1a">${k + 1}</text>`;
+  });
+  s += `<line x1="${X0(0)}" y1="${Y0(0)}" x2="${X0(mu.L)}" y2="${Y0(0)}" stroke="#000" stroke-width="3"/>`;
+  s += `<text x="${X0(mu.L / 2)}" y="${Y0(0) + 34}" font-size="12" text-anchor="middle" fill="#000">ancho ${m(mu.L)} m</text>`;
+  s += `<text x="${X0(0) - 8}" y="${Y0(mu.hI) - 6}" font-size="12" fill="#000">${m(mu.hI)}</text>`;
+  s += `<text x="${X0(mu.L) - 6}" y="${Y0(mu.hD) - 6}" font-size="12" text-anchor="end" fill="#000">${m(mu.hD)}</text>`;
+  return s + '</svg>';
+}
+function vPlano() {
+  return X.lista.map((mu, i) => {
+    const c = X.c[i];
+    return `<h3 style="margin:18px 0 4px">${esc(mu.nombre)} <small class="texto-gris">— ${m(mu.L)} × ${m(Math.max(mu.hI, mu.hD))} m · ${m(c.area)} m² · ${c.nMontantes} montantes (${c.corridos} corrido${c.corridos === 1 ? '' : 's'}, en rojo)</small></h3>
+      <div class="plano">${svgMuro(mu, c, X.p, X.esp)}</div>
+      <p class="texto-gris" style="font-size:.82rem;margin:0 0 6px">${mu.aberturas.map((a, k) => `<b>${k + 1}</b> ${esc(a.nombre)}: desde x ${m(a.x)} m, ${a.tipo === 'agujero' ? 'agujero de 4 × 9,5 cm con la base a ' + m(a.z0) + ' m del piso' : 'muesca de 4 × ' + cm(a.z1 - a.z0) + ' cm colgando del techo'}`).join(' · ')}</p>
+      <div class="tabla-caja"><table class="t"><tr><th>Pieza</th><th class="n">Largo (m)</th></tr>
+      ${c.guias.map((g) => `<tr><td>${esc(g.nombre)}</td><td class="n">${m(g.len)}</td></tr>`).join('')}
+      ${c.montantes.map((mo, k) => `<tr><td>Montante ${k + 1} · x ${m(mo.x)}${mo.corrido ? ' (corrido)' : ''}</td><td class="n">${m(mo.len)}${mo.len > X.p.barra ? ' · empalme' : ''}</td></tr>`).join('')}
+      </table></div>`;
+  }).join('') + '<p class="texto-gris" style="font-size:.8rem">Medidas en metros, de frente al muro, con el 0 en la pared de la izquierda. Los montantes son 1 cm más cortos que el alto: entran en las guías.</p>';
+}
+
+// ═══ 3D (three.js, diferido) ═════════════════════════════
+let THREE = null, escenas = [];
+function cargarThree() {
+  if (window.THREE) return Promise.resolve(window.THREE);
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    s.onload = () => res(window.THREE); s.onerror = () => rej(new Error('no cargó three.js'));
+    document.head.appendChild(s);
+  });
+}
+function contorno(T, mu, hoyos) {
+  const sh = new T.Shape();
+  sh.moveTo(0, 0); sh.lineTo(mu.L, 0); sh.lineTo(mu.L, mu.hD);
+  for (const a of mu.aberturas.filter((q) => q.tipo === 'muesca').slice().reverse()) {
+    sh.lineTo(a.x + a.w, mu.techo(a.x + a.w)); sh.lineTo(a.x + a.w, a.z0); sh.lineTo(a.x, a.z0); sh.lineTo(a.x, mu.techo(a.x));
+  }
+  sh.lineTo(0, mu.hI); sh.lineTo(0, 0);
+  if (hoyos) for (const a of mu.aberturas.filter((q) => q.tipo === 'agujero')) {
+    const h = new T.Path(); h.moveTo(a.x, a.z0); h.lineTo(a.x + a.w, a.z0); h.lineTo(a.x + a.w, a.z1); h.lineTo(a.x, a.z1); h.lineTo(a.x, a.z0);
+    sh.holes.push(h);
+  }
+  return sh;
+}
+function armar3D(T, mu, c, p, esp, canvas) {
+  const R = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const S = new T.Scene();
+  S.add(new T.AmbientLight(0xffffff, 0.7));
+  const L1 = new T.DirectionalLight(0xffffff, 0.8); L1.position.set(2, 5, 4); S.add(L1);
+  const grp = { estructura: new T.Group(), pet: new T.Group(), placa: new T.Group(), tirantes: new T.Group(), contexto: new T.Group() };
+  Object.values(grp).forEach((g) => S.add(g));
+  const mat = (col, op = 1) => new T.MeshLambertMaterial({ color: col, transparent: op < 1, opacity: op, side: T.DoubleSide });
+  const caja = (g, w, h, d, x, y, z, col, op) => { const q = new T.Mesh(new T.BoxGeometry(w, h, d), mat(col, op)); q.position.set(x, y, z); g.add(q); return q; };
+  const th = O.pendiente(p).rad, pf = p.perfil;
+  // piso y paredes de contexto (no son parte del muro)
+  caja(grp.contexto, mu.L + 1.6, 0.04, 1.6, mu.L / 2, -0.02, pf / 2 + 0.3, 0xbfb8aa, 1);
+  caja(grp.contexto, 0.04, Math.max(mu.hI, mu.hD), 1.6, -0.02, Math.max(mu.hI, mu.hD) / 2, pf / 2 + 0.3, 0xdedbd2, 0.35);
+  caja(grp.contexto, 0.04, Math.max(mu.hI, mu.hD), 1.6, mu.L + 0.02, Math.max(mu.hI, mu.hD) / 2, pf / 2 + 0.3, 0xdedbd2, 0.35);
+  // guías
+  caja(grp.estructura, mu.L, 0.035, pf, mu.L / 2, 0.0175, pf / 2, 0x7d8a92);
+  const largoT = c.largoTecho, angT = Math.atan2(mu.hD - mu.hI, mu.L);
+  const gt = caja(grp.estructura, largoT, 0.035, pf, mu.L / 2, (mu.hI + mu.hD) / 2 - 0.0175, pf / 2, 0x7d8a92);
+  gt.rotation.z = angT;
+  for (const mo of c.montantes) caja(grp.estructura, 0.035, mo.len, pf, mo.x, 0.01 + mo.len / 2, pf / 2, 0xa5b0b6);
+  // PET y placa
+  const geoP = (sh, prof) => new T.ExtrudeGeometry(sh, { depth: prof, bevelEnabled: false });
+  const pet = new T.Mesh(geoP(contorno(T, mu, true), pf * 0.92), mat(0xf0d36a, 0.55)); pet.position.z = pf * 0.04; grp.pet.add(pet);
+  const pl = new T.Mesh(geoP(contorno(T, mu, true), p.placa * p.capas), mat(0xf4f1ea, 0.88)); pl.position.z = pf; grp.placa.add(pl);
+  // tirantes y cercha atravesando el muro (esquemático: el tirante se inclina con la pendiente del techo)
+  for (const a of mu.aberturas) {
+    const largo = 1.5, grosor = a.tipo === 'agujero' ? p.tirH : p.tirH;
+    const tg = new T.Group();
+    const q = new T.Mesh(new T.BoxGeometry(a.w, grosor, largo), mat(a.tipo === 'agujero' ? 0xb3743a : 0x8b5a2b));
+    tg.add(q);
+    if (a.tipo === 'muesca') {
+      tg.position.set(a.x + a.w / 2, mu.techo(a.x + a.w / 2) - (a.z1 - a.z0) * 0.5 + 0.005, (pf + p.placa * p.capas) / 2);
+      tg.rotation.x = -th;
+    } else tg.position.set(a.x + a.w / 2, (a.z0 + a.z1) / 2, (pf + p.placa * p.capas) / 2);
+    grp.tirantes.add(tg);
+  }
+  // cámara orbital a mano
+  const cam = new T.PerspectiveCamera(40, 1, 0.05, 50);
+  const ctr = new T.Vector3(mu.L / 2, Math.max(mu.hI, mu.hD) / 2, 0.1);
+  const est = { az: 0.55, el: 0.28, d: Math.max(mu.L, Math.max(mu.hI, mu.hD)) * 1.9 };
+  const poner = () => {
+    const r = canvas.clientWidth || 600, h = canvas.clientHeight || 400;
+    R.setSize(r, h, false); cam.aspect = r / h; cam.updateProjectionMatrix();
+    cam.position.set(ctr.x + est.d * Math.sin(est.az) * Math.cos(est.el), ctr.y + est.d * Math.sin(est.el), ctr.z + est.d * Math.cos(est.az) * Math.cos(est.el));
+    cam.lookAt(ctr); R.render(S, cam);
+  };
+  let abajo = null;
+  canvas.addEventListener('pointerdown', (e) => { abajo = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointerup', () => { abajo = null; });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!abajo) return;
+    est.az -= (e.clientX - abajo[0]) * 0.008; est.el = Math.max(-0.2, Math.min(1.3, est.el + (e.clientY - abajo[1]) * 0.006));
+    abajo = [e.clientX, e.clientY]; poner();
+  });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); est.d = Math.max(1.2, Math.min(15, est.d * (1 + e.deltaY * 0.001))); poner(); }, { passive: false });
+  window.addEventListener('resize', poner);
+  poner();
+  return { grp, poner };
+}
+async function vTres() {
+  $('vista').innerHTML = `<div class="capas" id="capas">
+      ${[['estructura', 'Perfilería'], ['pet', 'PET'], ['placa', 'Placa de yeso'], ['tirantes', 'Tirantes y cercha'], ['contexto', 'Piso y paredes']]
+        .map(([k, t]) => `<label><input type="checkbox" data-k="${k}" ${k === 'placa' ? '' : 'checked'}> ${t}</label>`).join('')}</div>
+    <p class="texto-gris" style="font-size:.8rem;margin:0 0 8px">Arrastrá para girar, rueda o pellizco para acercar. Cada muro es una pieza independiente. Los tirantes son esquemáticos.</p>
+    ${X.lista.map((mu, i) => `<h3 style="margin:14px 0 6px">${esc(mu.nombre)}</h3><div class="visor"><canvas id="cv${i}"></canvas><div class="aviso" id="av${i}">Cargando el dibujo 3D…</div></div>`).join('')}`;
+  try {
+    THREE = await cargarThree();
+    escenas = X.lista.map((mu, i) => { const e = armar3D(THREE, mu, X.c[i], X.p, X.esp, $('cv' + i)); $('av' + i).remove(); return e; });
+    $('capas').addEventListener('change', (ev) => {
+      const k = ev.target.dataset.k; escenas.forEach((e) => { e.grp[k].visible = ev.target.checked; e.poner(); });
+    });
+    escenas.forEach((e) => { e.grp.placa.visible = false; e.poner(); });
+  } catch (e) {
+    console.error(e);
+    X.lista.forEach((_, i) => { const a = $('av' + i); if (a) a.textContent = 'No se pudo cargar el 3D (¿sin conexión?). El plano de piezas sigue disponible.'; });
+  }
+}
+
+// ═══ Materiales y precios ═════════════════════════════════
+function vMat() {
+  const rubros = [...new Set(X.filas.map((f) => f.rubro))];
+  const pr = O.presupuesto(X.filas, datos.precios);
+  let h = '';
+  for (const r of rubros) {
+    h += `<div class="rubro">${esc(r)}</div><div class="tabla-caja"><table class="t"><tr><th>Material</th><th class="n">Muro 1</th><th class="n">Muro 2</th><th class="n">Total</th><th class="n">Precio</th><th class="n">Subtotal</th></tr>`;
+    for (const f of X.filas.filter((q) => q.rubro === r)) {
+      const p = O.leerPrecio(datos.precios[f.clave]);
+      h += `<tr><td>${esc(f.nombre)}<span class="nota-d">${esc(f.unidad)} · ${esc(f.nota)}</span></td>
+        <td class="n">${f.por[0]}</td><td class="n">${f.por[1]}</td><td class="n"><b>${f.cantidad}</b></td>
+        <td class="n"><input type="number" min="0" step="0.01" inputmode="decimal" data-precio="${f.clave}" value="${p ? p.precio : ''}" placeholder="R$"></td>
+        <td class="n">${f.total != null ? CV2.fmtMonto(f.total, f.precio.moneda) : '<span class="texto-gris">—</span>'}</td></tr>`;
+    }
+    h += '</table></div>';
+  }
+  const tot = Object.keys(pr.porMoneda).map((k) => CV2.fmtMonto(pr.porMoneda[k], k)).join(' + ') || '—';
+  return h + `<p style="margin-top:12px"><b>Total con los precios cargados: ${tot}</b>${pr.sinPrecio.length ? ` · faltan precios de ${pr.sinPrecio.length} materiales` : ''}</p>
+    <p class="texto-gris" style="font-size:.8rem">Los precios van en reales (BRL) y quedan guardados. Las cantidades son enteras y ya traen el recorte. Mano de obra, flete y pintura no están.</p>`;
+}
+function enlazarMat() {
+  document.querySelectorAll('input[data-precio]').forEach((i) => i.addEventListener('change', async () => {
+    const v = Number(i.value);
+    await guardar({ precios: { [i.dataset.precio]: v > 0 ? { precio: v, moneda: 'BRL' } : { precio: null, moneda: null } } });
+  }));
+}
+
+// ═══ Pedidos ══════════════════════════════════════════════
+const PROV = 'artplac';
+function vPedidos() {
+  const est = datos.pedido?.[PROV] ?? 'por_pedir';
+  const texto = O.textoPedido(X.filas, X.p);
+  const sig = O.ESTADOS_PEDIDO.filter((e) => O.puedePasar(est, e));
+  return `<div class="card">
+    <h3 style="margin-top:0">Artplac · distribuidor de drywall (norte de la isla)</h3>
+    <p>Estado del pedido: <b>${O.ETIQUETA_PEDIDO[est]}</b> ${sig.map((e) => `<button class="btn-mini" data-estado="${e}">${O.ETIQUETA_PEDIDO[e]}</button>`).join(' ')}</p>
+    <p class="texto-gris" style="font-size:.84rem">Teléfono público: <b>(48) 3232-6569</b> (fijo, según un directorio; no figura WhatsApp ni e-mail público).
+    Hay un «Artplac Gesso e Decorações» en Vargem Grande, Florianópolis. <b>Confirmá por teléfono que es el mismo local.</b></p>
+    <label>Mensaje (en portugués) — lo enviás vos, desde tu WhatsApp o mail</label>
+    <textarea class="msg" id="msg" readonly>${esc(texto)}</textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+      <button class="btn" id="copiar"><span class="material-icons">content_copy</span> Copiar</button>
+      <a class="btn btn-primario" id="wa" target="_blank" rel="noopener"><span class="material-icons">chat</span> Abrir WhatsApp con el texto</a>
+      <a class="btn" id="mail"><span class="material-icons">mail</span> Preparar e-mail</a>
+    </div>
+    <p class="texto-gris" style="font-size:.78rem">El enlace de WhatsApp abre el chat para elegir el contacto: no hay número de WhatsApp publicado. Nada se envía solo.</p>
+  </div>`;
+}
+function enlazarPedidos() {
+  const t = $('msg')?.value ?? '';
+  if (!t) return;
+  $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(t);
+  $('mail').href = 'mailto:?subject=' + encodeURIComponent('Orçamento drywall – 2 paredes acústicas') + '&body=' + encodeURIComponent(t);
+  $('copiar').onclick = async () => { try { await navigator.clipboard.writeText(t); CV2.toast('✓ Copiado', 'success'); } catch { $('msg').select(); } };
+  document.querySelectorAll('button[data-estado]').forEach((b) => b.addEventListener('click', async () => {
+    const de = datos.pedido?.[PROV] ?? 'por_pedir';
+    if (!O.puedePasar(de, b.dataset.estado)) return;
+    await guardar({ pedido: { [PROV]: b.dataset.estado } });
+  }));
+}
+
+// ═══ Stock ════════════════════════════════════════════════
+function vStock() {
+  const s = O.stock(X.filas, datos.recibido);
+  const por = Object.fromEntries(s.map((x) => [x.clave, x]));
+  return `<p class="texto-gris">Lo que hay que pedir, lo que ya llegó a la obra y lo que falta.</p><div class="tabla-caja"><table class="t">
+    <tr><th>Material</th><th class="n">A pedir</th><th class="n">Llegó</th><th class="n">Falta</th></tr>
+    ${X.filas.map((f) => { const e = por[f.clave]; return `<tr><td>${esc(f.nombre)}<span class="nota-d">${esc(f.unidad)}</span></td><td class="n">${e.pedir}</td>
+      <td class="n"><input type="number" min="0" step="1" inputmode="numeric" data-rec="${f.clave}" value="${e.recibido || ''}" placeholder="0"></td>
+      <td class="n ${e.completo ? 'ok' : ''}">${e.completo ? '✓' : e.falta}</td></tr>`; }).join('')}</table></div>`;
+}
+function enlazarStock() {
+  document.querySelectorAll('input[data-rec]').forEach((i) => i.addEventListener('change', () => guardar({ recibido: { [i.dataset.rec]: Math.max(0, Number(i.value) || 0) } })));
+}
+
+// ═══ Gastos ═══════════════════════════════════════════════
+function vGastos() {
+  const pr = O.presupuesto(X.filas, datos.precios);
+  const ctl = O.control(pr.porMoneda, O.gastado(datos.gastos));
+  const gs = [...datos.gastos].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  return `<div class="card"><h3 style="margin-top:0">Presupuesto contra gastado</h3>
+    ${Object.keys(ctl).length ? Object.entries(ctl).map(([k, v]) => `<p style="margin:4px 0">${CV2.fmtMonto(v.gastado, k)} gastados de ${CV2.fmtMonto(v.presupuestado, k)}
+      · <b class="${v.diferencia < 0 ? 'rojo' : 'ok'}">${v.diferencia < 0 ? 'te pasaste ' + CV2.fmtMonto(-v.diferencia, k) : 'quedan ' + CV2.fmtMonto(v.diferencia, k)}</b></p>`).join('') : '<p class="texto-gris">Todavía no hay precios ni gastos.</p>'}
+  </div>
+  <div class="card"><h3 style="margin-top:0">Anotar un gasto</h3>
+    <div class="fila2">
+      <div><label>Qué</label><input id="gConcepto" maxlength="120" placeholder="Perfiles y placas, flete, mano de obra…"></div>
+      <div><label>A quién</label><input id="gA" maxlength="80" placeholder="Artplac"></div>
+      <div><label>Monto (R$)</label><input id="gMonto" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      <div><label>Fecha</label><input id="gFecha" type="date" value="${CV2.hoyISO()}"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn btn-primario" id="gAgregar"><span class="material-icons">add</span> Anotar</button></div>
+  </div>
+  ${gs.length ? gs.map((g) => `<div class="gasto"><div class="info">${esc(g.concepto)}<small>${g.a ? esc(g.a) + ' · ' : ''}${CV2.fmtFecha(g.fecha)} · lo anotó ${esc(g.por || '')}</small></div>
+    <b>${CV2.fmtMonto(g.monto, g.moneda)}</b><button class="btn-mini" data-quitar="${esc(g.id)}" title="Quitar"><span class="material-icons" style="font-size:15px">delete</span></button></div>`).join('')
+    : '<div class="vacio">Sin gastos anotados.</div>'}`;
+}
+function enlazarGastos() {
+  $('gAgregar')?.addEventListener('click', async () => {
+    const monto = Number($('gMonto').value), concepto = $('gConcepto').value.trim();
+    if (!(monto > 0) || !concepto) { CV2.toast('Falta qué y cuánto', 'error'); return; }
+    const g = { id: 'g' + Date.now().toString(36), concepto, a: $('gA').value.trim(), monto, moneda: 'BRL', fecha: $('gFecha').value, por: u.nombre ?? '' };
+    await guardar({ gastos: [...datos.gastos, g] });
+    CV2.toast('✓ Anotado', 'success');
+  });
+  document.querySelectorAll('button[data-quitar]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm('¿Quitar este gasto?')) return;
+    await guardar({ gastos: datos.gastos.filter((g) => g.id !== b.dataset.quitar) });
+  }));
+}
+
+// ═══ Pintar ═══════════════════════════════════════════════
+function pintar() {
+  X = O.materiales(datos.params);
+  cabecera();
+  if (pestana === '3d') { vTres(); return; }
+  const v = { guia: [vGuia, enlazarGuia], plano: [vPlano], mat: [vMat, enlazarMat], pedidos: [vPedidos, enlazarPedidos],
+    stock: [vStock, enlazarStock], gastos: [vGastos, enlazarGastos] }[pestana];
+  $('vista').innerHTML = v[0]();
+  v[1]?.();
+}
+
+// ═══ Suscripción — AL FINAL ═══════════════════════════════
+onSnapshot(REF(), (s) => {
+  const d = s.exists() ? s.data() : {};
+  datos = { params: d.params ?? {}, precios: d.precios ?? {}, proveedor: d.proveedor ?? {}, recibido: d.recibido ?? {}, pedido: d.pedido ?? {}, gastos: Array.isArray(d.gastos) ? d.gastos : [] };
+  // no se repinta el 3D por un cambio de datos: se perdería la vista que se está girando
+  if (pestana === '3d') { cabecera(); return; }
+  const foco = document.activeElement?.dataset;
+  if (foco && (foco.precio || foco.rec)) { cabecera(); return; }   // no pisar lo que se está escribiendo
+  pintar();
+}, (e) => { console.error(e); CV2.toast('No se pudo leer: ' + (e.code ?? e.message), 'error'); $('vista').innerHTML = '<div class="vacio">No se pudo leer. ¿Falta publicar las reglas?</div>'; });
+</script>
+</body>
+</html>

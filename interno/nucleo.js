@@ -178,6 +178,11 @@ CV2.PERMISOS = [
   {
     id: 'mei', label: 'Control del MEI', icono: 'speed',
     detalle: 'Ve y carga los depósitos de la cuenta del MEI y los valores estimados del año. No ve el resto de las finanzas.'
+  },
+  // 13-dic-2026 (obras-1): las obras (falsos muros de aislación): guía, 3D, materiales, pedidos, stock y gastos. Con 'obras' o 'finanzas'.
+  {
+    id: 'obras', label: 'Obras', icono: 'construction',
+    detalle: 'Ve y carga las obras: materiales, precios, pedidos, lo que llegó y lo que se gastó. No ve el resto de las finanzas.'
   }
 ];
 
@@ -454,6 +459,8 @@ CV2.NAV = [
   { id: 'fiscal', label: 'Impuestos', href: './fiscal.html', icono: 'account_balance', permiso: 'finanzas', grupo: 'plata' },
   // 30-nov-2026 (mei-1): los depósitos de la cuenta de Esteban (MEI) contra el límite del año. Con 'mei' o con 'finanzas'.
   { id: 'mei', label: 'Control del MEI', href: './mei.html', icono: 'speed', permiso: ['mei', 'finanzas'], grupo: 'plata' },
+  // 13-dic-2026 (obras-1): los falsos muros de aislación acústica (guía, 3D, materiales, pedidos, stock, gastos).
+  { id: 'obras', label: 'Obras', href: './obras.html', icono: 'construction', permiso: ['obras', 'finanzas'], grupo: 'plata' },
 
   // 24-nov-2026: «Editar el sitio» es EL editor de lo que se lee en la web (textos, nombres, descripciones
   // y fotos); va primero. Cabañas y Espacios quedan para los DATOS: cuántos entran, lo que cuesta, el
@@ -1521,7 +1528,7 @@ CV2.estadoDelPago = estadoDelPago;
 CV2.pagosPorHacer = pagosPorHacer;
 CV2.totalesPorMoneda = totalesPorMoneda;
 
-CV2.VERSION = 'nucleo-avisos-28';   // 7-dic-2026: permiso 'huespedes' y el menú «Huéspedes y recuerdos»
+CV2.VERSION = 'nucleo-avisos-29';   // 7-dic-2026: permiso 'huespedes' y el menú «Huéspedes y recuerdos»
 
 // El Netlify PROPIO de Casa Verde: lo que es sólo de este sitio (las fotos del
 // editor, los calendarios de Airbnb).

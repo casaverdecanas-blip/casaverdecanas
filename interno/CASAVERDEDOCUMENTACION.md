@@ -8,6 +8,38 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 
 ---
 
+
+## Obras: los dos falsos muros de aislación acústica, 13-dic-2026 (`cv2-shell-v165`, `obras-1`, `nucleo-avisos-29`; banco `obras.mjs`)
+
+Pedido de Mauro: el presupuesto de **dos falsos muros de aislación acústica**, con el mismo mecanismo que usa CasaYourte para sus cálculos
+(dibujo 3D + hoja de detalle estructural en HTML), para **pedir los materiales, controlar el costo total, el stock de pedidos y los gastos**.
+
+- **`interno/obras.html`** (pantalla nueva, en el menú de «Plata» como «Obras», con el permiso **`obras`** o `finanzas`) en siete pestañas: Guía
+  (pasos de obra, lo que falta confirmar y las medidas editables), Dibujo 3D (three.js desde cdnjs, pedido recién al abrir la pestaña y dentro de
+  un `try`; si no carga queda el plano), Plano de piezas (SVG de cada muro con montantes, muescas y la lista de cortes), Materiales y precios, Pedidos,
+  Stock y Gastos. Lo calculado vive en **`interno/obras-core.js`** (sin Firebase ni DOM) y lo prueba `netlify/pruebas/obras.mjs`.
+- **Lo que dijo Mauro**: dos muros **totalmente separados**, sin ninguna conexión; **5 cm** de espesor; **del piso al techo**; perfilería liviana
+  autoportante conectada sólo al techo, a la pared, a las paredes laterales y al piso, **nunca al otro muro** (menos transmisión de vibraciones);
+  **PET** llenando el perfil más chico; placas de yeso. Los tirantes del techo son de **4 × 9,5 cm** y sus posiciones se miden **al inicio** del tirante, no
+  al eje. La pendiente del techo sale del croquis 2: **(3,86 − 2,79) / 2,79 = 38,35 % = 20,98°**; un tirante cortado por un plano vertical muestra
+  9,5 / cos θ de alto y el espesor del muro suma espesor × tan θ: la muesca de un muro de 5 cm es de **12,1 cm** de alto por 4 de ancho.
+- **Muro 1**: techo plano a 3,645 en el plano del muro, tres muescas (0,578 · 1,272 · 1,979) y una abertura de 4 × 9,5 por la cercha, con la base a
+  2,645 del piso y alineada con el inicio del 3.er tirante. Los dos palos diagonales de la cercha **no se cortan** hasta marcarlos en obra.
+  **Muro 2**: trapecio de 2,79 de ancho, 2,79 a la izquierda y 3,86 a la derecha; dos tirantes (1,247 · 2,409).
+- **Sin confirmar** (la pantalla lo dice y lo deja editar): el ancho del muro 1 (2,262 o 4,262; por ahora 2,262), si los 5 cm incluyen la placa (48 mm de perfil +
+  12,5 mm de placa dan 60,5 mm), de dónde se mide el 2,409 del muro 2 y el significado de la línea de 3,645.
+- **Montantes**: parejos, a no más de 60 cm, 1 cm más cortos que el alto (entran en las guías); uno que cae sobre una abertura se corre 4 cm. Los de más de 3 m
+  se empalman con 30 cm de solape. **Materiales**: guía y montante de 48 mm, lã de PET de 50 mm, placa de yeso de 12,5 mm, tornillos, buchas, banda acústica,
+  sellador acústico, cinta y masilla (cantidades enteras con el recorte). La mano de obra, el flete y la pintura no están.
+- **Plata**: un solo documento, **`obras/falsos-muros`** (medidas, precios, estado del pedido, lo recibido, gastos). Los **precios no viven en el repositorio**:
+  los carga quien compra (R$), y un precio sólo cuenta con número y moneda; cada moneda es su sistema, nunca se suman. El pedido a un proveedor sólo avanza
+  (por pedir → pedido → respondió → con precio; descartar y «sin respuesta» valen siempre). **El mensaje al proveedor (en portugués) lo envía Mauro: Claude no escribe a proveedores.**
+- **Regla** (`obras`): lee, crea y edita quien tiene `obras` o `finanzas`; no se borra. **Hay que publicar `interno/firestore.rules`.** El agente puede leerla
+  y escribirla como el resto de lo no sellado.
+- **Costo**: cero. Una lectura y pocas escrituras de un documento por sesión de trabajo; three.js se baja del CDN y se cachea en el navegador.
+
+---
+
 ## La guía del huésped en pestañas, el parrillero y el permiso Huéspedes, 7-dic-2026 (`cv2-shell-v164`, `la-casa-3`, `recuerdos-3`, `nucleo-avisos-28`; bancos `recuerdos.mjs` y `reglas-huespedes.mjs`)
 
 Pedido de Mauro: que quien llega tenga **una visión simple, clara y global** de la casa —la bienvenida primero, un canal para pedir lo que

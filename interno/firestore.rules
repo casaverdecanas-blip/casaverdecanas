@@ -580,6 +580,14 @@ service cloud.firestore {
       allow read, create, update, delete: if tiene('finanzas');
     }
 
+    // 13-dic-2026 (obras-1): la obra de los falsos muros de aislación acústica. UN documento
+    // (obras/falsos-muros) con medidas, precios, pedido, lo recibido y los gastos. Plata de la obra:
+    // 'obras' o 'finanzas' (el admin siempre). Borrar el documento no se deja.
+    match /obras/{id} {
+      allow read, create, update: if tiene('obras') || tiene('finanzas');
+      allow delete: if false;
+    }
+
     // Cobros de Airbnb: cada transferencia de la plataforma, con las reservas
     // que cubre y el estado de su DARF. Es colección propia y no un campo del
     // movimiento porque el movimiento se SELLA al entrar en un balance
