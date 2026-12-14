@@ -9,6 +9,23 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 ---
 
 
+## Feed del catálogo de Meta / WhatsApp Business, 14-dic-2026 (función nueva `feed-catalogo`; banco `feed-catalogo.mjs`)
+
+Pedido de Mauro: que el catálogo de WhatsApp Business (cuenta secundaria de El 13C, la que sigue Timón) muestre cada cabaña al día y su disponibilidad.
+
+- **`netlify/functions/feed-catalogo.mjs`** publica un CSV para Meta Commerce Manager (`/.netlify/functions/feed-catalogo`, ventana opcional `?dias=`, por defecto 30). Columnas: `id`, `title`,
+  `description`, `availability`, `condition` (`new`), `price` (con moneda, `BRL`), `link` (la página de la cabaña), `image_link` (JPG de 1200 px), `additional_image_link` (hasta 9) y `brand`.
+- **Disponibilidad**: `in stock` si hay al menos una noche libre en las próximas 30 noches, `out of stock` si está toda ocupada. Cuenta la ocupación real, la de Airbnb incluida
+  (a diferencia del `.ics` que va hacia Airbnb). **Precio**: el «desde» de esas noches con la misma cuenta del sitio (`tarifas-core.js`); sin precio, sin foto o inactiva, no entra.
+  El texto aclara que es un precio de referencia y manda a pedir presupuesto por WhatsApp.
+- **Qué lee**: sólo `cabanas` y `disponibilidad` (lectura sin sesión, con la clave pública de siempre). Sin credenciales, sin datos de personas. Sin reglas ni colecciones nuevas.
+- **Para que ande hay que subir el .zip a Netlify a mano, con las DIEZ funciones, y publicar el deploy** (`netlify.toml` y `CLAUDE.md` ya dicen diez). Ante cualquier error la función
+  contesta 500 en vez de un archivo incompleto: un feed a medias haría que Meta borre artículos.
+- **Pendiente de Meta, no del código**: la política de comercio de Meta puede no admitir alojamientos en un catálogo. La conexión (Commerce Manager → fuente de datos → vincular a WhatsApp Business) la hace una persona.
+- **Costo**: cero. Cada lectura del feed son dos consultas de colecciones chicas a Firestore; Meta lo lee pocas veces por día y el resultado se cachea 10 minutos.
+
+---
+
 ## Obras: los dos falsos muros de aislación acústica, 13-dic-2026 (`cv2-shell-v165`, `obras-1`, `nucleo-avisos-29`; banco `obras.mjs`)
 
 Pedido de Mauro: el presupuesto de **dos falsos muros de aislación acústica**, con el mismo mecanismo que usa CasaYourte para sus cálculos
