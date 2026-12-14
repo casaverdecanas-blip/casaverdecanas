@@ -20,7 +20,7 @@
 # (Nota: el candado NO ahorra minutos de construcción, solo evita publicar.
 #  Lo que ahorra los minutos es no tener el repositorio enganchado.)
 #
-# El zip REEMPLAZA todo el proyecto: tiene que llevar SIEMPRE las NUEVE
+# El zip REEMPLAZA todo el proyecto: tiene que llevar SIEMPRE las DIEZ
 # funciones, no solo la que cambió. Una que falte se apaga en silencio.
 #
 # La sexta NO vive en este repositorio: es el puente de luces de remateTaller
@@ -36,13 +36,16 @@
 # Las funciones no usan librerías externas —solo fetch, que viene con
 # Node 24—, así que no hace falta package.json ni node_modules.
 #
-# ── LAS NUEVE FUNCIONES ────────────────────────────────────────────
+# ── LAS DIEZ FUNCIONES ────────────────────────────────────────────
 #   claude-proxy        la IA: facturas, boletas de        GEMINI_API_KEY
 #                       Tiempos, inventario de remate
 #                       (v6: `buscar` = búsqueda Google)
 #   notify-whatsapp     avisos por CallMeBot               CALLMEBOT_PHONE,
 #                                                          CALLMEBOT_APIKEY
 #   ical-cabana         publica NUESTRA ocupación (.ics)   ninguna
+#   feed-catalogo       publica las cabañas (CSV) para el  ninguna (sólo lo público:
+#                       catálogo de Meta / WhatsApp        cabanas y disponibilidad)
+#                       Business (14-dic). Banco: netlify/pruebas/feed-catalogo.mjs
 #   airbnb-ical         lee el .ics de Airbnb              ninguna
 #   cloudinary-listar   lista fotos para el editor         CLOUDINARY_API_KEY,
 #                       visual del sitio                   CLOUDINARY_API_SECRET
