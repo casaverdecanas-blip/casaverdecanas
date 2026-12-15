@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- como-llegar-1 (15-dic-2026, Mauro: «la referencia de la coordenada GPS para llegar, uno de los datos que con recurrencia se tienen que agregar en un chat»).
-     Es la tarjeta de UBICACIÓN que se manda por WhatsApp: el video aéreo de la portada (mismos archivos), el mapa de Google, la dirección actual y el aviso de que el GPS
+     Es la tarjeta de UBICACIÓN que se manda por WhatsApp: el video aéreo de la portada (mismos archivos), el mapa de Google, la dirección actual (Rua Myriam Daux Mussi; antes Rua dos Eucaliptos) y el aviso de que el GPS
      puede mostrar el nombre viejo de la calle. Las coordenadas son las que dio Mauro desde el pin de Google Maps (15-dic-2026); los botones de ruta usan SÓLO esas coordenadas (Google Maps, Waze, Apple Maps,
      el selector de Android con geo: y Uber), así sirven con cualquier app y no dependen del nombre de la calle. Si el punto cambia, cambia en TODOS los enlaces de este archivo (están escritos a mano). -->
 <title>Cómo llegar a Casa Verde Canas | Canasvieiras, Florianópolis</title>
-<meta name="description" content="Cómo llegar a Casa Verde Canas: mapa de Google, dirección (Rua dos Eucaliptos, 199, CEP 88054-150) y un video aéreo de dónde estamos, en Canasvieiras, Florianópolis.">
+<meta name="description" content="Cómo llegar a Casa Verde Canas: mapa de Google, dirección (Rua Myriam Daux Mussi, antes Rua dos Eucaliptos, 199, CEP 88054-150) y un video aéreo de dónde estamos, en Canasvieiras, Florianópolis.">
 <link rel="canonical" href="https://casaverdecanas.com.br/como-llegar.html">
 <meta name="robots" content="index, follow">
 <meta name="author" content="Casa Verde Canas">
@@ -16,7 +16,7 @@
 <meta property="og:site_name" content="Casa Verde Canas">
 <meta property="og:url" content="https://casaverdecanas.com.br/como-llegar.html">
 <meta property="og:title" content="Cómo llegar a Casa Verde Canas | Canasvieiras, Florianópolis">
-<meta property="og:description" content="Mapa, dirección y un video aéreo de dónde estamos: Rua dos Eucaliptos, 199, Canasvieiras, Florianópolis.">
+<meta property="og:description" content="Mapa, dirección y un video aéreo de dónde estamos: Rua Myriam Daux Mussi (antes Rua dos Eucaliptos), Canasvieiras, Florianópolis.">
 <meta property="og:image" content="https://casaverdecanas.com.br/og-fachada.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -80,8 +80,8 @@
 
   <section class="dir">
     <h2>Dirección</h2>
-    <address>Rua dos Eucaliptos, 199<br>Canasvieiras · Florianópolis · SC · Brasil<br>CEP 88054-150</address>
-    <p class="nota">La calle cambió de nombre hace poco: algunos GPS todavía la muestran como «Rua dos Eucaliptos, 199» y otros con el nombre nuevo para el mismo CEP 88054-150. Es la misma dirección. Si dudás, usá el botón de Google Maps de abajo: lleva directo al lugar.</p>
+    <address>Rua Myriam Daux Mussi, 199<br><span style="color:var(--gris);font-size:.92rem">(antes Rua dos Eucaliptos, 199)</span><br>Canasvieiras · Florianópolis · SC · Brasil<br>CEP 88054-150</address>
+    <p class="nota">La calle cambió de nombre: hoy es Rua Myriam Daux Mussi, pero muchos GPS todavía la muestran como Rua dos Eucaliptos. Es la misma calle y el mismo CEP 88054-150. Si tu GPS no la encuentra con un nombre, probá con el otro o usá los botones de abajo: llevan directo al punto exacto.</p>
     <div class="coord">Coordenadas GPS: <b>-27.4306174, -48.4508567</b> <button class="btn suave" id="copiarCoord" type="button" style="padding:5px 12px;margin-left:6px"><span class="material-icons">content_copy</span> Copiar</button><span class="copiado" id="copiadoCoord" hidden>Copiado</span></div>
     <div class="acciones" style="margin-top:16px">
       <a class="btn principal" href="https://maps.app.goo.gl/v4NfwKCuemkput2q9" target="_blank" rel="noopener"><span class="material-icons">place</span> Ver el lugar en Google Maps</a>
@@ -131,7 +131,7 @@ const copiar = async (txt, aviso) => {
   aviso.hidden = false; setTimeout(() => { aviso.hidden = true; }, 2000);
 };
 document.getElementById('copiarDir').addEventListener('click', () =>
-  copiar('Casa Verde Canas, Rua dos Eucaliptos, 199, Canasvieiras, Florianópolis - SC, 88054-150, Brasil', document.getElementById('copiadoDir')));
+  copiar('Casa Verde Canas, Rua Myriam Daux Mussi, 199 (antes Rua dos Eucaliptos), Canasvieiras, Florianópolis - SC, 88054-150, Brasil', document.getElementById('copiadoDir')));
 document.getElementById('copiarCoord').addEventListener('click', () =>
   copiar('-27.4306174, -48.4508567', document.getElementById('copiadoCoord')));
 </script>
