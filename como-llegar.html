@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- como-llegar-1 (15-dic-2026, Mauro: «la referencia de la coordenada GPS para llegar, uno de los datos que con recurrencia se tienen que agregar en un chat»).
      Es la tarjeta de UBICACIÓN que se manda por WhatsApp: el video aéreo de la portada (mismos archivos), el mapa de Google, la dirección actual y el aviso de que el GPS
-     puede mostrar el nombre viejo de la calle. Las coordenadas exactas NO se inventan: quedan ocultas hasta cargar COORD (abajo, en el script) con las de Google Maps. -->
+     puede mostrar el nombre viejo de la calle. Las coordenadas son las que dio Mauro desde el pin de Google Maps (15-dic-2026); los botones de ruta usan SÓLO esas coordenadas (Google Maps, Waze, Apple Maps,
+     el selector de Android con geo: y Uber), así sirven con cualquier app y no dependen del nombre de la calle. Si el punto cambia, cambia en TODOS los enlaces de este archivo (están escritos a mano). -->
 <title>Cómo llegar a Casa Verde Canas | Canasvieiras, Florianópolis</title>
 <meta name="description" content="Cómo llegar a Casa Verde Canas: mapa de Google, dirección (Rua dos Eucaliptos, 199, CEP 88054-150) y un video aéreo de dónde estamos, en Canasvieiras, Florianópolis.">
 <link rel="canonical" href="https://casaverdecanas.com.br/como-llegar.html">
@@ -39,6 +40,11 @@
   .coord{margin:12px 0 0;font-size:.95rem}
   .coord b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600}
   .copiado{font-size:.82rem;color:var(--selva-osc);margin-left:8px}
+  .como{font-size:1.02rem;color:var(--selva-osc);margin:22px 0 10px}
+  .rutas{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .rutas a{display:flex;align-items:center;gap:8px;text-decoration:none;background:var(--papel);border:1px solid var(--linea);border-radius:12px;padding:11px 14px;font-weight:600;color:var(--selva-osc)}
+  .rutas a:hover{border-color:var(--selva-clara);background:var(--menta)}
+  .rutas .material-icons{font-size:20px;color:var(--terracota)}
 </style>
 </head>
 <body>
@@ -69,19 +75,27 @@
 
   <div class="mapa">
     <iframe id="mapa" title="Mapa de Casa Verde Canas" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-      src="https://www.google.com/maps?q=Casa+Verde+Canasvieiras+R.+dos+Eucal%C3%ADptos,+199+Canasvieiras,+Florian%C3%B3polis+-+SC,+88054-150&amp;output=embed"></iframe>
+      src="https://www.google.com/maps?q=-27.4306174,-48.4508567(Casa+Verde+Canas)&amp;z=17&amp;output=embed"></iframe>
   </div>
 
   <section class="dir">
     <h2>Dirección</h2>
     <address>Rua dos Eucaliptos, 199<br>Canasvieiras · Florianópolis · SC · Brasil<br>CEP 88054-150</address>
     <p class="nota">La calle cambió de nombre hace poco: algunos GPS todavía la muestran como «Rua dos Eucaliptos, 199» y otros con el nombre nuevo para el mismo CEP 88054-150. Es la misma dirección. Si dudás, usá el botón de Google Maps de abajo: lleva directo al lugar.</p>
-    <div class="coord" id="coord" hidden>Coordenadas GPS: <b id="coordTxt"></b> <button class="btn suave" id="copiarCoord" type="button" style="padding:5px 12px;margin-left:6px"><span class="material-icons">content_copy</span> Copiar</button><span class="copiado" id="copiadoCoord" hidden>Copiado</span></div>
+    <div class="coord">Coordenadas GPS: <b>-27.4306174, -48.4508567</b> <button class="btn suave" id="copiarCoord" type="button" style="padding:5px 12px;margin-left:6px"><span class="material-icons">content_copy</span> Copiar</button><span class="copiado" id="copiadoCoord" hidden>Copiado</span></div>
     <div class="acciones" style="margin-top:16px">
-      <a class="btn principal" id="abrirMaps" href="https://maps.app.goo.gl/v4NfwKCuemkput2q9" target="_blank" rel="noopener"><span class="material-icons">place</span> Abrir en Google Maps</a>
-      <a class="btn suave" id="irMaps" href="https://www.google.com/maps/dir/?api=1&amp;destination=Casa+Verde+Canasvieiras+R.+dos+Eucal%C3%ADptos,+199+Canasvieiras,+Florian%C3%B3polis+-+SC,+88054-150" target="_blank" rel="noopener"><span class="material-icons">directions</span> Cómo llegar</a>
+      <a class="btn principal" href="https://maps.app.goo.gl/v4NfwKCuemkput2q9" target="_blank" rel="noopener"><span class="material-icons">place</span> Ver el lugar en Google Maps</a>
       <button class="btn suave" id="copiarDir" type="button"><span class="material-icons">content_copy</span> Copiar dirección</button><span class="copiado" id="copiadoDir" hidden>Copiado</span>
     </div>
+    <h3 class="como">Cómo llegar con tu app de rutas</h3>
+    <div class="rutas">
+      <a href="https://www.google.com/maps/dir/?api=1&amp;destination=-27.4306174,-48.4508567" target="_blank" rel="noopener"><span class="material-icons">directions</span> Google Maps</a>
+      <a href="https://waze.com/ul?ll=-27.4306174%2C-48.4508567&amp;navigate=yes&amp;zoom=17" target="_blank" rel="noopener"><span class="material-icons">navigation</span> Waze</a>
+      <a href="https://maps.apple.com/?daddr=-27.4306174,-48.4508567&amp;dirflg=d" target="_blank" rel="noopener"><span class="material-icons">map</span> Apple Maps</a>
+      <a href="geo:-27.4306174,-48.4508567?q=-27.4306174,-48.4508567(Casa%20Verde%20Canas)"><span class="material-icons">apps</span> Otra app (Android)</a>
+      <a href="https://m.uber.com/ul/?action=setPref&amp;dropoff%5Blatitude%5D=-27.4306174&amp;dropoff%5Blongitude%5D=-48.4508567&amp;dropoff%5Bnickname%5D=Casa%20Verde%20Canas" target="_blank" rel="noopener"><span class="material-icons">local_taxi</span> Uber</a>
+    </div>
+    <p class="nota">Si usás otra app (Moovit, 99, HERE…), copiá las coordenadas y pegalas en su buscador: sirven en cualquiera.</p>
   </section>
 
   <section class="texto" style="margin-top:26px">
@@ -109,9 +123,6 @@
   </div>
 </footer>
 <script>
-// Coordenadas exactas del lugar, tal como las da Google Maps (mantener apretado el pin → los números de arriba): 'lat,lng', por ejemplo '-27.12345,-48.12345'.
-// Mientras sea null no se muestra nada: no se publica una coordenada que nadie verificó. Con valor, aparece el bloque con «Copiar», el mapa y «Cómo llegar» apuntan al punto exacto.
-const COORD = null;
 const copiar = async (txt, aviso) => {
   try { await navigator.clipboard.writeText(txt); } catch (e) {
     const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select();
@@ -121,14 +132,8 @@ const copiar = async (txt, aviso) => {
 };
 document.getElementById('copiarDir').addEventListener('click', () =>
   copiar('Casa Verde Canas, Rua dos Eucaliptos, 199, Canasvieiras, Florianópolis - SC, 88054-150, Brasil', document.getElementById('copiadoDir')));
-if (COORD && /^-?\d{1,2}\.\d{4,},\s*-?\d{1,3}\.\d{4,}$/.test(COORD)) {
-  const c = COORD.replace(/\s+/g, '');
-  document.getElementById('coord').hidden = false;
-  document.getElementById('coordTxt').textContent = c;
-  document.getElementById('copiarCoord').addEventListener('click', () => copiar(c, document.getElementById('copiadoCoord')));
-  document.getElementById('mapa').src = 'https://www.google.com/maps?q=' + c + '&output=embed';
-  document.getElementById('irMaps').href = 'https://www.google.com/maps/dir/?api=1&destination=' + c;
-}
+document.getElementById('copiarCoord').addEventListener('click', () =>
+  copiar('-27.4306174, -48.4508567', document.getElementById('copiadoCoord')));
 </script>
 </body>
 </html>
