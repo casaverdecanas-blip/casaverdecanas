@@ -9,6 +9,24 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 ---
 
 
+## Lo que está libre en la portada y las respuestas rápidas de WhatsApp, 15-dic-2026 (`cv2-shell-v166`; texto en `textos-sitio.js`)
+
+Pedido de Mauro: que quien escribe por WhatsApp pueda ver rápido qué hay libre, y que Flor tenga a mano, en el chat, el enlace de la cabaña que está mostrando.
+
+- **«Lo que está libre»** (`index.html`, encima del calendario de la consulta): una ficha por cabaña. Sin fechas elegidas dice «Libre ahora», «Libre hasta el dd/mm» o «Próxima fecha libre: dd/mm»
+  (mira 60 noches desde hoy; un día de salida cuenta como libre para el que entra, igual que el calendario); con fechas elegidas dice si esa cabaña está libre u ocupada EN ESAS fechas. Tocar una
+  ficha elige esa cabaña y conserva las fechas si entran. Sólo lee `disponibilidad` (pública, sin datos de personas). Sin colecciones ni reglas nuevas.
+- **Enlace con fechas**: `index.html?desde=AAAA-MM-DD&hasta=AAAA-MM-DD[&pax=N][&c=c1..c4]#consulta` abre la consulta con esas fechas elegidas, en la cabaña pedida si está libre y, si no, en la
+  primera que lo esté; baja solo a la consulta. Es para los enlaces que se mandan por WhatsApp. Un cambio de idioma ya no devuelve el selector a la primera cabaña.
+- **Respuestas rápidas de WhatsApp Business** (se cargan a mano, una vez, en el teléfono de la cuenta: Herramientas para la empresa → Respuestas rápidas; no hay forma de cargarlas desde afuera):
+  `/bosque`, `/loft`, `/depto`, `/tiny` (la cabaña, una línea de qué es, el enlace a su página y «¿para qué fechas y cuántos serían?»), `/todas` (a `#consulta`) y `/fechas` (el enlace con fechas
+  para editar). **Sin precios en el texto**: varían por fechas y personas y se desactualizan; los calcula la página. Uso en el chat: 📎 → Respuestas rápidas → tocar (2 toques) + Enviar. Más el mensaje
+  de bienvenida y el de ausencia de la propia app, que es la única automatización que WhatsApp admite sin riesgo para la cuenta. **Responder solo desde el 13C no se hizo, a propósito.**
+- **Costo**: cero.
+
+---
+
+
 ## Feed del catálogo de Meta / WhatsApp Business, 14-dic-2026 (función nueva `feed-catalogo`; banco `feed-catalogo.mjs`)
 
 Pedido de Mauro: que el catálogo de WhatsApp Business (cuenta secundaria de El 13C, la que sigue Timón) muestre cada cabaña al día y su disponibilidad.

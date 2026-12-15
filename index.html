@@ -334,6 +334,14 @@
   .calPie{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:.74rem;color:var(--gris)}
   .calPie i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;
     vertical-align:-1px}
+  /* Lo que está libre (15-dic-2026): una ficha por cabaña, encima del calendario */
+  .libresTit{margin:18px 0 8px;font-size:.82rem;font-weight:600;color:var(--selva-osc)}
+  .libres{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+  .libItem{border:1px solid var(--linea);border-radius:12px;padding:10px 12px;text-align:left;font:inherit;
+    cursor:pointer;display:flex;flex-direction:column;gap:2px;color:inherit}
+  .libItem b{font-size:.86rem}
+  .libItem span{font-size:.78rem}
+  .libItem.sel{outline:2px solid var(--selva);outline-offset:1px}
   .estado{margin:16px 0 0;padding:12px 14px;border-radius:11px;font-size:.9rem}
   .libre{background:var(--menta);color:var(--selva-osc);font-weight:500}
   .ocupado{background:#f8e3de;color:var(--flor)}
@@ -695,6 +703,11 @@
         <label data-t="lPax">Pessoas</label>
         <input type="number" id="qPax" min="1" value="2">
       </div>
+    </div>
+
+    <div id="libresCaja" hidden>
+      <p class="libresTit" data-t="libresTit">Lo que está libre</p>
+      <div class="libres" id="libres" aria-live="polite"></div>
     </div>
 
     <div class="cal">
@@ -1129,8 +1142,10 @@ function pintarEspacios() {
 }
 
 function pintarSelect() {
+  const antes = $('qCabana').value;   // al cambiar de idioma se repinta: que no vuelva a la primera
   $('qCabana').innerHTML = cabanas.map((c) =>
     `<option value="${esc(c.id)}">${esc(txt(c.nombre))}</option>`).join('');
+  if (antes && cabanas.some((c) => c.id === antes)) $('qCabana').value = antes;
 }
 
 
@@ -1159,20 +1174,69 @@ const MESES = {
 const DOW = { pt:['D','S','T','Q','Q','S','S'], es:['D','L','M','M','J','V','S'], en:['S','M','T','W','T','F','S'] };
 
 /** ¿Esa noche está ocupada en la cabaña elegida? */
-function nocheOcupada(dia) {
-  const cab = $('qCabana').value;
-  return ocupacion.some((o) => o.cabanaId === cab && dia >= o.desde && dia < o.hasta);
-}
+const ocupadaEn = (cab, dia) => ocupacion.some((o) => o.cabanaId === cab && dia >= o.desde && dia < o.hasta);
+function nocheOcupada(dia) { return ocupadaEn($('qCabana').value, dia); }
 
-/** ¿Hay alguna noche ocupada entre dos fechas? */
-function hayChoque(a, b) {
+/** ¿Hay alguna noche ocupada entre dos fechas, en esa cabaña? */
+function hayChoqueEn(cab, a, b) {
   const d = new Date(a + 'T12:00:00');
   while (iso(d) < b) {
-    if (nocheOcupada(iso(d))) return true;
+    if (ocupadaEn(cab, iso(d))) return true;
     d.setDate(d.getDate() + 1);
   }
   return false;
 }
+const hayChoque = (a, b) => hayChoqueEn($('qCabana').value, a, b);
+
+// ── Lo que está libre (15-dic-2026) ──────────────────────────
+// Una ficha por cabaña encima del calendario, para ver de un vistazo dónde hay lugar
+// sin ir cabaña por cabaña: sin fechas elegidas dice «libre ahora / hasta el… / próxima
+// fecha libre» (mirando 60 noches); con fechas elegidas dice si esa cabaña está libre
+// en ESAS fechas. Tocar una ficha elige esa cabaña (y se queda con las fechas si entran).
+// Sólo usa `disponibilidad`, que es pública y no lleva datos de personas.
+const VENTANA_LIBRES = 60;
+const fechaCorta = (f) => f.slice(8, 10) + '/' + f.slice(5, 7);
+const sumarDiasIso = (f, n) => { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+/** La primera noche libre desde `desde` y, si la corta una reserva, el día en que entra el siguiente. */
+function libresDe(cab, desde) {
+  let primera = null, dia = desde;
+  for (let i = 0; i < VENTANA_LIBRES; i++, dia = sumarDiasIso(dia, 1)) {
+    if (!ocupadaEn(cab, dia)) { if (!primera) primera = dia; }
+    else if (primera) return { primera, hasta: dia };
+  }
+  return { primera, hasta: null };
+}
+function pintarLibres() {
+  const caja = $('libresCaja'), el = $('libres');
+  if (!caja || !el) return;
+  caja.hidden = !cabanas.length;
+  const conFechas = !!(selIn && selOut);
+  const actual = $('qCabana').value;
+  el.innerHTML = cabanas.map((c) => {
+    let clase = 'neutro', texto;
+    if (conFechas) {
+      const libre = !hayChoqueEn(c.id, selIn, selOut);
+      clase = libre ? 'libre' : 'ocupado'; texto = t(libre ? 'libreEsas' : 'ocupEsas');
+    } else {
+      const r = libresDe(c.id, hoyIso);
+      if (!r.primera) { clase = 'ocupado'; texto = t('libreNada'); }
+      else if (r.primera === hoyIso) {
+        clase = 'libre';
+        texto = r.hasta ? t('libreHasta').replace('{d}', fechaCorta(r.hasta)) : t('libreAgora');
+      } else texto = t('libreProx').replace('{d}', fechaCorta(r.primera));
+    }
+    return '<button type="button" class="libItem ' + clase + (c.id === actual ? ' sel' : '') + '" data-c="' + esc(c.id) + '">'
+      + '<b>' + esc(txt(c.nombre)) + '</b><span>' + esc(texto) + '</span></button>';
+  }).join('');
+}
+$('libres').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-c]');
+  if (!b) return;
+  const id = b.dataset.c, ci = selIn, co = selOut;
+  $('qCabana').value = id;
+  if (!(ci && co && !hayChoqueEn(id, ci, co))) { selIn = null; selOut = null; }
+  pintarCal(); revisar();
+});
 
 function pintarCal() {
   const y = mesVista.getFullYear(), m = mesVista.getMonth();
@@ -1204,6 +1268,7 @@ function pintarCal() {
       + ' onclick="tocarDia(\'' + f + '\')">' + d + '</button>';
   }
   $('calGrid').innerHTML = html;
+  pintarLibres();
 }
 
 window.tocarDia = (f) => {
@@ -1420,7 +1485,21 @@ await cargarTodo(); aplicarIdioma(); pintarCal(); },
 try { await cargarFirebase(); } catch (e) { console.warn('Firebase no bajó:', e && e.message); }
 await cargarTodo();
 aplicarIdioma();
+{ // el enlace con fechas (15-dic-2026): ?desde=AAAA-MM-DD&hasta=AAAA-MM-DD[&pax=N][&c=cabaña] abre la consulta con
+  // esas fechas ya elegidas, en la cabaña pedida si está libre y, si no, en la primera que lo esté. Pensado para
+  // el link de las respuestas de WhatsApp: quien lo abre ve la disponibilidad exacta que se le ofreció.
+  const d = PARAMS.get('desde'), h = PARAMS.get('hasta');
+  const valida = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && iso(new Date(s + 'T12:00:00')) === s;
+  if (valida(d) && valida(h) && d < h && d >= hoyIso && cabanas.length) {
+    const px = parseInt(PARAMS.get('pax'), 10);
+    if (px > 0 && px < 100) $('qPax').value = px;
+    const orden = [PARAMS.get('c'), ...cabanas.map((c) => c.id)].filter((id) => cabanas.some((c) => c.id === id));
+    const cab = orden.find((id) => !hayChoqueEn(id, d, h));
+    if (cab) { $('qCabana').value = cab; selIn = d; selOut = h; mesVista = new Date(d + 'T12:00:00'); revisar(); }
+  }
+}
 pintarCal();
+if (PARAMS.get('desde')) requestAnimationFrame(() => { const el = document.getElementById('consulta'); if (el) el.scrollIntoView({ behavior: 'auto', block: 'start' }); });
 { // el enlace directo a un espacio: ir a él cuando ya está dibujado
   const el = PARAMS.get('c') && document.getElementById('cab-' + PARAMS.get('c'));
   if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: 'auto', block: 'start' }));

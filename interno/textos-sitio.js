@@ -109,6 +109,8 @@ export const T = {
     'opi_volver':'Voltar ao início',
     elegirOut:'Agora o dia de saída', chocan:'Há dias ocupados no meio. Escolha outro período.',
     noches:'noites', hasta:'até', pers:'pessoas', desde:'a partir de', noite:'a noite',
+    libresTit:'O que está livre', libreAgora:'Livre agora', libreHasta:'Livre até o dia {d}', libreProx:'Próxima data livre: {d}',
+    libreNada:'Sem datas livres nos próximos 60 dias', libreEsas:'Livre nessas datas', ocupEsas:'Ocupado nessas datas',
 
     // ── Resumo na portada ──
     'casa_res_t':'Como funciona a casa',
@@ -325,6 +327,8 @@ export const T = {
     'opi_volver':'Volver al inicio',
     elegirOut:'Ahora el día de salida', chocan:'Hay días ocupados en el medio. Elegí otro período.',
     noches:'noches', hasta:'hasta', pers:'personas', desde:'desde', noite:'la noche',
+    libresTit:'Lo que está libre', libreAgora:'Libre ahora', libreHasta:'Libre hasta el {d}', libreProx:'Próxima fecha libre: {d}',
+    libreNada:'Sin fechas libres en los próximos 60 días', libreEsas:'Libre en esas fechas', ocupEsas:'Ocupado en esas fechas',
 
     // ── Resumen en la portada ──
     'casa_res_t':'Cómo funciona la casa',
@@ -541,6 +545,8 @@ export const T = {
     'opi_volver':'Back to home',
     elegirOut:'Now the departure day', chocan:'There are booked days in between. Pick another period.',
     noches:'nights', hasta:'to', pers:'guests', desde:'from', noite:'per night',
+    libresTit:'What is free', libreAgora:'Free now', libreHasta:'Free until {d}', libreProx:'Next free date: {d}',
+    libreNada:'No free dates in the next 60 days', libreEsas:'Free on those dates', ocupEsas:'Taken on those dates',
 
     // ── Summary on the front page ──
     'casa_res_t':'How the house works',

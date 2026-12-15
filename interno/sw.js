@@ -511,6 +511,9 @@
 //   por la función avisar-claude del Netlify (CV2.avisarClaude).
 // v116 (11-oct-2026) — nucleo-avisos-17: el ojo 👁 en cada contraseña, para
 //   verla mientras se tipea (ojosEnClaves, el mismo código en los cinco sitios).
+// v166 (15-dic-2026) — textos-sitio.js suma 7 claves por idioma (libresTit, libreAgora, libreHasta, libreProx, libreNada,
+//   libreEsas, ocupEsas) para «Lo que está libre» de la portada (index.html: una ficha por cabaña encima del calendario y
+//   el enlace con fechas ?desde=&hasta=&pax=&c=). Sube la VERSION porque textos-sitio.js está en el SHELL.
 // v165 (13-dic-2026) — obras-1 y nucleo-avisos-29: «Obras» [NUEVO, SHELL: obras.html y obras-core.js], permiso 'obras' y su lugar en el menú.
 // v147 (23-nov-2026) — por-pagar-1 y nucleo-avisos-27: «Por pagar» [NUEVO, SHELL], la lista de
 //   lo que el negocio tiene que pagar (IPTU, impuestos, devoluciones, honorarios), con
@@ -607,7 +610,7 @@
 //   pestañas (Bienvenida, Tu alojamiento, Espacios comunes —piscina, parrillero con reserva, sala y TV—, Acuerdo, La casa). Permiso nuevo
 //   `huespedes` (nucleo-avisos-28) y el menú «Huéspedes y recuerdos» para huespedes|reservas|contenido; interno/recuerdos.html con la solapa
 //   Parrillero y la reserva probable de cada huésped; clientes.html con el idioma; textos-sitio.js +52 claves por idioma. Reglas nuevas.
-const VERSION = 'cv2-shell-v165';
+const VERSION = 'cv2-shell-v166';
 
 const SHELL = [
   './',
