@@ -724,7 +724,7 @@ service cloud.firestore {
       allow create: if logueado()
         && claveValida(request.resource.data.clave)
         && request.resource.data.keys().hasOnly(
-             ['nombre', 'email', 'texto', 'foto', 'cabanaId',
+             ['nombre', 'email', 'telefono', 'texto', 'foto', 'cabanaId',
               'estado', 'uid', 'proveedor', 'clave', 'claveEtiqueta', 'creadoEn'])
         && request.resource.data.keys().hasAll(
              ['nombre', 'texto', 'estado', 'uid', 'clave', 'creadoEn'])
@@ -739,6 +739,11 @@ service cloud.firestore {
         && request.resource.data.texto.size() <= 600
         && request.resource.data.get('email', '') is string
         && request.resource.data.get('email', '').size() <= 120
+        && request.resource.data.get('telefono', '') is string
+        && request.resource.data.get('telefono', '').size() <= 30
+        // Registro rápido (15-dic-2026): un nombre y UN contacto, mail o teléfono.
+        && (request.resource.data.get('email', '').size() >= 5
+         || request.resource.data.get('telefono', '').size() >= 8)
         && request.resource.data.get('claveEtiqueta', '') is string
         && request.resource.data.get('claveEtiqueta', '').size() <= 60
         && request.resource.data.get('proveedor', 'anonimo') in ['google', 'anonimo']
@@ -763,6 +768,7 @@ service cloud.firestore {
       allow update: if atiendeHuespedes()
         && !('clave' in request.resource.data)
         && !('email' in request.resource.data)
+        && !('telefono' in request.resource.data)
         && request.resource.data.estado in ['pendiente', 'publicado', 'oculto'];
 
       allow delete: if atiendeHuespedes();
@@ -772,6 +778,46 @@ service cloud.firestore {
     // huésped y de qué QR vino. Mismo ID que el recuerdo. Nunca público.
     match /recuerdos_contactos/{id} {
       allow read, write: if atiendeHuespedes();
+    }
+
+    // ── Sugerencias de los huéspedes (15-dic-2026) ─────────────
+    // Un cuadro para lo que el huésped quiera sugerir: NO es público, nunca
+    // se publica. Se crea con la clave del QR en la mano (como un recuerdo);
+    // leerlo, marcarlo o borrarlo es de quien atiende huéspedes. Lleva el
+    // contacto que dejó (mail o teléfono) sólo para poder agradecerle.
+    match /sugerencias/{id} {
+      allow create: if logueado()
+        && claveValida(request.resource.data.clave)
+        && request.resource.data.keys().hasOnly(
+             ['nombre', 'email', 'telefono', 'texto', 'cabanaId', 'estado',
+              'uid', 'clave', 'claveEtiqueta', 'idioma', 'creadoEn'])
+        && request.resource.data.keys().hasAll(
+             ['nombre', 'texto', 'estado', 'uid', 'clave', 'creadoEn'])
+        && request.resource.data.estado == 'nueva'
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.creadoEn == request.time
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() >= 2
+        && request.resource.data.nombre.size() <= 60
+        && request.resource.data.texto is string
+        && request.resource.data.texto.size() >= 1
+        && request.resource.data.texto.size() <= 1000
+        && request.resource.data.get('email', '') is string
+        && request.resource.data.get('email', '').size() <= 120
+        && request.resource.data.get('telefono', '') is string
+        && request.resource.data.get('telefono', '').size() <= 30
+        && request.resource.data.get('claveEtiqueta', '') is string
+        && request.resource.data.get('claveEtiqueta', '').size() <= 60
+        && request.resource.data.get('idioma', '') is string
+        && request.resource.data.get('idioma', '').size() <= 12
+        && request.resource.data.get('cabanaId', '')
+             == claveDeRecuerdo(request.resource.data.clave).get('cabanaId', '');
+
+      allow read, delete: if atiendeHuespedes();
+      // Marcarla leída o atendida: sólo cambia el estado.
+      allow update: if atiendeHuespedes()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado'])
+        && request.resource.data.estado in ['nueva', 'leida', 'atendida'];
     }
 
     // ── [CLAVE] Registro de huéspedes ──────────────────────────
@@ -791,7 +837,7 @@ service cloud.firestore {
       allow create: if logueado() && request.auth.uid == uid
         && claveValida(request.resource.data.clave)
         && request.resource.data.keys().hasOnly(
-             ['nombre', 'email', 'proveedor', 'cabanaId', 'clave',
+             ['nombre', 'email', 'telefono', 'proveedor', 'cabanaId', 'clave',
               'claveEtiqueta', 'idioma', 'novedades', 'primeraVez', 'ultimaVez'])
         && request.resource.data.keys().hasAll(
              ['nombre', 'proveedor', 'clave', 'novedades', 'primeraVez', 'ultimaVez'])
@@ -799,6 +845,8 @@ service cloud.firestore {
         && request.resource.data.nombre.size() <= 60
         && request.resource.data.get('email', '') is string
         && request.resource.data.get('email', '').size() <= 120
+        && request.resource.data.get('telefono', '') is string
+        && request.resource.data.get('telefono', '').size() <= 30
         && request.resource.data.get('idioma', '') is string
         && request.resource.data.get('idioma', '').size() <= 12
         && request.resource.data.novedades is bool
@@ -810,12 +858,14 @@ service cloud.firestore {
       allow update: if logueado() && request.auth.uid == uid
         && claveValida(request.resource.data.clave)
         && request.resource.data.keys().hasOnly(
-             ['nombre', 'email', 'proveedor', 'cabanaId', 'clave',
+             ['nombre', 'email', 'telefono', 'proveedor', 'cabanaId', 'clave',
               'claveEtiqueta', 'idioma', 'novedades', 'primeraVez', 'ultimaVez'])
         && request.resource.data.nombre is string
         && request.resource.data.nombre.size() <= 60
         && request.resource.data.get('email', '') is string
         && request.resource.data.get('email', '').size() <= 120
+        && request.resource.data.get('telefono', '') is string
+        && request.resource.data.get('telefono', '').size() <= 30
         && request.resource.data.novedades is bool
         && request.resource.data.ultimaVez == request.time
         && request.resource.data.primeraVez == resource.data.primeraVez;

@@ -9,6 +9,15 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 ---
 
 
+## La tarjeta según la estadía, el registro rápido y las sugerencias privadas, 15-dic-2026 (`la-casa-4`, `recuerdos-4`, `cv2-shell-v169`)
+
+- **Estadía en curso** (`la-casa.html`): con la clave del QR de su alojamiento, la Bienvenida dice hasta qué día se quedan y cuántas noches les quedan; el último día, y la víspera, el libro de visitas los invita a dejar su recuerdo antes de irse. Sale de `disponibilidad` (pública, sólo fechas, **sin nombres ni datos de nadie**): el bloque de ESA cabaña donde hoy cae adentro (con los bloques pegados como una sola estadía). Sin estadía en curso o sin datos, queda la interfaz general de siempre.
+- **Registro rápido para dejar un recuerdo** (`recuerdos.html`): un nombre y **un contacto, mail o WhatsApp** (un solo campo: con arroba es mail, si no 8 a 15 cifras). Se sacó el botón de Google. La sesión sigue siendo anónima por debajo; el recuerdo nace `pendiente` y pasa por la moderación del panel. El teléfono se guarda en `telefono` (nuevo campo, `recuerdos`, `huespedes`, `sugerencias`); al moderar, el panel lo archiva en `recuerdos_contactos/` y lo borra del documento público, igual que el mail (la regla lo exige). La regla de `recuerdos` pide al menos un contacto. Nota legal y casilla de novedades dicen «el contacto que dejé», en los tres idiomas.
+- **Sugerencias** (`sugerencias/{id}`, colección NUEVA con su regla en esta tanda): un cuadro «¿Algo que podamos mejorar?» que **no se publica**, con el texto «tus comentarios nos ayudan a mejorar, ¡gracias!». Se puede mandar sola o junto con el recuerdo. Crea quien tiene sesión y una clave válida del QR (máx. 1000 caracteres); **lee, marca (`nueva`/`leida`/`atendida`, sólo ese campo) y borra quien atiende a los huéspedes**. Panel: solapa «Sugerencias» en `interno/recuerdos.html`. Lo que contesten lo escribe una persona.
+- **Pendiente de otro repositorio:** sumar `sugerencias` a la lista de respaldo diario de `datos/herramientas/firestore.mjs`.
+- Textos: las claves `casa_est_*` y `casa_libro_p_sal` en `interno/textos-sitio.js` (es/pt/en, con el tono de Flor).
+- Bancos: `recuerdos.mjs` 12/12, `paginas.mjs` 10/10 y `reglas-huespedes.mjs` en el emulador 54/54. **Hay que publicar `interno/firestore.rules`.** Costo: cero.
+
 ## c1 pasa a llamarse «Cabaña con vista al jardín», 15-dic-2026 (`cv2-shell-v168`)
 
 Pedido de Mauro: la «Cabaña con vista al bosque» cambió de nombre por «Cabaña con vista al jardín»; actualizar el nombre en todos los registros.

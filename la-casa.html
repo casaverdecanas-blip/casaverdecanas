@@ -227,6 +227,7 @@
   .cv-ed .pestanas{display:none}
   .cv-ed .panel{display:block;border-top:2px dashed var(--selva-clara);margin-top:10px}
 
+  .estadia{font-size:.95rem !important;color:var(--tinta) !important;margin:0 0 10px !important}
   .donde{display:flex;align-items:center;gap:4px;font-family:Fraunces,serif;color:var(--terracota-osc) !important;
     font-size:1.02rem !important;margin:0 0 10px !important}
   .donde .material-icons{font-size:19px}
@@ -408,6 +409,7 @@
     <div class="caja bienv">
       <h2 data-t="casa_bienv_t">Bienvenidos a Casa Verde Canas</h2>
       <p class="donde" id="dondeEstan" hidden><span class="material-icons">location_on</span> <span data-t="casa_donde">Su alojamiento:</span> <b id="dondeNombre"></b></p>
+      <p class="estadia" id="estadia" hidden></p>
       <p data-t="casa_bienv_p">Nos alegra mucho tenerlos acá.</p>
     </div>
   </section>
@@ -441,7 +443,7 @@
   <section class="wrap" id="libro">
     <div class="caja libro">
       <h2 data-t="casa_libro_t">El libro de visitas</h2>
-      <p data-t="casa_libro_p">Dejen una foto de estos días con un comentario.</p>
+      <p data-t="casa_libro_p" id="libroP">Dejen una foto de estos días con un comentario.</p>
       <a class="btn-wa" id="btnLibro" href="./recuerdos.html" style="margin-top:14px;">
         <span class="material-icons" style="font-size:19px;">photo_camera</span>
         <span data-t="casa_libro_btn">Dejar mi recuerdo</span>
@@ -874,6 +876,7 @@ var MEMORIA = 'cv-recuerdos-clave';       // la misma que recuerdos.html: así e
 var FORMA_CLAVE = /^[A-Za-z0-9._-]{6,64}$/;
 var CLAVE = '';
 var MI = null;                            // { id, d } del alojamiento, o null
+var ESTADIA = null;                       // { hasta:'AAAA-MM-DD' } de la estadía en curso en SU alojamiento, o null (interfaz general)
 var FALLO_CLAVE = false;                  // había una clave y NO sirvió (de baja, vencida, desconocida): se avisa
 
 function claveRecordada() {
@@ -912,9 +915,42 @@ async function cargarMiCabana() {
       return;
     }
     var c = await getDoc(doc(db, 'cabanas', x.cabanaId));
-    if (c.exists()) { MI = { id: c.id, d: c.data() }; recordarClave(CLAVE); }
+    if (c.exists()) { MI = { id: c.id, d: c.data() }; recordarClave(CLAVE); await cargarEstadia(); }
     else FALLO_CLAVE = true;
   } catch (e) { console.warn('alojamiento', e && e.message); }   // sin red: no se acusa a la clave
+}
+
+// la-casa-4: la tarjeta sigue la estadía en curso. Sale de `disponibilidad` (pública, sin nombres ni datos de nadie):
+// bloques {cabanaId, desde, hasta} donde `hasta` es el día de salida. Si hoy cae adentro de uno (y de los que le
+// siguen pegados) se dice hasta cuándo y cuántas noches quedan; si no hay ninguno, queda la interfaz general.
+async function cargarEstadia() {
+  ESTADIA = null;
+  try {
+    var s = await getDocs(query(collection(db, 'disponibilidad'), where('cabanaId', '==', MI.id)));
+    var bl = [];
+    s.forEach(function (x) { var v = x.data(); if (v && /^\d{4}-\d{2}-\d{2}$/.test(v.desde) && /^\d{4}-\d{2}-\d{2}$/.test(v.hasta)) bl.push({ d: v.desde, h: v.hasta }); });
+    var hoy = isoLocal(new Date());
+    bl.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+    var fin = '';
+    for (var i = 0; i < bl.length; i++) {
+      if (!fin && bl[i].d <= hoy && hoy <= bl[i].h) fin = bl[i].h;
+      else if (fin && bl[i].d <= fin && bl[i].h > fin) fin = bl[i].h;   // reservas pegadas: es una sola estadía
+    }
+    if (fin) ESTADIA = { hasta: fin };
+  } catch (e) { console.warn('estadia', e && e.message); }   // sin datos: queda la interfaz general
+}
+function fechaCorta(iso) { var p = iso.split('-'); return p[2] + '/' + p[1]; }
+function pintarEstadia() {
+  var el = $('estadia'), lp = $('libroP');
+  if (!ESTADIA || !MI) { el.hidden = true; el.textContent = ''; if (lp) lp.setAttribute('data-t', 'casa_libro_p'); return; }
+  var hoy = isoLocal(new Date());
+  var n = Math.round((new Date(ESTADIA.hasta + 'T12:00:00') - new Date(hoy + 'T12:00:00')) / 86400000);
+  var txt = n <= 0 ? t('casa_est_hoy') : (n === 1 ? t('casa_est_1') : t('casa_est_n')).replace('{n}', n);
+  el.textContent = txt.replace('{f}', fechaCorta(ESTADIA.hasta));
+  el.hidden = false;
+  // Cerca de la salida, el libro de visitas invita a dejar el recuerdo antes de irse.
+  var k = n <= 1 ? 'casa_libro_p_sal' : 'casa_libro_p';
+  if (lp) { lp.setAttribute('data-t', k); lp.textContent = t(k); }
 }
 
 function enIdioma(obj) {
@@ -939,6 +975,7 @@ function pintarMiCabana() {
   $('atajoAloj').hidden = !(MI || EDITAR);
   $('dondeEstan').hidden = !MI && !EDITAR;
   $('dondeNombre').textContent = MI ? enIdioma(MI.d.nombre) : '';
+  pintarEstadia();
   // Quien ya está alojado tiene a quién escribir en la Bienvenida: el cierre «pedir presupuesto» es para quien todavía no vino.
   $('cierre').hidden = !!MI && !EDITAR;
   var sec = $('tuCasa');

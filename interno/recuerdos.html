@@ -103,6 +103,7 @@
   <div class="solapas">
     <button class="solapa on" id="sMuro">Recuerdos</button>
     <button class="solapa" id="sHuespedes">Huéspedes</button>
+    <button class="solapa" id="sSug">Sugerencias <span id="nSug"></span></button>
     <button class="solapa" id="sParr">Parrillero</button>
     <button class="solapa" id="sClaves">Claves y QR</button>
   </div>
@@ -158,6 +159,14 @@
     </div>
 
     <div id="listaHuespedes"><div class="vacio">Cargando…</div></div>
+  </div>
+
+  <!-- ═══ Sugerencias (privadas) ═══════════════════════════ -->
+  <div id="panelSug" style="display:none;">
+    <p class="texto-gris" style="font-size:.86rem;">
+      Lo que los huéspedes quisieron decirnos para mejorar. <b>No se publica nunca</b>: sólo lo ves vos.
+      Si dejaron un contacto, sirve para agradecerles (lo escribe una persona, no el sistema).</p>
+    <div id="listaSug"><div class="vacio">Cargando…</div></div>
   </div>
 
   <!-- ═══ Parrillero ═══════════════════════════════════════ -->
@@ -271,6 +280,7 @@ if (!CV2.puedeAlguno(['huespedes', 'reservas', 'contenido'])) {
   $('panelClaves').remove();
   $('panelHuespedes').remove();
   $('panelParr').remove();
+  $('panelSug').remove();
   document.querySelector('.solapas').remove();
   throw new Error('sin-permiso');
 }
@@ -319,8 +329,8 @@ const urlDeClave = (clave) => baseGuardada() + '?k=' + encodeURIComponent(clave)
 // ── Solapas ────────────────────────────────────────────────
 $('sMuro').addEventListener('click', () => verSolapa('muro'));
 function verSolapa(cual) {
-  const mapa = { muro: 'panelMuro', claves: 'panelClaves', huespedes: 'panelHuespedes', parr: 'panelParr' };
-  const botones = { muro: 'sMuro', claves: 'sClaves', huespedes: 'sHuespedes', parr: 'sParr' };
+  const mapa = { muro: 'panelMuro', claves: 'panelClaves', huespedes: 'panelHuespedes', parr: 'panelParr', sug: 'panelSug' };
+  const botones = { muro: 'sMuro', claves: 'sClaves', huespedes: 'sHuespedes', parr: 'sParr', sug: 'sSug' };
   if (cual === 'claves' && !VE_CLAVES) cual = 'muro';
   Object.keys(mapa).forEach((k) => {
     $(mapa[k]).style.display = (k === cual) ? '' : 'none';
@@ -330,6 +340,7 @@ function verSolapa(cual) {
 $('sClaves')?.addEventListener('click', () => verSolapa('claves'));
 $('sHuespedes').addEventListener('click', () => verSolapa('huespedes'));
 $('sParr').addEventListener('click', () => verSolapa('parr'));
+$('sSug').addEventListener('click', () => verSolapa('sug'));
 
 // ═══ MODERACIÓN ════════════════════════════════════════════
 function pintarFiltros() {
@@ -392,6 +403,7 @@ async function cargar() {
           <div class="meta">
             <b>${esc(r.nombre || 'Un huésped')}</b>
             ${r.email ? `<span>${esc(r.email)}</span>` : ''}
+            ${r.telefono ? `<span>${esc(r.telefono)}</span>` : ''}
             ${cab ? `<span>${esc(cab)}</span>` : ''}
             ${r.claveEtiqueta ? `<span>vino de: ${esc(r.claveEtiqueta)}</span>` : ''}
             <span>${esc(fecha)}</span>
@@ -412,10 +424,11 @@ window.cambiar = async (id, estado) => {
   try {
     // 1) Archivar lo privado ANTES de borrarlo del recuerdo. Si esto
     //    falla, no seguimos: perderíamos el mail y de qué QR vino.
-    if (r.clave || r.email) {
+    if (r.clave || r.email || r.telefono) {
       await setDoc(doc(db, 'recuerdos_contactos', id), {
         nombre: r.nombre || '',
         email: r.email || '',
+        telefono: r.telefono || '',
         clave: r.clave || '',
         claveEtiqueta: r.claveEtiqueta || '',
         cabanaId: r.cabanaId || '',
@@ -431,6 +444,7 @@ window.cambiar = async (id, estado) => {
       estado,
       clave: deleteField(),
       email: deleteField(),
+      telefono: deleteField(),
       moderadoPor: u.uid,
       moderadoNombre: u.nombre ?? '',
       moderadoEn: serverTimestamp()
@@ -676,7 +690,7 @@ async function cargarHuespedes() {
       return;
     }
 
-    const conSi = huespedes.filter((h) => h.novedades === true && h.email).length;
+    const conSi = huespedes.filter((h) => h.novedades === true && (h.email || h.telefono)).length;
     $('listaHuespedes').innerHTML =
       `<p class="texto-gris" style="font-size:.84rem;">${huespedes.length} en total ·
         <b>${conSi}</b> aceptaron recibir novedades.</p>`
@@ -689,10 +703,11 @@ async function cargarHuespedes() {
         return `<div class="clave">
           <div class="tit">
             <b>${esc(h.nombre || 'Un huésped')}</b>
-            <span class="etiqueta ${h.novedades === true && h.email ? 'e-publicado' : 'e-oculto'}">
-              ${h.novedades === true && h.email ? 'acepta novedades' : 'no escribirle'}</span>
-            ${h.email ? `<span class="texto-gris" style="font-size:.82rem;">${esc(h.email)}</span>`
-                      : '<span class="texto-gris" style="font-size:.82rem;">sin mail</span>'}
+            <span class="etiqueta ${h.novedades === true && (h.email || h.telefono) ? 'e-publicado' : 'e-oculto'}">
+              ${h.novedades === true && (h.email || h.telefono) ? 'acepta novedades' : 'no escribirle'}</span>
+            ${h.email ? `<span class="texto-gris" style="font-size:.82rem;">${esc(h.email)}</span>` : ''}
+            ${h.telefono ? `<span class="texto-gris" style="font-size:.82rem;">${esc(h.telefono)}</span>` : ''}
+            ${!h.email && !h.telefono ? '<span class="texto-gris" style="font-size:.82rem;">sin contacto</span>' : ''}
             <span class="texto-gris" style="font-size:.82rem;">${h.proveedor === 'google' ? 'Google' : 'sin cuenta'}</span>
           </div>
           <div class="dir">${cab ? esc(cab) + ' · ' : ''}primera vez ${esc(desde)} ·
@@ -737,10 +752,10 @@ $('btnMails').addEventListener('click', async () => {
 $('btnCSV').addEventListener('click', () => {
   const escCSV = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const fecha = (t) => t?.toMillis?.() ? new Date(t.toMillis()).toISOString().slice(0, 10) : '';
-  const filas = [['nombre', 'email', 'acepta_novedades', 'proveedor', 'cabana',
+  const filas = [['nombre', 'email', 'telefono', 'acepta_novedades', 'proveedor', 'cabana',
                   'idioma', 'primera_vez', 'ultima_vez', 'de_que_qr']];
   huespedes.forEach((h) => filas.push([
-    h.nombre || '', h.email || '', h.novedades === true ? 'si' : 'no',
+    h.nombre || '', h.email || '', h.telefono || '', h.novedades === true ? 'si' : 'no',
     h.proveedor || '', h.cabanaId ? (cabanas[h.cabanaId] || h.cabanaId) : '',
     h.idioma || '', fecha(h.primeraVez), fecha(h.ultimaVez), h.claveEtiqueta || ''
   ]));
@@ -751,6 +766,53 @@ $('btnCSV').addEventListener('click', () => {
   a.click();
   URL.revokeObjectURL(a.href);
 });
+
+// ═══ SUGERENCIAS (15-dic-2026) ═════════════════════════════
+// sugerencias/{id}: lo que el huésped quiso decirnos para mejorar. Privado: la regla sólo deja leerlo y
+// marcarlo a quien atiende huéspedes, y el sitio público ni lo lista. Sólo cambia `estado`.
+let sugerencias = [];
+const ESTADO_SUG = { nueva: 'nueva', leida: 'leída', atendida: 'atendida' };
+async function cargarSugerencias() {
+  try {
+    const snap = await getDocs(collection(db, 'sugerencias'));
+    sugerencias = [];
+    snap.forEach((d) => sugerencias.push({ id: d.id, ...d.data() }));
+    sugerencias.sort((a, b) => (b.creadoEn?.toMillis?.() ?? 0) - (a.creadoEn?.toMillis?.() ?? 0));
+    const nuevas = sugerencias.filter((x) => x.estado === 'nueva').length;
+    $('nSug').textContent = nuevas ? '(' + nuevas + ')' : '';
+    if (!sugerencias.length) { $('listaSug').innerHTML = '<div class="vacio">Todavía no hay sugerencias.</div>'; return; }
+    $('listaSug').innerHTML = sugerencias.map((x) => {
+      const cab = x.cabanaId ? (cabanas[x.cabanaId] || x.cabanaId) : '';
+      const fecha = x.creadoEn?.toMillis?.() ? CV2.fmtFecha(new Date(x.creadoEn.toMillis())) : '—';
+      return `<article class="rec"><div class="cuerpo">
+        <p class="texto">${esc(x.texto || '')}</p>
+        <div class="meta">
+          <b>${esc(x.nombre || 'Un huésped')}</b>
+          ${x.email ? `<span>${esc(x.email)}</span>` : ''}
+          ${x.telefono ? `<span>${esc(x.telefono)}</span>` : ''}
+          ${cab ? `<span>${esc(cab)}</span>` : ''}
+          <span>${esc(fecha)}</span>${x.idioma ? `<span>${esc(x.idioma)}</span>` : ''}
+          <span class="etiqueta ${x.estado === 'nueva' ? 'e-pendiente' : 'e-publicado'}">${esc(ESTADO_SUG[x.estado] || x.estado || '')}</span>
+        </div>
+        <div class="acciones">
+          ${x.estado !== 'leida' ? `<button class="btn" onclick="marcarSug('${esc(x.id)}','leida')">Marcar leída</button>` : ''}
+          ${x.estado !== 'atendida' ? `<button class="btn btn-primario" onclick="marcarSug('${esc(x.id)}','atendida')">Atendida</button>` : ''}
+          <button class="btn" onclick="borrarSug('${esc(x.id)}')"><span class="material-icons">delete</span> Borrar</button>
+        </div></div></article>`;
+    }).join('');
+  } catch (e) {
+    $('listaSug').innerHTML = `<div class="vacio">No se pudo leer (${esc(e.code ?? e.message)}).</div>`;
+  }
+}
+window.marcarSug = async (id, estado) => {
+  try { await updateDoc(doc(db, 'sugerencias', id), { estado }); await cargarSugerencias(); }
+  catch (e) { CV2.toast('No se pudo: ' + (e.code ?? e.message), 'error'); }
+};
+window.borrarSug = async (id) => {
+  if (!confirm('Borrar esta sugerencia para siempre. ¿Seguro?')) return;
+  try { await deleteDoc(doc(db, 'sugerencias', id)); await cargarSugerencias(); }
+  catch (e) { CV2.toast('No se pudo: ' + (e.code ?? e.message), 'error'); }
+};
 
 // ═══ PARRILLERO ════════════════════════════════════════════
 // parrillero/{AAAA-MM-DD_franja} es público (la guía muestra qué está tomado) y NO lleva la clave del
@@ -861,10 +923,11 @@ await contar();
 await cargar();
 if (VE_CLAVES) await cargarClaves();
 await cargarHuespedes();
+await cargarSugerencias();
 prepararAltaParr();
 await cargarTurnosPanel();
 // Desde el menú o un aviso: recuerdos.html#parrillero, #huespedes, #claves abre esa solapa.
-{ const h = location.hash.slice(1); if (h === 'parrillero') verSolapa('parr'); else if (h === 'huespedes' || h === 'claves') verSolapa(h); }
+{ const h = location.hash.slice(1); if (h === 'parrillero') verSolapa('parr'); else if (h === 'huespedes' || h === 'claves' || h === 'sugerencias') verSolapa(h === 'sugerencias' ? 'sug' : h); }
 </script>
 </body>
 </html>

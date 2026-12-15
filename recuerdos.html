@@ -160,26 +160,20 @@
 <!-- ═══ Paso 1 · quién sos ═══════════════════════════════════ -->
 <dialog id="mQuien">
   <h2 data-r="q_t">Antes de escribir</h2>
-  <p class="sub" data-r="q_sub">Solo para saber a quién agradecerle. Tu mail no se publica.</p>
+  <p class="sub" data-r="q_sub">Dejanos tu nombre y un contacto, así sabemos a quién agradecerle. El contacto no se publica.</p>
 
-  <button class="btn btn-ancho" id="btnGoogle">
-    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-2.7-.4-3.9H24v7.1h12.1c-.2 1.8-1.6 4.6-4.5 6.4l-.1.3 6.5 5 .5.1c4.1-3.8 6.6-9.4 6.6-15z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-6.9-5.4c-1.8 1.3-4.3 2.2-7.6 2.2-5.8 0-10.7-3.8-12.5-9.1l-.3.02-6.8 5.2-.1.3C7.9 41 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.5 28.4c-.5-1.4-.7-2.9-.7-4.4s.3-3 .7-4.4v-.3l-6.9-5.3-.2.1A22 22 0 0 0 2 24c0 3.5.9 6.9 2.4 9.9l7.1-5.5z"/><path fill="#EB4335" d="M24 10.6c4.1 0 6.9 1.8 8.5 3.3l6.2-6C34.9 4.4 29.9 2 24 2 15.4 2 7.9 7 4.4 14.1l7.1 5.5c1.8-5.3 6.7-9 12.5-9z"/></svg>
-    <span data-r="google">Continuar con Google</span></button>
-
-  <button class="btn btn-ancho" id="btnSimple" data-r="simple">Solo con mi nombre</button>
-
-  <div id="formSimple" class="oculto">
+<div id="formSimple">
     <label for="inNombre" data-r="q_nombre">Tu nombre</label>
     <input id="inNombre" type="text" maxlength="60" autocomplete="name" placeholder="Cómo querés firmar" data-r-ph="q_nombre_ph">
-    <label for="inMail"><span data-r="q_mail">Tu mail</span> <span style="font-weight:400;color:var(--gris)" data-r="q_opc">(opcional, no se publica)</span></label>
-    <input id="inMail" type="email" maxlength="120" autocomplete="email" placeholder="por si queremos agradecerte" data-r-ph="q_mail_ph">
+    <label for="inContacto"><span data-r="q_contacto">Tu mail o tu WhatsApp</span> <span style="font-weight:400;color:var(--gris)" data-r="q_opc">(no se publica)</span></label>
+    <input id="inContacto" type="text" inputmode="email" maxlength="120" autocomplete="email" placeholder="nombre@mail.com · +55 48 99999-9999" data-r-ph="q_contacto_ph">
   </div>
 
   <div id="errQuien" class="aviso oculto"></div>
 
   <div class="fila">
     <button class="btn" id="cancelarQuien" data-r="cancelar">Cancelar</button>
-    <button class="btn btn-pri oculto" id="seguirSimple" data-r="seguir">Seguir</button>
+    <button class="btn btn-pri" id="seguirSimple" data-r="seguir">Seguir</button>
   </div>
 </dialog>
 
@@ -210,6 +204,11 @@
     <img id="previaImg" alt="">
     <button id="quitarFoto" title="Quitar la foto">×</button>
   </div>
+
+  <!-- Sugerencias (15-dic-2026): NO son públicas. Van a /sugerencias/, que sólo lee el equipo. -->
+  <label for="inSugerencia"><span data-r="s_t">¿Algo que podamos mejorar?</span> <span style="font-weight:400;color:var(--gris)" data-r="e_opc2">(opcional)</span></label>
+  <textarea id="inSugerencia" maxlength="1000" placeholder="Lo que quieras contarnos, sólo lo leemos nosotros…" data-r-ph="s_ph" style="min-height:80px"></textarea>
+  <p class="legal" style="margin-top:6px" data-r="s_p">Esto no se publica: lo leemos solamente nosotros. Tus comentarios nos ayudan a mejorar, ¡gracias!</p>
 
   <div id="errEscribir" class="aviso oculto"></div>
 
@@ -242,6 +241,7 @@
     <h2 style="margin-top:8px" data-r="g_t">¡Gracias por tu recuerdo!</h2>
     <p class="sub" style="margin-top:8px" data-r="g_sub">Lo revisamos y, si todo está bien, aparece
       acá en unas horas.</p>
+    <p class="sub oculto" id="gSug" data-r="g_sug">Tus sugerencias nos ayudan a mejorar. ¡Gracias de corazón!</p>
     <p style="font-size:.9rem;color:var(--gris);margin:0 0 6px" data-r="g_etiq">
       Si querés, etiquetanos en tu foto:</p>
     <a class="btn btn-ancho" href="https://www.instagram.com/casaverdecanasvieiras/"
@@ -310,14 +310,15 @@ const TR = {
     volver: '‹ Volver al sitio', h1: 'Recuerdos de nuestros huéspedes', bajada: 'Momentos compartidos en Casa Verde Canas.',
     bajadaOk: 'Gracias por escanear el código de tu alojamiento. Contanos cómo la pasaste.',
     dejar: '✍️ Dejar mi recuerdo', cargando: 'Cargando recuerdos…', portada: 'Portada',
-    q_t: 'Antes de escribir', q_sub: 'Solo para saber a quién agradecerle. Tu mail no se publica.',
+    q_t: 'Antes de escribir', q_sub: 'Dejanos tu nombre y un contacto, así sabemos a quién agradecerle. El contacto no se publica.',
+    q_contacto: 'Tu mail o tu WhatsApp', q_contacto_ph: 'nombre@mail.com · +55 48 99999-9999', err_contacto: 'Dejanos un mail o un WhatsApp para poder agradecerte.', s_t: '¿Algo que podamos mejorar?', s_ph: 'Lo que quieras contarnos, sólo lo leemos nosotros…', s_p: 'Esto no se publica: lo leemos solamente nosotros. Tus comentarios nos ayudan a mejorar, ¡gracias!', g_sug: 'Tus sugerencias nos ayudan a mejorar. ¡Gracias de corazón!', err_vacio: 'Escribí tu recuerdo o una sugerencia, aunque sean dos líneas.',
     google: 'Continuar con Google', simple: 'Solo con mi nombre', q_nombre: 'Tu nombre', q_nombre_ph: 'Cómo querés firmar',
-    q_mail: 'Tu mail', q_opc: '(opcional, no se publica)', q_mail_ph: 'por si queremos agradecerte',
+    q_mail: 'Tu mail', q_opc: '(no se publica)', q_mail_ph: 'por si queremos agradecerte',
     cancelar: 'Cancelar', seguir: 'Seguir',
     e_t: 'Tu recuerdo', e_label: '¿Qué te llevás de Casa Verde?', e_ph: 'Contanos cómo la pasaste…',
     e_foto: 'Una foto', e_opc2: '(opcional)', camara: '📷 Cámara', galeria: '🖼️ Galería',
-    novedades: 'Quiero recibir novedades y promociones de Casa Verde por mail. Me puedo dar de baja cuando quiera.',
-    legal: 'Al enviarlo aceptás que publiquemos tu nombre, tu texto y tu foto en esta página. Lo revisamos antes de que aparezca. Además guardamos tu nombre, tu idioma y el alojamiento desde el que escribiste, para saber quién nos escribió. Tu mail sólo lo usamos si marcás la casilla de arriba, y si querés que borremos tus datos, pedínoslo y lo hacemos.',
+    novedades: 'Quiero recibir novedades y promociones de Casa Verde por el contacto que dejé. Me puedo dar de baja cuando quiera.',
+    legal: 'Al enviarlo aceptás que publiquemos tu nombre, tu texto y tu foto en esta página. Lo revisamos antes de que aparezca. Además guardamos tu nombre, tu idioma y el alojamiento desde el que escribiste, para saber quién nos escribió. También guardamos tu mail o WhatsApp, que no se publica y sólo usamos para agradecerte (y para escribirte novedades si marcás la casilla de arriba). Lo que escribas en el cuadro de sugerencias tampoco se publica. Si querés que borremos tus datos, pedínoslo y lo hacemos.',
     enviar: 'Enviar', g_t: '¡Gracias por tu recuerdo!', g_sub: 'Lo revisamos y, si todo está bien, aparece acá en unas horas.',
     g_etiq: 'Si querés, etiquetanos en tu foto:', g_ig: '@casaverdecanasvieiras en Instagram', cerrar: 'Cerrar',
     SIN_CLAVE_t: 'Los recuerdos se dejan desde el alojamiento.',
@@ -344,14 +345,15 @@ const TR = {
     volver: '‹ Voltar ao site', h1: 'Lembranças dos nossos hóspedes', bajada: 'Momentos compartilhados na Casa Verde Canas.',
     bajadaOk: 'Obrigado por escanear o código da sua hospedagem. Conte para nós como foi.',
     dejar: '✍️ Deixar minha lembrança', cargando: 'Carregando lembranças…', portada: 'Página inicial',
-    q_t: 'Antes de escrever', q_sub: 'Só para sabermos a quem agradecer. Seu e-mail não é publicado.',
+    q_t: 'Antes de escrever', q_sub: 'Deixe seu nome e um contato, para sabermos a quem agradecer. O contato não é publicado.',
+    q_contacto: 'Seu e-mail ou WhatsApp', q_contacto_ph: 'nome@email.com · +55 48 99999-9999', err_contacto: 'Deixe um e-mail ou WhatsApp para podermos agradecer.', s_t: 'Algo que possamos melhorar?', s_ph: 'O que quiser nos contar, só nós lemos…', s_p: 'Isto não é publicado: só nós lemos. Seus comentários nos ajudam a melhorar, obrigada!', g_sug: 'Suas sugestões nos ajudam a melhorar. Obrigada de coração!', err_vacio: 'Escreva sua lembrança ou uma sugestão, nem que sejam duas linhas.',
     google: 'Continuar com o Google', simple: 'Só com meu nome', q_nombre: 'Seu nome', q_nombre_ph: 'Como você quer assinar',
-    q_mail: 'Seu e-mail', q_opc: '(opcional, não é publicado)', q_mail_ph: 'caso queiramos agradecer',
+    q_mail: 'Seu e-mail', q_opc: '(não é publicado)', q_mail_ph: 'caso queiramos agradecer',
     cancelar: 'Cancelar', seguir: 'Continuar',
     e_t: 'Sua lembrança', e_label: 'O que você leva da Casa Verde?', e_ph: 'Conte como foi…',
     e_foto: 'Uma foto', e_opc2: '(opcional)', camara: '📷 Câmera', galeria: '🖼️ Galeria',
-    novedades: 'Quero receber novidades e promoções da Casa Verde por e-mail. Posso cancelar quando quiser.',
-    legal: 'Ao enviar, você aceita que publiquemos seu nome, seu texto e sua foto nesta página. Nós revisamos antes de aparecer. Também guardamos seu nome, seu idioma e a hospedagem de onde você escreveu, para sabermos quem nos escreveu. Só usamos seu e-mail se você marcar a caixa acima, e se quiser que apaguemos seus dados, é só pedir.',
+    novedades: 'Quero receber novidades e promoções da Casa Verde pelo contato que deixei. Posso cancelar quando quiser.',
+    legal: 'Ao enviar, você aceita que publiquemos seu nome, seu texto e sua foto nesta página. Nós revisamos antes de aparecer. Também guardamos seu nome, seu idioma e a hospedagem de onde você escreveu, para sabermos quem nos escreveu. Também guardamos seu e-mail ou WhatsApp, que não é publicado e só usamos para agradecer (e para enviar novidades se você marcar a caixa acima). O que você escrever na caixa de sugestões também não é publicado. Se quiser que apaguemos seus dados, é só pedir.',
     enviar: 'Enviar', g_t: 'Obrigado pela sua lembrança!', g_sub: 'Vamos revisar e, se estiver tudo certo, ela aparece aqui em algumas horas.',
     g_etiq: 'Se quiser, marque a gente na sua foto:', g_ig: '@casaverdecanasvieiras no Instagram', cerrar: 'Fechar',
     SIN_CLAVE_t: 'As lembranças são deixadas a partir da hospedagem.',
@@ -378,14 +380,15 @@ const TR = {
     volver: '‹ Back to the site', h1: 'Memories from our guests', bajada: 'Moments shared at Casa Verde Canas.',
     bajadaOk: 'Thanks for scanning the code at your accommodation. Tell us how your stay was.',
     dejar: '✍️ Leave my memory', cargando: 'Loading memories…', portada: 'Home',
-    q_t: 'Before you write', q_sub: 'Just so we know who to thank. Your email is never published.',
+    q_t: 'Before you write', q_sub: 'Leave your name and a contact so we know who to thank. The contact is never published.',
+    q_contacto: 'Your email or WhatsApp', q_contacto_ph: 'name@mail.com · +55 48 99999-9999', err_contacto: 'Please leave an email or a WhatsApp number so we can thank you.', s_t: 'Anything we could improve?', s_ph: 'Whatever you would like to tell us, only we read it…', s_p: 'This is not published: only we read it. Your comments help us improve, thank you!', g_sug: 'Your suggestions help us improve. Thank you from the heart!', err_vacio: 'Please write your memory or a suggestion, even two lines.',
     google: 'Continue with Google', simple: 'Just with my name', q_nombre: 'Your name', q_nombre_ph: 'How you want to sign',
-    q_mail: 'Your email', q_opc: '(optional, never published)', q_mail_ph: 'in case we want to thank you',
+    q_mail: 'Your email', q_opc: '(never published)', q_mail_ph: 'in case we want to thank you',
     cancelar: 'Cancel', seguir: 'Continue',
     e_t: 'Your memory', e_label: 'What are you taking away from Casa Verde?', e_ph: 'Tell us how it went…',
     e_foto: 'A photo', e_opc2: '(optional)', camara: '📷 Camera', galeria: '🖼️ Gallery',
-    novedades: 'I would like to receive news and offers from Casa Verde by email. I can unsubscribe at any time.',
-    legal: 'By sending it you agree that we publish your name, your text and your photo on this page. We review it before it appears. We also keep your name, your language and the accommodation you wrote from, so we know who wrote to us. We only use your email if you tick the box above, and if you want us to delete your data, just ask.',
+    novedades: 'I would like to receive news and offers from Casa Verde through the contact I left. I can unsubscribe at any time.',
+    legal: 'By sending it you agree that we publish your name, your text and your photo on this page. We review it before it appears. We also keep your name, your language and the accommodation you wrote from, so we know who wrote to us. We also keep your email or WhatsApp, which is never published and only used to thank you (and to send news if you tick the box above). What you write in the suggestions box is not published either. If you want us to delete your data, just ask.',
     enviar: 'Send', g_t: 'Thank you for your memory!', g_sub: 'We will review it and, if all is well, it will appear here in a few hours.',
     g_etiq: 'If you like, tag us in your photo:', g_ig: '@casaverdecanasvieiras on Instagram', cerrar: 'Close',
     SIN_CLAVE_t: 'Memories are left from your accommodation.',
@@ -495,7 +498,7 @@ async function subirFoto(file) {
 // adivinar por WhatsApp.
 let ultimoFallo = '';
 let cabanas = [];
-let persona = null;      // { nombre, email, proveedor }
+let persona = null;      // { nombre, email, telefono, proveedor }
 let fotoFile = null;
 let acceso = null;       // { ok, clave, cabanaId, etiqueta } | { ok:false, codigo }
 
@@ -654,23 +657,24 @@ const errQuien = (m) => {
 $('btnDejar').addEventListener('click', () => {
   if (!acceso || !acceso.ok) { pintarPuerta(); return; }
   errQuien('');
-  $('formSimple').classList.add('oculto');
-  $('seguirSimple').classList.add('oculto');
   $('mQuien').showModal();
 });
 
 $('cancelarQuien').addEventListener('click', () => $('mQuien').close());
 
-$('btnSimple').addEventListener('click', () => {
-  $('formSimple').classList.remove('oculto');
-  $('seguirSimple').classList.remove('oculto');
-  $('inNombre').focus();
-});
-
 $('seguirSimple').addEventListener('click', async () => {
   const nombre = $('inNombre').value.trim();
-  const email = $('inMail').value.trim();
+  // Un solo campo de contacto: con arroba es un mail, si no tiene que ser un teléfono (8 a 15 cifras).
+  const contacto = $('inContacto').value.trim();
+  let email = '', telefono = '';
+  if (contacto.includes('@')) {
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contacto)) email = contacto.slice(0, 120);
+  } else {
+    const cifras = contacto.replace(/\D/g, '');
+    if (/^[0-9+()\s.-]+$/.test(contacto) && cifras.length >= 8 && cifras.length <= 15) telefono = contacto.slice(0, 30);
+  }
   if (nombre.length < 2) { errQuien(tr('err_nombre')); return; }
+  if (!email && !telefono) { errQuien(tr('err_contacto')); return; }
   errQuien('');
   $('seguirSimple').disabled = true;
   try {
@@ -679,7 +683,7 @@ $('seguirSimple').addEventListener('click', async () => {
     // navegador donde ya había otra sesión del mismo proyecto quedaba
     // firmado con ESE uid — no con el del huésped.
     if (!auth.currentUser || !auth.currentUser.isAnonymous) await signInAnonymously(auth);
-    persona = { nombre, email, proveedor: 'anonimo' };
+    persona = { nombre, email, telefono, proveedor: 'anonimo' };
     abrirEscribir();
   } catch (e) {
     console.error('sesion anonima', e);
@@ -694,26 +698,6 @@ $('seguirSimple').addEventListener('click', async () => {
       : tr('err_sesion') + ' (' + (e.code || e.message || 'sin código') + ').');
   } finally {
     $('seguirSimple').disabled = false;
-  }
-});
-
-$('btnGoogle').addEventListener('click', async () => {
-  errQuien('');
-  try {
-    const cred = await signInWithPopup(auth, new GoogleAuthProvider());
-    entrarConGoogle(cred.user);
-  } catch (e) {
-    // Muchos navegadores de iOS bloquean la ventana emergente:
-    // se cae con elegancia a la redirección de página completa.
-    // La clave sobrevive al viaje porque está en localStorage.
-    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
-      sessionStorage.setItem('cv-recuerdo-google', '1');
-      await signInWithRedirect(auth, new GoogleAuthProvider());
-      return;
-    }
-    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
-    console.error('google', e);
-    errQuien(tr('err_google') + ' (' + (e.code || 'sin código') + '). ' + tr('err_google2'));
   }
 });
 
@@ -744,7 +728,7 @@ function abrirEscribir() {
   if ($('mQuien').open) $('mQuien').close();
   pintarEscribir();
   // Sin mail no hay novedades que ofrecer.
-  $('filaNovedades').classList.toggle('oculto', !(persona && persona.email));
+  $('filaNovedades').classList.toggle('oculto', !(persona && (persona.email || persona.telefono)));
   $('errEscribir').classList.add('oculto');
   $('mEscribir').showModal();
   $('inTexto').focus();
@@ -847,12 +831,13 @@ async function registrarHuesped() {
     const datos = {
       nombre: persona.nombre.slice(0, 60),
       email: (persona.email || '').slice(0, 120),
+      telefono: (persona.telefono || '').slice(0, 30),
       proveedor: persona.proveedor,
       cabanaId: acceso.cabanaId,
       clave: acceso.clave,
       claveEtiqueta: acceso.etiqueta,
       idioma: (lang || navigator.language || '').slice(0, 12),   // recuerdos-3: el que ELIGIÓ (es/pt/en), no el del teléfono
-      novedades: !!(persona.email && $('inNovedades').checked),
+      novedades: !!((persona.email || persona.telefono) && $('inNovedades').checked),
       ultimaVez: serverTimestamp()
     };
     // La regla exige que en el create 'primeraVez' sea la hora del
@@ -868,11 +853,12 @@ $('cancelarEscribir').addEventListener('click', () => $('mEscribir').close());
 
 $('enviar').addEventListener('click', async () => {
   const texto = $('inTexto').value.trim();
+  const sugerencia = $('inSugerencia').value.trim();
   const err = (m) => {
     $('errEscribir').textContent = m;
     $('errEscribir').classList.toggle('oculto', !m);
   };
-  if (!texto) { err(tr('err_texto')); return; }
+  if (!texto && !sugerencia) { err(tr('err_vacio')); return; }
   if (!acceso || !acceso.ok) { err(tr('err_clave')); return; }
   if (!auth.currentUser) { err(tr('err_sesion_cerrada')); return; }
 
@@ -881,7 +867,7 @@ $('enviar').addEventListener('click', async () => {
   $('enviar').textContent = tr('enviando');
   try {
     let foto = null;
-    if (fotoFile) {
+    if (texto && fotoFile) {
       $('enviar').textContent = tr('subiendo');
       foto = await subirFoto(fotoFile);
     }
@@ -889,9 +875,10 @@ $('enviar').addEventListener('click', async () => {
     // request.time: una fecha del dispositivo sería rechazada.
     // 'clave' viaja en el documento porque es lo único que la regla
     // puede mirar. El panel la borra apenas modera.
-    await addDoc(collection(db, 'recuerdos'), {
+    if (texto) await addDoc(collection(db, 'recuerdos'), {
       nombre: persona.nombre.slice(0, 60),
       email: (persona.email || '').slice(0, 120),
+      telefono: (persona.telefono || '').slice(0, 30),
       texto: texto.slice(0, 600),
       foto,
       cabanaId: acceso.cabanaId,
@@ -902,14 +889,30 @@ $('enviar').addEventListener('click', async () => {
       claveEtiqueta: acceso.etiqueta,
       creadoEn: serverTimestamp()
     });
+    // La sugerencia es PRIVADA: va a /sugerencias/ (sólo la lee el equipo), nunca al libro de visitas.
+    if (sugerencia) await addDoc(collection(db, 'sugerencias'), {
+      nombre: persona.nombre.slice(0, 60),
+      email: (persona.email || '').slice(0, 120),
+      telefono: (persona.telefono || '').slice(0, 30),
+      texto: sugerencia.slice(0, 1000),
+      cabanaId: acceso.cabanaId,
+      estado: 'nueva',
+      uid: auth.currentUser.uid,
+      clave: acceso.clave,
+      claveEtiqueta: acceso.etiqueta,
+      idioma: (lang || '').slice(0, 12),
+      creadoEn: serverTimestamp()
+    });
     // El recuerdo ya está guardado: de acá en adelante nada puede hacer
     // fracasar el envío. El registro del huésped es un extra.
     await registrarHuesped();
     // Y el aviso al equipo, TAMBIÉN un extra: sin await y sin que su fallo
     // toque nada de lo de arriba.
-    avisarAlEquipo(persona.nombre, texto, acceso.etiqueta);
+    if (texto) avisarAlEquipo(persona.nombre, texto, acceso.etiqueta);
     $('mEscribir').close();
     $('inTexto').value = '';
+    $('inSugerencia').value = '';
+    $('gSug').classList.toggle('oculto', !sugerencia);
     $('cuenta').textContent = '0';
     fotoFile = null;
     $('previa').classList.add('oculto');

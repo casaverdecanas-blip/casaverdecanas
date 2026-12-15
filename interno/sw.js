@@ -614,7 +614,9 @@
 //   pestañas (Bienvenida, Tu alojamiento, Espacios comunes —piscina, parrillero con reserva, sala y TV—, Acuerdo, La casa). Permiso nuevo
 //   `huespedes` (nucleo-avisos-28) y el menú «Huéspedes y recuerdos» para huespedes|reservas|contenido; interno/recuerdos.html con la solapa
 //   Parrillero y la reserva probable de cada huésped; clientes.html con el idioma; textos-sitio.js +52 claves por idioma. Reglas nuevas.
-const VERSION = 'cv2-shell-v168';
+// v169 (15-dic-2026) — la tarjeta del huésped sigue la estadía en curso (la-casa-4), registro rápido con nombre + mail o WhatsApp (recuerdos-4)
+// y buzón PRIVADO de sugerencias (sugerencias/, solapa nueva en recuerdos.html del panel). Reglas: publicar interno/firestore.rules.
+const VERSION = 'cv2-shell-v169';
 
 const SHELL = [
   './',
