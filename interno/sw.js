@@ -511,6 +511,8 @@
 //   por la función avisar-claude del Netlify (CV2.avisarClaude).
 // v116 (11-oct-2026) — nucleo-avisos-17: el ojo 👁 en cada contraseña, para
 //   verla mientras se tipea (ojosEnClaves, el mismo código en los cinco sitios).
+// v167 (15-dic-2026) — carteles-qr-1: «Carteles QR de la heladera» [NUEVO, SHELL: carteles-qr.html], un cartel por alojamiento (media hoja A4, español/portugués/inglés) armado en el
+//   panel con las claves de claves_recuerdos; se llega desde «Claves y QR» de recuerdos.html (botón nuevo). Sin reglas nuevas.
 // v166 (15-dic-2026) — textos-sitio.js suma 7 claves por idioma (libresTit, libreAgora, libreHasta, libreProx, libreNada,
 //   libreEsas, ocupEsas) para «Lo que está libre» de la portada (index.html: una ficha por cabaña encima del calendario y
 //   el enlace con fechas ?desde=&hasta=&pax=&c=). Sube la VERSION porque textos-sitio.js está en el SHELL.
@@ -610,7 +612,7 @@
 //   pestañas (Bienvenida, Tu alojamiento, Espacios comunes —piscina, parrillero con reserva, sala y TV—, Acuerdo, La casa). Permiso nuevo
 //   `huespedes` (nucleo-avisos-28) y el menú «Huéspedes y recuerdos» para huespedes|reservas|contenido; interno/recuerdos.html con la solapa
 //   Parrillero y la reserva probable de cada huésped; clientes.html con el idioma; textos-sitio.js +52 claves por idioma. Reglas nuevas.
-const VERSION = 'cv2-shell-v166';
+const VERSION = 'cv2-shell-v167';
 
 const SHELL = [
   './',
@@ -652,6 +654,7 @@ const SHELL = [
   './reservas-core.js',
   './horas-stats.html',
   './recuerdos.html',
+  './carteles-qr.html',
   './opiniones.html',
   './nucleo.js',
   './textos-sitio.js',

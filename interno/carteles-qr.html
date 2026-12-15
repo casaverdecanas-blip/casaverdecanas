@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CasaVerde 2.0 · Carteles QR de la heladera</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="design-system.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2d5a27">
+<!-- Generador de QR (el mismo de recuerdos.html). Script clásico: corre ANTES del módulo, así window.QRCode ya existe.
+     Si el CDN no responde, la página sigue y avisa que no se pudo dibujar el código. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  /* ═══ Carteles QR de la heladera (carteles-qr-1, 15-dic-2026) ═══
+     Un cartel por alojamiento, apaisado, de media hoja A4 (dos por hoja). Se mide en el ancho de la propia tarjeta (cqw),
+     así se ve igual en la pantalla y en el papel. LA CLAVE DEL QR NUNCA SE ESCRIBE EN EL CARTEL: va sólo dentro del código. */
+  .barra-acciones { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:14px 0; }
+  .ayuda { font-size:.84rem; color:var(--gris); max-width:46rem; }
+  .carteles { display:grid; gap:22px; }
+  .item { }
+  .item .ctl { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 8px; font-size:.9rem; }
+  .item .ctl label { display:inline-flex; align-items:center; gap:7px; cursor:pointer; font-weight:600; }
+  .falta { background:#fff; border:1px dashed var(--linea); border-radius:14px; padding:16px; font-size:.92rem; }
+
+  .carta { container-type:inline-size; width:100%; max-width:194mm; aspect-ratio:194/132; margin:0 auto; position:relative; overflow:hidden;
+           background:#faf4e6; border:.35cqw solid #225b38; border-radius:2.2cqw; color:#2b3327; font-family:Figtree,system-ui,sans-serif;
+           -webkit-print-color-adjust:exact; print-color-adjust:exact; box-shadow:0 2px 14px rgba(34,91,56,.12); }
+  .carta .interior { position:absolute; inset:0; display:grid; grid-template-columns:1.6fr 1fr; gap:3cqw; padding:3.4cqw 3.8cqw 3cqw; }
+  .carta .izq { display:flex; flex-direction:column; min-width:0; }
+  .carta .logo { height:8cqw; width:auto; align-self:flex-start; }
+  .carta h2 { font-family:Fraunces,Georgia,serif; font-weight:700; color:#225b38; font-size:5.6cqw; line-height:1.05; margin:1.4cqw 0 .2cqw; }
+  .carta .nombre { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:3.6cqw; line-height:1.1; color:#b86d4c; margin:0; }
+  .carta .otros { font-size:1.9cqw; color:#6f7a68; margin:.6cqw 0 1.5cqw; }
+  .carta ul { list-style:none; margin:0; padding:0; display:grid; gap:1.2cqw; }
+  .carta li { display:grid; grid-template-columns:4.2cqw 1fr; gap:1.6cqw; align-items:start; }
+  .carta li .material-icons { font-size:3.8cqw; color:#225b38; line-height:1; margin-top:.1cqw; }
+  .carta li b { display:block; font-size:2.1cqw; line-height:1.2; font-weight:700; }
+  .carta li span.t { display:block; font-size:1.5cqw; line-height:1.25; color:#6f7a68; }
+  .carta .der { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  .carta .caja { background:#fff; border:.25cqw solid #e6dcc2; border-radius:2cqw; padding:2cqw; width:100%; }
+  .carta .caja .qr { width:100%; aspect-ratio:1; display:flex; align-items:center; justify-content:center; }
+  .carta .caja .qr img, .carta .caja .qr canvas { width:100% !important; height:auto !important; display:block; }
+  .carta .scan { font-family:Fraunces,Georgia,serif; font-weight:700; color:#225b38; font-size:2.4cqw; white-space:nowrap; margin:1.8cqw 0 .3cqw; line-height:1.1; }
+  .carta .scan2 { font-size:1.8cqw; color:#6f7a68; }
+  .carta .pie { position:absolute; left:0; right:0; bottom:0; background:#225b38; color:#f4e8cb; font-size:1.8cqw; padding:1.1cqw 3.8cqw;
+                display:flex; justify-content:space-between; gap:2cqw; }
+  .carta .interior { bottom:4.3cqw; }
+  .carta .sinqr { font-size:1.5cqw; color:#a8503c; }
+
+  @page { size:A4 portrait; margin:8mm; }
+  @media print {
+    body { background:#fff; }
+    body > *:not(.contenedor), #nav, .noimprimir, .item .ctl, .falta, h1, .ayuda-top { display:none !important; }
+    .contenedor { padding:0 !important; max-width:none !important; margin:0 !important; }
+    .carteles { display:block; }
+    .item.fuera { display:none !important; }
+    .item { break-inside:avoid; page-break-inside:avoid; margin:0 0 8mm; }
+    .carta { box-shadow:none; width:194mm; max-width:none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="nav"></div>
+
+<div class="contenedor">
+  <div class="ayuda-top">
+    <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
+      <h1 style="margin:0;flex:1;">Carteles QR de la heladera</h1>
+      <a class="btn" href="recuerdos.html"><span class="material-icons">arrow_back</span> Huéspedes y recuerdos</a>
+    </div>
+    <p class="ayuda" style="margin-top:6px;">
+      Un cartel por alojamiento, de media hoja A4 (dos por hoja), en español, portugués e inglés. El código lleva la clave de ESE alojamiento: abre su guía, el parrillero y el libro de visitas.
+      La clave se arma acá cada vez, con tu sesión: no está escrita en el cartel ni en ningún archivo.</p>
+    <div class="barra-acciones">
+      <button class="btn btn-primario" id="btnImprimir"><span class="material-icons">print</span> Imprimir o guardar en PDF</button>
+      <span class="ayuda" id="resumen"></span>
+    </div>
+    <p class="ayuda">Al imprimir: tamaño A4, escala 100 % y activá «Gráficos de fondo» (si no, el fondo crema y la franja verde salen en blanco). Se imprimen los carteles tildados.
+      Si un código se pierde o se filtra, se da de baja en «Claves y QR» y se imprime el nuevo: los demás siguen funcionando.</p>
+  </div>
+  <div class="carteles" id="carteles"><div class="vacio">Cargando…</div></div>
+</div>
+
+<script type="module">
+import {
+  db, collection, getDocs, doc, getDoc, setDoc, serverTimestamp
+} from './firebase-init.js';
+import { CV2 } from './nucleo.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = CV2.esc;
+
+const u = await CV2.verificarAuth();
+CV2.renderNav('recuerdos');
+
+// Las claves del QR abren el libro de visitas y el parrillero: sólo 'contenido' o 'huespedes' (igual que la solapa «Claves y QR»).
+if (!CV2.puedeAlguno(['contenido', 'huespedes'])) {
+  $('carteles').innerHTML = '<div class="vacio">Esta sección es para quien maneja las claves del QR (permiso Huéspedes o Contenido).</div>';
+  $('btnImprimir').remove();
+  throw new Error('sin-permiso');
+}
+
+// Igual que recuerdos.html: la dirección que va DENTRO del QR (la guía del huésped) y la clave en ?k=.
+const BASE_DEF = 'https://casaverdecanas.com.br/la-casa.html';
+const BASE_MEM = 'cv-recuerdos-base';
+const baseGuardada = () => {
+  try {
+    const g = localStorage.getItem(BASE_MEM);
+    return g && !/recuerdos\.html$/.test(g) ? g : BASE_DEF;
+  } catch (e) { return BASE_DEF; }
+};
+const urlDeClave = (clave) => baseGuardada() + '?k=' + encodeURIComponent(clave);
+
+function generarClave() {                  // la misma de recuerdos.html: sin 0/O ni 1/l/I
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const n = new Uint32Array(12);
+  crypto.getRandomValues(n);
+  let s = '';
+  for (let i = 0; i < 12; i++) s += abc[n[i] % abc.length];
+  return 'cvc-' + s;
+}
+
+const nombreCabana = (x, id) => {
+  const n = x && x.nombre;
+  if (typeof n === 'string') return n;
+  if (n && typeof n === 'object') return n.es || n.pt || n.en || id;
+  return (x && x.titulo) || id;
+};
+
+let cabanas = [];       // [{id, nombre, orden}]
+let claves = [];
+let whatsapp = '';
+
+const vivas = (cabanaId) => claves
+  .filter((c) => c.cabanaId === cabanaId && c.activa === true && !(c.vence && c.vence.toMillis && Date.now() > c.vence.toMillis()))
+  .sort((a, b) => (b.creadaEn?.toMillis?.() ?? 0) - (a.creadaEn?.toMillis?.() ?? 0));
+
+async function cargar() {
+  cabanas = [];
+  const cs = await getDocs(collection(db, 'cabanas'));
+  cs.forEach((d) => { const x = d.data(); if (x.activa !== false) cabanas.push({ id: d.id, nombre: nombreCabana(x, d.id), orden: x.orden ?? 0 }); });
+  cabanas.sort((a, b) => a.orden - b.orden || a.id.localeCompare(b.id));
+  claves = [];
+  const ks = await getDocs(collection(db, 'claves_recuerdos'));
+  ks.forEach((d) => claves.push({ id: d.id, ...d.data() }));
+  try {
+    const cfg = await getDoc(doc(db, 'config', 'sitio'));
+    if (cfg.exists()) whatsapp = String(cfg.data().whatsapp || '').replace(/[^0-9]/g, '');
+  } catch (e) { whatsapp = ''; }
+}
+
+const LI = [
+  ['home', 'Tu alojamiento y cómo funciona todo', 'Seu alojamento e como tudo funciona · Your stay and how everything works'],
+  ['outdoor_grill', 'Reservar el parrillero', 'Reservar a churrasqueira · Book the barbecue'],
+  ['pool', 'Piscina, sala de juegos y lavarropas', 'Piscina, sala de jogos e lavadora · Pool, game room and laundry'],
+  ['chat', '¿Necesitás algo? Escribinos por WhatsApp', 'Precisa de algo? Fale conosco · Need anything? Message us'],
+  ['favorite', 'Dejá tu recuerdo en el libro de visitas', 'Deixe sua lembrança no livro de visitas · Leave a memory in the guestbook']
+];
+
+function carta(cab, clave) {
+  const wa = whatsapp ? '+' + whatsapp : '';
+  return `<div class="carta">
+    <div class="interior">
+      <div class="izq">
+        <img class="logo" src="../logo-sitio.png" alt="Casa Verde Canas">
+        <h2>¡Bienvenidos!</h2>
+        <p class="nombre">${esc(cab.nombre)}</p>
+        <p class="otros">Bem-vindos · Welcome</p>
+        <ul>${LI.map(([ic, es, otros]) => `<li><span class="material-icons">${ic}</span><div><b>${esc(ic === 'chat' && wa ? '¿Necesitás algo? WhatsApp ' + wa : es)}</b><span class="t">${esc(otros)}</span></div></li>`).join('')}</ul>
+      </div>
+      <div class="der">
+        <div class="caja"><div class="qr" data-clave="${esc(clave)}"></div></div>
+        <div class="scan">Escaneá · Escaneie · Scan</div>
+        <div class="scan2">🌿 la guía de tu alojamiento</div>
+      </div>
+    </div>
+    <div class="pie"><span>Casa Verde Canas · Canasvieiras, Florianópolis</span><span>casaverdecanas.com.br</span></div>
+  </div>`;
+}
+
+function pintar() {
+  if (!cabanas.length) { $('carteles').innerHTML = '<div class="vacio">No hay alojamientos activos.</div>'; return; }
+  let con = 0;
+  $('carteles').innerHTML = cabanas.map((cab) => {
+    const k = vivas(cab.id)[0];
+    if (!k) {
+      return `<div class="item"><div class="falta"><b>${esc(cab.nombre)}</b>: todavía no tiene una clave activa, así que no se puede armar su cartel.
+        <div style="margin-top:10px"><button class="btn btn-primario" data-crear="${esc(cab.id)}"><span class="material-icons">add</span> Crear la clave de este alojamiento</button></div></div></div>`;
+    }
+    con++;
+    return `<div class="item" data-cab="${esc(cab.id)}">
+      <div class="ctl"><label><input type="checkbox" checked data-imp="${esc(cab.id)}"> Imprimir el de ${esc(cab.nombre)}</label>
+        <span class="ayuda">clave activa: «${esc(k.etiqueta || cab.nombre)}»${vivas(cab.id).length > 1 ? ' (hay ' + vivas(cab.id).length + ' activas; se usa la más nueva)' : ''}</span></div>
+      ${carta(cab, k.id)}
+    </div>`;
+  }).join('');
+  $('resumen').textContent = con + ' de ' + cabanas.length + ' alojamientos con cartel listo.';
+  dibujarQR();
+}
+
+function dibujarQR() {
+  document.querySelectorAll('.qr[data-clave]').forEach((el) => {
+    el.innerHTML = '';
+    if (window.QRCode) {
+      // Corrección alta: el papel se mancha, se dobla y se despega.
+      new window.QRCode(el, { text: urlDeClave(el.dataset.clave), width: 400, height: 400, correctLevel: window.QRCode.CorrectLevel.H });
+    } else {
+      el.innerHTML = '<p class="sinqr">No se pudo cargar el generador de códigos (sin internet, o el CDN caído). Recargá la página.</p>';
+    }
+  });
+}
+
+$('carteles').addEventListener('change', (e) => {
+  const c = e.target.closest('[data-imp]');
+  if (c) c.closest('.item').classList.toggle('fuera', !c.checked);
+});
+$('carteles').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-crear]');
+  if (!b) return;
+  const id = b.dataset.crear, cab = cabanas.find((x) => x.id === id);
+  b.disabled = true;
+  try {
+    await setDoc(doc(db, 'claves_recuerdos', generarClave()), {
+      cabanaId: id, etiqueta: ('QR heladera · ' + (cab ? cab.nombre : id)).slice(0, 60),
+      activa: true, vence: null, creadaEn: serverTimestamp(), creadaPor: u.uid
+    });
+    await cargar(); pintar();
+    CV2.toast('Clave creada', 'success');
+  } catch (err) {
+    b.disabled = false;
+    CV2.toast('No se pudo: ' + (err.code ?? err.message), 'error');
+  }
+});
+$('btnImprimir').addEventListener('click', () => window.print());
+
+try { await cargar(); pintar(); }
+catch (e) { $('carteles').innerHTML = `<div class="vacio">No se pudo leer (${esc(e.code ?? e.message)}).</div>`; }
+</script>
+</body>
+</html>

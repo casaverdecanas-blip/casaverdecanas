@@ -9,6 +9,21 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 ---
 
 
+## Carteles QR de la heladera, 15-dic-2026 (`interno/carteles-qr.html`, `carteles-qr-1`, `cv2-shell-v167`)
+
+Pedido de Mauro: una presentación de los QR para pegar en la heladera de cada apartamento.
+
+- **Qué es**: una página del panel (permiso `contenido` o `huespedes`, como «Claves y QR»; botón «Carteles para la heladera» en esa solapa) que arma **un cartel por alojamiento activo**, apaisado, de media hoja A4 (dos por hoja), en español, portugués e inglés:
+  «¡Bienvenidos!» y el nombre del alojamiento, lo que abre el código (su guía y cómo funciona todo, reservar el parrillero, piscina/sala/lavarropas, pedir ayuda por WhatsApp, el libro de visitas), el QR y el pie con el sitio. El teléfono de WhatsApp sale de `config/sitio.whatsapp`.
+- **El QR es el de siempre**: `la-casa.html?k=<clave>` (misma dirección base que «Claves y QR», misma corrección de errores alta). Cada cartel usa la **clave activa y vigente más nueva de ESE alojamiento** (`claves_recuerdos`); el que no tiene, ofrece «Crear la clave de este alojamiento»
+  (la misma clave de 12 caracteres con prefijo `cvc-`). **La clave nunca está escrita en el cartel ni en ningún archivo**: se arma en el navegador con la sesión de quien imprime. Hay casillas para imprimir sólo algunos.
+- **Imprimir**: A4, escala 100 %, con «Gráficos de fondo» activado (si no, el fondo y la franja salen en blanco). Se verificó que el QR de un cartel impreso a PDF se lee y devuelve la dirección esperada.
+- **Lo que no resuelve**: el QR identifica un lugar, no una estadía (ver «El camino del QR antes de imprimir»); y la pestaña «Tu alojamiento» sólo tiene contenido si `cabanas/{id}` tiene `guia` (c4 todavía no).
+- Sin reglas nuevas ni colecciones nuevas (`claves_recuerdos` y `cabanas` ya se leen en el panel). **Costo**: cero. No toca el zip de Netlify.
+
+---
+
+
 ## Página «Cómo llegar», 15-dic-2026 (`como-llegar.html`, `como-llegar-1`; en `sitemap.xml`)
 
 Pedido de Mauro: la ubicación (GPS) es un dato que se repite en los chats; que sea «un producto más» para mandar: el video aéreo de la portada, el mapa de Google y la dirección.
