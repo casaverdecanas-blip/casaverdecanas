@@ -9,6 +9,20 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 ---
 
 
+## Página «Cómo llegar», 15-dic-2026 (`como-llegar.html`, `como-llegar-1`; en `sitemap.xml`)
+
+Pedido de Mauro: la ubicación (GPS) es un dato que se repite en los chats; que sea «un producto más» para mandar: el video aéreo de la portada, el mapa de Google y la dirección.
+
+- **Qué lleva**: el video aéreo de la portada (los mismos `casa-verde-portada(-movil).mp4`, `preload="none"` con póster: no se baja hasta tocar play), el mapa de Google embebido (sin clave: `output=embed` por nombre y dirección del lugar),
+  la dirección actual (Rua dos Eucaliptos, 199 · Canasvieiras · CEP 88054-150) con el aviso de que el GPS puede mostrar el nombre viejo o el nuevo de la calle (es la misma dirección), y los botones «Abrir en Google Maps» (el enlace de Mauro), «Cómo llegar» y «Copiar dirección». Usa `alojamiento.css`; sólo en español (como las páginas por alojamiento).
+- **Coordenadas**: la constante `COORD` del script de la página está en `null` a propósito (no se publica una coordenada que nadie verificó); con las de Google Maps (`'lat,lng'`) aparece el bloque «Coordenadas GPS» con «Copiar» y el mapa y «Cómo llegar» apuntan al punto exacto.
+  Las coordenadas de `index.html` y de las páginas por alojamiento (`geo.position`, JSON-LD) tienen 4 decimales y **no están verificadas contra el pin**: al cargar las exactas se corrigen todas juntas.
+- **Respuesta rápida `/ubicacion`** de WhatsApp Business: el enlace de Google Maps, la dirección y el enlace a esta página.
+- **Costo**: cero (archivos estáticos que ya estaban; el video sólo se baja si se toca).
+
+---
+
+
 ## Lo que está libre en la portada y las respuestas rápidas de WhatsApp, 15-dic-2026 (`cv2-shell-v166`; texto en `textos-sitio.js`)
 
 Pedido de Mauro: que quien escribe por WhatsApp pueda ver rápido qué hay libre, y que Flor tenga a mano, en el chat, el enlace de la cabaña que está mostrando.
