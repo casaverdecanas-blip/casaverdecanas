@@ -511,6 +511,8 @@
 //   por la función avisar-claude del Netlify (CV2.avisarClaude).
 // v116 (11-oct-2026) — nucleo-avisos-17: el ojo 👁 en cada contraseña, para
 //   verla mientras se tipea (ojosEnClaves, el mismo código en los cinco sitios).
+// v168 (15-dic-2026) — c1 pasa a llamarse «Cabaña con vista al jardín» (antes «…vista al bosque»): nombre en cabanas.html (semilla), informes-airbnb.html, manual.html y calendario-core.js (comentario);
+//   carteles-qr.html muestra el teléfono de contacto con formato de Brasil (+55 DD 9XXXX-XXXX). Las direcciones web de las páginas no cambian.
 // v167 (15-dic-2026) — carteles-qr-1: «Carteles QR de la heladera» [NUEVO, SHELL: carteles-qr.html], un cartel por alojamiento (media hoja A4, español/portugués/inglés) armado en el
 //   panel con las claves de claves_recuerdos; se llega desde «Claves y QR» de recuerdos.html (botón nuevo). Sin reglas nuevas.
 // v166 (15-dic-2026) — textos-sitio.js suma 7 claves por idioma (libresTit, libreAgora, libreHasta, libreProx, libreNada,
@@ -612,7 +614,7 @@
 //   pestañas (Bienvenida, Tu alojamiento, Espacios comunes —piscina, parrillero con reserva, sala y TV—, Acuerdo, La casa). Permiso nuevo
 //   `huespedes` (nucleo-avisos-28) y el menú «Huéspedes y recuerdos» para huespedes|reservas|contenido; interno/recuerdos.html con la solapa
 //   Parrillero y la reserva probable de cada huésped; clientes.html con el idioma; textos-sitio.js +52 claves por idioma. Reglas nuevas.
-const VERSION = 'cv2-shell-v167';
+const VERSION = 'cv2-shell-v168';
 
 const SHELL = [
   './',

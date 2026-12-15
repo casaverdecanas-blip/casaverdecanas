@@ -13,7 +13,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 export const SELLO_CALENDARIO = 'calendario-1';
-/** Los colores de siempre, en el orden de siempre: bosque, loft, departamento, Tiny… */
+/** Los colores de siempre, en el orden de siempre: jardín, loft, departamento, Tiny… */
 export const PALETA = ['#2a9d8f', '#e76f51', '#4361ee', '#b8860b', '#7209b7', '#2b9348', '#d62828', '#6c757d'];
 
 export const colorValido = (c) => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c.trim()) ? c.trim().toLowerCase() : null);

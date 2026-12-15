@@ -160,8 +160,14 @@ const LI = [
   ['favorite', 'Dejá tu recuerdo en el libro de visitas', 'Deixe sua lembrança no livro de visitas · Leave a memory in the guestbook']
 ];
 
+// El número de WhatsApp de contacto es el de Flor, en Brasil (config/sitio.whatsapp). Brasil: +55 DD 9XXXX-XXXX; otro formato, tal cual.
+const formatoTel = (d) => {
+  const m = /^55(\d{2})(9?\d{4})(\d{4})$/.exec(d);
+  return m ? '+55 ' + m[1] + ' ' + m[2] + '-' + m[3] : '+' + d;
+};
+
 function carta(cab, clave) {
-  const wa = whatsapp ? '+' + whatsapp : '';
+  const wa = whatsapp ? formatoTel(whatsapp) : '';
   return `<div class="carta">
     <div class="interior">
       <div class="izq">

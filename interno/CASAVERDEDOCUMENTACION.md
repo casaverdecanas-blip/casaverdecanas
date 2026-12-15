@@ -9,12 +9,27 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 ---
 
 
+## c1 pasa a llamarse «Cabaña con vista al jardín», 15-dic-2026 (`cv2-shell-v168`)
+
+Pedido de Mauro: la «Cabaña con vista al bosque» cambió de nombre por «Cabaña con vista al jardín»; actualizar el nombre en todos los registros.
+
+- **Cambiado**: `cabanas/c1.nombre` (es ya estaba; pt «Cabana com vista para o jardim», en «Cabin with garden view»), el título y los textos de la página `alquiler-cabana-vista-bosque.html` (título, descripción, h1, vistas previas, JSON-LD), los enlaces a esa cabaña en la portada,
+  en las otras tres páginas por alojamiento y en «Cómo llegar», la semilla de `interno/cabanas.html`, `informes-airbnb.html`, el ejemplo de `manual.html` y las **8 actividades pendientes** que llevaban el nombre viejo en el título (limpiezas de entrada, check-out, inventario; con copia en `_historial/`).
+  El feed del catálogo de Meta toma el nombre de `cabanas`, así que cambia solo.
+- **No cambiado, a propósito**: (1) **la dirección web `alquiler-cabana-vista-bosque.html`** (y su entrada en `sitemap.xml` y en `FICHAS` del feed y de la portada): cambiarla rompería los enlaces ya compartidos —el catálogo de Meta, las respuestas rápidas, los buscadores— y obligaría a subir el zip de Netlify;
+  si algún día se quiere, es un archivo nuevo, el viejo al mapa de `404.html` y `feed-catalogo.mjs` actualizado; (2) los registros **históricos**: `_historial/`, honorarios, movimientos y sesiones de tiempo que nombran la cabaña como se llamaba entonces, y la actividad ya finalizada; los avisos de la bodega;
+  (3) el título del anuncio de Airbnb (Mauro lo cambia allá) y las tablas de reseñas de esta documentación, que llevan el nombre que tenía ese anuncio.
+- Las limpiezas de entrada que genera el motor ya salen con el nombre nuevo (toma `cabanas/{id}.nombre`); se identifican por id, no por título.
+
+---
+
+
 ## Carteles QR de la heladera, 15-dic-2026 (`interno/carteles-qr.html`, `carteles-qr-1`, `cv2-shell-v167`)
 
 Pedido de Mauro: una presentación de los QR para pegar en la heladera de cada apartamento.
 
 - **Qué es**: una página del panel (permiso `contenido` o `huespedes`, como «Claves y QR»; botón «Carteles para la heladera» en esa solapa) que arma **un cartel por alojamiento activo**, apaisado, de media hoja A4 (dos por hoja), en español, portugués e inglés:
-  «¡Bienvenidos!» y el nombre del alojamiento, lo que abre el código (su guía y cómo funciona todo, reservar el parrillero, piscina/sala/lavarropas, pedir ayuda por WhatsApp, el libro de visitas), el QR y el pie con el sitio. El teléfono de WhatsApp sale de `config/sitio.whatsapp`.
+  «¡Bienvenidos!» y el nombre del alojamiento, lo que abre el código (su guía y cómo funciona todo, reservar el parrillero, piscina/sala/lavarropas, pedir ayuda por WhatsApp, el libro de visitas), el QR y el pie con el sitio. El teléfono de WhatsApp sale de `config/sitio.whatsapp`: Mauro pidió que sea el de Flor, en Brasil (el que tiene cargado el sitio es +55), y se imprime como +55 DD 9XXXX-XXXX; si cambia, se cambia en `config/sitio`.
 - **El QR es el de siempre**: `la-casa.html?k=<clave>` (misma dirección base que «Claves y QR», misma corrección de errores alta). Cada cartel usa la **clave activa y vigente más nueva de ESE alojamiento** (`claves_recuerdos`); el que no tiene, ofrece «Crear la clave de este alojamiento»
   (la misma clave de 12 caracteres con prefijo `cvc-`). **La clave nunca está escrita en el cartel ni en ningún archivo**: se arma en el navegador con la sesión de quien imprime. Hay casillas para imprimir sólo algunos.
 - **Imprimir**: A4, escala 100 %, con «Gráficos de fondo» activado (si no, el fondo y la franja salen en blanco). Se verificó que el QR de un cartel impreso a PDF se lee y devuelve la dirección esperada.
