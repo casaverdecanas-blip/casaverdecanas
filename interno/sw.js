@@ -616,7 +616,8 @@
 //   Parrillero y la reserva probable de cada huésped; clientes.html con el idioma; textos-sitio.js +52 claves por idioma. Reglas nuevas.
 // v169 (15-dic-2026) — la tarjeta del huésped sigue la estadía en curso (la-casa-4), registro rápido con nombre + mail o WhatsApp (recuerdos-4)
 // y buzón PRIVADO de sugerencias (sugerencias/, solapa nueva en recuerdos.html del panel). Reglas: publicar interno/firestore.rules.
-const VERSION = 'cv2-shell-v169';
+// v170 (19-dic-2026) — clientes.html: el nombre largo ya no se parte en vertical (los chips pasan a otra línea).
+const VERSION = 'cv2-shell-v170';
 
 const SHELL = [
   './',

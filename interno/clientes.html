@@ -12,8 +12,10 @@
 <style>
   .cli { background: #fff; border: 1px solid var(--linea); border-radius: var(--radio);
     padding: 11px 12px; margin: 7px 0; box-shadow: var(--sombra); cursor: pointer; }
-  .cli .fila1 { display: flex; align-items: center; gap: 8px; }
-  .cli .fila1 b { flex: 1; overflow-wrap: anywhere; }
+  /* Los chips (país, idioma, origen, reservas) pasan a otra línea en vez de aplastar el nombre hasta partirlo letra por letra. */
+  .cli .fila1 { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; }
+  .cli .fila1 b { flex: 1 1 11rem; min-width: min(11rem, 100%); overflow-wrap: break-word; }
+  .cli .fila1 .chip, .cli .fila1 .texto-gris { flex: 0 0 auto; }
   .cli .contacto { display: flex; gap: 12px; flex-wrap: wrap; font-size: .82rem;
     color: var(--gris); margin-top: 4px; }
   .cli .contacto a { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
