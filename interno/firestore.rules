@@ -1185,6 +1185,26 @@ service cloud.firestore {
                     && request.resource.data.estado in ['nuevo', 'respondido', 'descartado'];
     }
 
+    // [RESPUESTAS] (respuestas-1, 20-dic-2026). Mauro: «que la rutina ordene todas
+    // las consultas que el Redmi 13C les da de las notificaciones y prepare una
+    // respuesta para que Flor pueda responder en dos clics, pudiendo editar primero
+    // el mensaje y que revise precios y disponibilidad por consulta». Las crea y
+    // borra el agente (por el comodín de esAgente() de arriba); las lee y marca
+    // quien atiende huéspedes. Llevan lo que escribió un tercero (LGPD): por eso
+    // sólo las ve quien atiende huéspedes (no todo el equipo), vencen a los 7 días
+    // y no tienen copia en `_historial`. Quien atiende sólo puede cambiar el texto
+    // EDITADO (el borrador original queda) y el estado; mandar lo manda una persona.
+    match /respuestas/{id} {
+      allow read: if atiendeHuespedes();
+      allow update: if atiendeHuespedes()
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['editado', 'estado', 'atendidoPor', 'atendidoEn'])
+                    && request.resource.data.estado in ['nuevo', 'enviado', 'descartado']
+                    && (!('editado' in request.resource.data)
+                        || (request.resource.data.editado is string
+                            && request.resource.data.editado.size() <= 3000));
+    }
+
     // [BUSQUEDA] (pizarra-46, 20-oct-2026). Qué pedidos de alquiler se buscan
     // ahora en Facebook: un solo documento, `actual`. Lo cambia quien tiene el
     // permiso de reservas; lo lee el equipo (la Pizarra lo usa al leer la

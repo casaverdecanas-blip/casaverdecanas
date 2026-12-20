@@ -10,7 +10,8 @@
 // La historia de cada versión vive en el repo privado de documentación
 // (casaverde/SW-HISTORIA.md), desde el 20-dic-2026 (privacidad).
 // v172 (20-dic-2026) — documentación al repo privado; sólo comentarios.
-const VERSION = 'cv2-shell-v174';   // recuerdos-5 (20-dic-2026): recuerdo en un solo paso + enlace opcional
+// v175 (20-dic-2026) — respuestas.html al shell (respuestas-1). La v174 fue de recuerdos-5 (recuerdo en un solo paso + enlace opcional).
+const VERSION = 'cv2-shell-v175';
 
 const SHELL = [
   './',
@@ -30,6 +31,7 @@ const SHELL = [
   './gestion-sesiones.html',
   './avisos.html',
   './pedidos-alquiler.html',
+  './respuestas.html',
   './usuarios.html',
   './manual.html',
   './reservas.html',

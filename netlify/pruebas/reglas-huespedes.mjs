@@ -29,6 +29,7 @@ await env.withSecurityRulesDisabled(async (c) => { const d = c.firestore();
   await setDoc(doc(d, "config/integraciones"), { x: 1 });
   await setDoc(doc(d, "avisos_contacto/u1"), { tel: "1" });
   await setDoc(doc(d, "reservas/x1"), { cabanaId: "c1" });
+  await setDoc(doc(d, "respuestas/q1"), { canal: "whatsapp", para: "Ana", consulta: "¿Hay lugar en enero?", borrador: "Hola Ana", estado: "nuevo", cuando: 1 });
 });
 const db = (uid) => env.authenticatedContext(uid).firestore();
 const anon = env.unauthenticatedContext().firestore();
@@ -110,6 +111,25 @@ await t("una ficha sin permisos no anota como equipo", assertFails(setDoc(doc(db
 await t("un huésped no se hace pasar por el equipo", assertFails(setDoc(doc(db("g3"), "parrillero", dia(8) + "_noche"), { fecha: dia(8), franja: "noche", cabanaId: "c1", uid: "g3", creadoEn: serverTimestamp(), origen: "equipo" })));
 await t("reservas cancela la del equipo", assertSucceeds(deleteDoc(doc(db("res"), "parrillero/" + T2))));
 await t("nadie EDITA una reserva (se cancela y se hace otra)", assertFails(setDoc(doc(db("adm"), "parrillero", T2), { fecha: dia(7), franja: "mediodia", cabanaId: "c1", uid: "adm", creadoEn: serverTimestamp(), origen: "equipo" }).then(() => updateDoc(doc(db("adm"), "parrillero", T2), { cabanaId: "c2" }))));
+
+console.log("Respuestas a consultas de huéspedes [RESPUESTAS] (respuestas-1, 20-dic-2026)");
+await t("huespedes lee las respuestas", assertSucceeds(getDoc(doc(db("hue"), "respuestas/q1"))));
+await t("reservas las lee", assertSucceeds(getDoc(doc(db("res"), "respuestas/q1"))));
+await t("una ficha sin permisos NO las lee (es lo que escribió un tercero)", assertFails(getDoc(doc(db("comun"), "respuestas/q1"))));
+await t("un huésped anónimo no las lee", assertFails(getDoc(doc(db("g1"), "respuestas/q1"))));
+await t("sin sesión, no", assertFails(getDoc(doc(anon, "respuestas/q1"))));
+await t("quien atiende edita el texto y marca enviada", assertSucceeds(updateDoc(doc(db("hue"), "respuestas/q1"), { editado: "Hola Ana, sí", estado: "enviado", atendidoPor: "Flor", atendidoEn: serverTimestamp() })));
+await t("no puede tocar el borrador original", assertFails(updateDoc(doc(db("hue"), "respuestas/q1"), { borrador: "otro" })));
+await t("ni lo que escribió el huésped", assertFails(updateDoc(doc(db("hue"), "respuestas/q1"), { consulta: "otra cosa" })));
+await t("un estado inventado, no", assertFails(updateDoc(doc(db("hue"), "respuestas/q1"), { estado: "borrada" })));
+await t("el texto editado no pasa de 3000", assertFails(updateDoc(doc(db("hue"), "respuestas/q1"), { editado: "x".repeat(3001) })));
+await t("una ficha sin permisos no la marca", assertFails(updateDoc(doc(db("comun"), "respuestas/q1"), { estado: "descartado" })));
+await t("el equipo no crea respuestas (las prepara el agente)", assertFails(setDoc(doc(db("hue"), "respuestas/q2"), { para: "Ana", estado: "nuevo" })));
+await t("el equipo no las borra", assertFails(deleteDoc(doc(db("hue"), "respuestas/q1"))));
+if (AGENTE) {
+  await t("el agente las crea", assertSucceeds(setDoc(doc(db(AGENTE), "respuestas/q3"), { canal: "whatsapp", para: "Luis", consulta: "hola", borrador: "Hola", estado: "nuevo", cuando: 2 })));
+  await t("el agente las lee y las borra (vencen a los 7 días)", assertSucceeds((async () => { await getDoc(doc(db(AGENTE), "respuestas/q3")); await deleteDoc(doc(db(AGENTE), "respuestas/q3")); })()));
+}
 
 await env.cleanup();
 console.log(`\n${ok} pasan, ${mal} fallan`);

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CasaVerde 2.0 · Respuestas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+<link rel="stylesheet" href="design-system.css">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a27">
+<style>
+  /* respuestas-1 (20-dic-2026). Mauro: «que la rutina ordene todas las consultas
+     que el Redmi 13C les da de las notificaciones y prepare una respuesta para que
+     Flor pueda responder en dos clics. Pudiendo editar primero el mensaje y que
+     revise precios y disponibilidad por consulta. Tanto para Flor como para Mauro».
+     Cada consulta trae su borrador (lo prepara Claude en la ronda, con el precio y la
+     disponibilidad ya revisados), un cuadro para editarlo y UN botón: copia el texto y
+     abre WhatsApp con el mensaje escrito; mandarlo lo hace la persona. Lo que escribió
+     el huésped es un dato de un tercero: sólo lo ve quien atiende huéspedes y vence
+     a los 7 días. */
+  .cuenta { display: flex; gap: 10px; margin: 4px 0 10px; }
+  .cuenta div { flex: 1; background: #fff; border: 1px solid var(--linea); border-radius: var(--radio);
+    padding: 10px 12px; text-align: center; }
+  .cuenta b { display: block; font-size: 1.6rem; color: var(--verde); line-height: 1.1; }
+  .cuenta small { color: var(--gris); font-size: .76rem; }
+  .nota { color: var(--gris); font-size: .82rem; margin: -4px 0 8px; }
+  .filtros { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .filtros button { min-height: 40px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid var(--linea); background: #fff; font: inherit; cursor: pointer; }
+  .filtros button.activo { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .resp { background: #fff; border: 1px solid var(--linea); border-radius: var(--radio);
+    padding: 12px 14px; margin: 10px 0; box-shadow: var(--sombra); }
+  .resp.atendida { opacity: .65; }
+  .resp-cab { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .resp-cab b { font-size: .98rem; overflow-wrap: anywhere; }
+  .resp-cab small { color: var(--gris); font-size: .78rem; flex: 0 0 auto; }
+  .canal { display: inline-block; font-size: .7rem; padding: 1px 8px; border-radius: 999px; background: var(--verde-claro);
+    margin-left: 6px; vertical-align: 2px; font-weight: 600; }
+  .consulta { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .88rem; line-height: 1.45; margin: 8px 0;
+    color: #333; border-left: 3px solid var(--linea); padding-left: 10px; }
+  .consulta.corto { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+  .chequeo { background: #f4f7f2; border: 1px solid var(--linea); border-radius: 10px; padding: 8px 11px;
+    font-size: .84rem; white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
+  .chequeo b { display: block; font-size: .74rem; margin-bottom: 3px; color: var(--gris); text-transform: uppercase; letter-spacing: .03em; }
+  .vivo { border-radius: 10px; padding: 7px 10px; font-size: .84rem; margin: 6px 0; }
+  .vivo.libre { background: #e7f4e4; border: 1px solid #9cc79a; }
+  .vivo.lleno { background: #fbe9e7; border: 1px solid #e3a59d; }
+  .resp textarea { width: 100%; min-height: 150px; font: inherit; font-size: .95rem; line-height: 1.4; border: 1px solid var(--linea);
+    border-radius: 10px; padding: 10px; box-sizing: border-box; resize: vertical; }
+  .resp-pie { display: flex; justify-content: space-between; gap: 8px; font-size: .74rem; color: var(--gris); margin: 3px 0 0; }
+  .resp-acc { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .resp-acc .btn { min-height: 44px; }
+  .pregunta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: .88rem; }
+  .quien { font-size: .76rem; color: var(--gris); margin-top: 6px; }
+  .vacio { text-align: center; color: var(--gris); padding: 28px 10px; }
+</style>
+</head>
+<body>
+
+<div id="nav"></div>
+
+<div class="contenedor">
+  <h1>Respuestas</h1>
+  <div class="cuenta" id="cuenta"></div>
+  <p class="nota">Consultas de huéspedes que llegaron al teléfono de captura (WhatsApp, Airbnb…). Claude
+    prepara cada respuesta con el precio y la disponibilidad ya revisados; vos la leés, la editás si hace falta
+    y tocás <b>Copiar y abrir WhatsApp</b>: se abre con el mensaje escrito, elegís el chat y lo enviás.
+    Mandarlo lo hace una persona. Se borran solas a los 7 días.
+    <br><small id="sello" style="font-size:.72rem;"></small></p>
+
+  <div class="filtros" id="filtros">
+    <button data-f="nuevo" class="activo">Por responder</button>
+    <button data-f="enviado">Enviadas</button>
+    <button data-f="todos">Todas</button>
+  </div>
+
+  <div id="lista"><p class="vacio">Cargando…</p></div>
+</div>
+
+<script type="module">
+// Regla del 2.0 (§3.2): definiciones primero, cargas y suscripciones AL FINAL.
+import {
+  db, collection, doc, query, orderBy, limit, onSnapshot, updateDoc, serverTimestamp
+} from './firebase-init.js';
+import { CV2 } from './nucleo.js';
+
+CV2.registrarSW();
+const u = await CV2.verificarAuth();
+CV2.renderNav('respuestas');
+
+const $ = (id) => document.getElementById(id);
+const esc = CV2.esc;
+let filtro = 'nuevo';
+let respuestas = [];
+let ocupadas = [], cabanas = [];
+const local = {};            // lo que se está escribiendo y todavía no se guardó (id → texto)
+const ult = {};              // lo último que se mandó a guardar (id → texto): evita guardar dos veces lo mismo mientras vuelve el snapshot
+let preguntando = '';        // la que se abrió con «Copiar y abrir» y espera el «¿la mandaste?»
+const hoyIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+const CANALES = { whatsapp: 'WhatsApp', airbnb: 'Airbnb', otro: 'Consulta' };
+const guardado = (r) => (r.editado !== undefined && r.editado !== '' ? r.editado : (r.borrador || ''));
+const actual = (r) => (local[r.id] !== undefined ? local[r.id] : guardado(r));
+const sinAtender = (r) => (r.estado || 'nuevo') === 'nuevo';
+const diaCorto = (ms) => {
+  if (!ms) return '';
+  const d = new Date(ms), hoy = new Date();
+  return (d.toDateString() === hoy.toDateString() ? 'hoy' : d.toLocaleDateString('es', { day: 'numeric', month: 'short' }))
+    + ' ' + d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+};
+
+// La disponibilidad de AHORA (el chequeo que dejó Claude es de cuando preparó el borrador).
+function vivo(r) {
+  if (!CV2.huecoDelPedido || !r.desde || !r.hasta) return '';
+  const h = CV2.huecoDelPedido({ desde: r.desde, hasta: r.hasta, personas: r.personas }, ocupadas, cabanas, hoyIso());
+  return h ? '<div class="vivo libre">🟢 Ahora: ' + esc(h.texto) + '</div>'
+    : '<div class="vivo lleno">🔴 Ahora no hay lugar para esas fechas con esa cantidad de personas. Revisá antes de mandar.</div>';
+}
+
+function pintarCuenta() {
+  const nuevas = respuestas.filter(sinAtender);
+  const hoy = respuestas.filter((r) => r.estado === 'enviado' && Date.now() - (r.atendidoEn?.toMillis?.() || 0) < 864e5).length;
+  $('cuenta').innerHTML = '<div><b>' + nuevas.length + '</b><small>por responder</small></div>'
+    + '<div><b>' + nuevas.filter((r) => r.chequeo).length + '</b><small>con precio y fechas revisados</small></div>'
+    + '<div><b>' + hoy + '</b><small>enviadas hoy</small></div>';
+}
+
+function tarjeta(r) {
+  const estado = r.estado || 'nuevo';
+  const id = esc(r.id);
+  const abre = r.canal === 'airbnb' ? 'Copiar y abrir Airbnb' : 'Copiar y abrir WhatsApp';
+  const original = r.borrador || '';
+  const txt = actual(r);
+  let cuerpo;
+  if (estado === 'nuevo') {
+    cuerpo = '<textarea data-texto="' + id + '" maxlength="3000" aria-label="Respuesta a ' + esc(r.para || '') + '">' + esc(txt) + '</textarea>'
+      + '<div class="resp-pie"><span>Editá lo que haga falta: se guarda solo.</span><span>' + txt.length + ' caracteres</span></div>'
+      + (preguntando === r.id
+          ? '<div class="pregunta">¿La mandaste?'
+            + '<button class="btn btn-primario" data-estado="enviado" data-id="' + id + '">Sí, enviada</button>'
+            + '<button class="btn" data-todavia>Todavía no</button></div>'
+          : '<div class="resp-acc">'
+            + '<button class="btn btn-primario" data-abrir="' + id + '"><span class="material-icons">send</span>' + abre + '</button>'
+            + (txt !== original && original ? '<button class="btn" data-original="' + id + '">Volver al original</button>' : '')
+            + '<button class="btn" data-estado="descartado" data-id="' + id + '">Descartar</button></div>');
+  } else {
+    cuerpo = '<div class="consulta">' + esc(r.editado || r.borrador || '') + '</div>'
+      + '<div class="resp-acc"><button class="btn" data-estado="nuevo" data-id="' + id + '">Volver a por responder</button></div>'
+      + '<div class="quien">' + (estado === 'enviado' ? 'Enviada' : 'Descartada') + (r.atendidoPor ? ' por ' + esc(r.atendidoPor) : '') + '</div>';
+  }
+  return '<div class="resp ' + (estado !== 'nuevo' ? 'atendida' : '') + '">'
+    + '<div class="resp-cab"><span><b>' + esc(r.para || 'Sin nombre') + '</b><span class="canal">' + esc(CANALES[r.canal] || r.canal || 'Consulta') + '</span></span>'
+    + '<small>' + esc(diaCorto(r.cuando)) + '</small></div>'
+    + '<div class="consulta corto" data-abre>' + esc(r.consulta || '') + '</div>'
+    + (estado === 'nuevo' && r.chequeo ? '<div class="chequeo"><b>Lo que revisó Claude</b>' + esc(r.chequeo) + '</div>' : '')
+    + (estado === 'nuevo' ? vivo(r) : '')
+    + cuerpo + '</div>';
+}
+
+function pintar() {
+  pintarCuenta();
+  const lista = respuestas.filter((r) => filtro === 'todos' || (filtro === 'nuevo' ? sinAtender(r) : r.estado === filtro))
+    .sort((a, b) => (filtro === 'nuevo' ? (a.cuando || 0) - (b.cuando || 0) : (b.cuando || 0) - (a.cuando || 0)));
+  $('lista').innerHTML = lista.length ? lista.map(tarjeta).join('')
+    : '<p class="vacio">' + (filtro === 'nuevo' ? 'No hay consultas por responder.' : 'Nada por acá todavía.') + '</p>';
+}
+
+// Sólo estos campos: la regla no deja tocar el borrador original ni lo que escribió el huésped.
+async function guardar(id, campos) {
+  try { await updateDoc(doc(db, 'respuestas', id), campos); return true; }
+  catch (e) { CV2.toast('No se pudo guardar: ' + (e.code ?? e.message) + (e.code === 'permission-denied' ? ' (¿se publicaron las reglas nuevas?)' : ''), 'error'); return false; }
+}
+const guardarTexto = async (r, v) => { if ((ult[r.id] ?? guardado(r)) === v) return; ult[r.id] = v; if (!(await guardar(r.id, { editado: v }))) delete ult[r.id]; };
+const quien = () => CV2.usuario?.nombre || u?.email || '';
+const marcar = (id, estado) => guardar(id, { estado, atendidoPor: estado === 'nuevo' ? '' : quien(), atendidoEn: serverTimestamp() });
+
+$('filtros').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-f]');
+  if (!b) return;
+  filtro = b.dataset.f;
+  for (const x of $('filtros').querySelectorAll('button')) x.classList.toggle('activo', x === b);
+  pintar();
+});
+
+// Lo que se escribe se guarda al salir del cuadro, no en cada tecla (cada guardado despierta a los demás).
+$('lista').addEventListener('input', (e) => {
+  const t = e.target.closest('textarea[data-texto]');
+  if (t) local[t.dataset.texto] = t.value;
+});
+$('lista').addEventListener('focusout', async (e) => {
+  const t = e.target.closest('textarea[data-texto]');
+  if (!t) return;
+  const r = respuestas.find((x) => x.id === t.dataset.texto);
+  if (r) await guardarTexto(r, t.value);
+});
+
+$('lista').addEventListener('click', async (e) => {
+  const est = e.target.closest('[data-estado]');
+  if (est) { preguntando = ''; delete local[est.dataset.id]; await marcar(est.dataset.id, est.dataset.estado); return; }
+  if (e.target.closest('[data-todavia]')) { preguntando = ''; pintar(); return; }
+  const orig = e.target.closest('[data-original]');
+  if (orig) {
+    const r = respuestas.find((x) => x.id === orig.dataset.original);
+    if (!r) return;
+    delete local[r.id];
+    await guardar(r.id, { editado: r.borrador || '' });
+    pintar(); return;
+  }
+  const ab = e.target.closest('[data-abrir]');
+  if (ab) {
+    const r = respuestas.find((x) => x.id === ab.dataset.abrir);
+    if (!r) return;
+    const txt = actual(r);
+    // Se copia con la página todavía al frente y la ventana se abre en el mismo toque
+    // (después de un await el navegador puede bloquearla).
+    const copia = navigator.clipboard.writeText(txt);
+    let url = '';
+    if (r.canal === 'airbnb') url = 'https://www.airbnb.com/hosting/inbox';
+    else if (!r.canal || r.canal === 'whatsapp') {
+      // Con el número, abre ese chat; sin él (la notificación sólo trae el nombre), WhatsApp
+      // deja elegir el chat con el mensaje ya escrito.
+      url = 'https://wa.me/' + (/^[0-9]{8,15}$/.test(r.numero || '') ? r.numero : '') + '?text=' + encodeURIComponent(txt);
+    }
+    if (url) window.open(url, '_blank', 'noopener');
+    const directo = /^[0-9]{8,15}$/.test(r.numero || '') && r.canal !== 'airbnb';
+    try { await copia; CV2.toast(url ? (directo ? 'Copiado. Se abre el chat de ' + (r.para || 'la persona') + ' con el mensaje: enviá.' : 'Copiado. En ' + (r.canal === 'airbnb' ? 'Airbnb' : 'WhatsApp') + ': elegí el chat de ' + (r.para || 'la persona') + ' y enviá.') : 'Copiado.', 'ok'); }
+    catch { CV2.toast('No se pudo copiar: mantené apretado el texto y copialo.', 'error'); }
+    await guardarTexto(r, txt);
+    preguntando = r.id; pintar();
+    return;
+  }
+  const t = e.target.closest('[data-abre]');
+  if (t) t.classList.toggle('corto');
+});
+
+$('sello').textContent = 'pantalla: respuestas-1 · motor: ' + (CV2.VERSION ?? 'DESCONOCIDA — nucleo.js viejo');
+
+// ═══ Carga: en vivo, de a una lista ═══════════════════════
+onSnapshot(collection(db, 'disponibilidad'), (snap) => { ocupadas = snap.docs.map((d) => d.data()); pintar(); }, () => {});
+onSnapshot(collection(db, 'cabanas'), (snap) => { cabanas = snap.docs.map((d) => ({ id: d.id, ...d.data() })); pintar(); }, () => {});
+onSnapshot(query(collection(db, 'respuestas'), orderBy('cuando', 'desc'), limit(200)),
+  (snap) => {
+    respuestas = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    // No se repinta mientras alguien escribe en un cuadro: se perdería el cursor.
+    if (!document.activeElement || document.activeElement.tagName !== 'TEXTAREA') pintar(); else pintarCuenta();
+  },
+  (err) => {
+    $('lista').innerHTML = '<p class="vacio">No se pudieron leer las respuestas ('
+      + esc(err.code || err.message) + '). Si dice «permission-denied», faltan publicar las reglas nuevas o tu ficha no atiende huéspedes.</p>';
+  });
+</script>
+</body>
+</html>
