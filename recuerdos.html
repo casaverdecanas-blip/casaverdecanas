@@ -157,34 +157,27 @@
   </div>
 </footer>
 
-<!-- ═══ Paso 1 · quién sos ═══════════════════════════════════ -->
-<dialog id="mQuien">
-  <h2 data-r="q_t">Antes de escribir</h2>
-  <p class="sub" data-r="q_sub">Dejanos tu nombre y un contacto, así sabemos a quién agradecerle. El contacto no se publica.</p>
 
-<div id="formSimple">
-    <label for="inNombre" data-r="q_nombre">Tu nombre</label>
-    <input id="inNombre" type="text" maxlength="60" autocomplete="name" placeholder="Cómo querés firmar" data-r-ph="q_nombre_ph">
-    <label for="inContacto"><span data-r="q_contacto">Tu mail o tu WhatsApp</span> <span style="font-weight:400;color:var(--gris)" data-r="q_opc">(no se publica)</span></label>
-    <input id="inContacto" type="text" inputmode="email" maxlength="120" autocomplete="email" placeholder="nombre@mail.com · +55 48 99999-9999" data-r-ph="q_contacto_ph">
-  </div>
-
-  <div id="errQuien" class="aviso oculto"></div>
-
-  <div class="fila">
-    <button class="btn" id="cancelarQuien" data-r="cancelar">Cancelar</button>
-    <button class="btn btn-pri" id="seguirSimple" data-r="seguir">Seguir</button>
-  </div>
-</dialog>
 
 <!-- ═══ Paso 2 · el recuerdo ═════════════════════════════════ -->
 <dialog id="mEscribir">
   <h2 data-r="e_t">Tu recuerdo</h2>
   <p class="sub" id="subEscribir"></p>
 
-  <label for="inTexto" data-r="e_label">¿Qué te llevás de Casa Verde?</label>
+  <!-- recuerdos-5 (20-dic-2026): UN solo paso. Quién sos (nombre + un contacto) va arriba del mismo formulario. -->
+  <label for="inNombre" data-r="q_nombre">Tu nombre</label>
+  <input id="inNombre" type="text" maxlength="60" autocomplete="name" placeholder="Cómo querés firmar" data-r-ph="q_nombre_ph">
+  <label for="inContacto"><span data-r="q_contacto">Tu mail o tu WhatsApp</span> <span style="font-weight:400;color:var(--gris)" data-r="q_opc">(no se publica)</span></label>
+  <input id="inContacto" type="text" inputmode="email" maxlength="120" autocomplete="email" placeholder="nombre@mail.com · +55 48 99999-9999" data-r-ph="q_contacto_ph">
+
+
+  <label for="inTexto" style="margin-top:14px" data-r="e_label">¿Qué te llevás de Casa Verde?</label>
   <textarea id="inTexto" maxlength="600" placeholder="Contanos cómo la pasaste…" data-r-ph="e_ph"></textarea>
   <div class="contador"><span id="cuenta">0</span>/600</div>
+
+  <label for="inEnlace"><span data-r="l_t">¿Escribiste algo sobre tu estadía?</span> <span style="font-weight:400;color:var(--gris)" data-r="e_opc2">(opcional)</span></label>
+  <input id="inEnlace" type="url" inputmode="url" maxlength="300" placeholder="https://" autocomplete="off">
+  <p class="legal" style="margin-top:4px" data-r="l_p">Pegá el enlace a tu artículo, blog o publicación y lo mostramos junto a tu recuerdo (lo revisamos antes).</p>
 
   <!-- El alojamiento YA NO se elige: lo dice la clave del QR. -->
   <div class="donde oculto" id="donde"></div>
@@ -311,7 +304,7 @@ const TR = {
     bajadaOk: 'Gracias por escanear el código de tu alojamiento. Contanos cómo la pasaste.',
     dejar: '✍️ Dejar mi recuerdo', cargando: 'Cargando recuerdos…', portada: 'Portada',
     q_t: 'Antes de escribir', q_sub: 'Dejanos tu nombre y un contacto, así sabemos a quién agradecerle. El contacto no se publica.',
-    q_contacto: 'Tu mail o tu WhatsApp', q_contacto_ph: 'nombre@mail.com · +55 48 99999-9999', err_contacto: 'Dejanos un mail o un WhatsApp para poder agradecerte.', s_t: '¿Algo que podamos mejorar?', s_ph: 'Lo que quieras contarnos, sólo lo leemos nosotros…', s_p: 'Esto no se publica: lo leemos solamente nosotros. Tus comentarios nos ayudan a mejorar, ¡gracias!', g_sug: 'Tus sugerencias nos ayudan a mejorar. ¡Gracias de corazón!', err_vacio: 'Escribí tu recuerdo o una sugerencia, aunque sean dos líneas.',
+    q_contacto: 'Tu mail o tu WhatsApp', q_contacto_ph: 'nombre@mail.com · +55 48 99999-9999', err_contacto: 'Dejanos un mail o un WhatsApp para poder agradecerte.', s_t: '¿Algo que podamos mejorar?', s_ph: 'Lo que quieras contarnos, sólo lo leemos nosotros…', s_p: 'Esto no se publica: lo leemos solamente nosotros. Tus comentarios nos ayudan a mejorar, ¡gracias!', g_sug: 'Tus sugerencias nos ayudan a mejorar. ¡Gracias de corazón!', err_vacio: 'Escribí tu recuerdo o una sugerencia, aunque sean dos líneas.', l_t: '¿Escribiste algo sobre tu estadía?', l_p: 'Pegá el enlace a tu artículo, blog o publicación y lo mostramos junto a tu recuerdo (lo revisamos antes).', err_enlace: 'El enlace tiene que empezar con https://', leer_pub: 'Leer su publicación ↗',
     google: 'Continuar con Google', simple: 'Solo con mi nombre', q_nombre: 'Tu nombre', q_nombre_ph: 'Cómo querés firmar',
     q_mail: 'Tu mail', q_opc: '(no se publica)', q_mail_ph: 'por si queremos agradecerte',
     cancelar: 'Cancelar', seguir: 'Seguir',
@@ -346,7 +339,7 @@ const TR = {
     bajadaOk: 'Obrigado por escanear o código da sua hospedagem. Conte para nós como foi.',
     dejar: '✍️ Deixar minha lembrança', cargando: 'Carregando lembranças…', portada: 'Página inicial',
     q_t: 'Antes de escrever', q_sub: 'Deixe seu nome e um contato, para sabermos a quem agradecer. O contato não é publicado.',
-    q_contacto: 'Seu e-mail ou WhatsApp', q_contacto_ph: 'nome@email.com · +55 48 99999-9999', err_contacto: 'Deixe um e-mail ou WhatsApp para podermos agradecer.', s_t: 'Algo que possamos melhorar?', s_ph: 'O que quiser nos contar, só nós lemos…', s_p: 'Isto não é publicado: só nós lemos. Seus comentários nos ajudam a melhorar, obrigada!', g_sug: 'Suas sugestões nos ajudam a melhorar. Obrigada de coração!', err_vacio: 'Escreva sua lembrança ou uma sugestão, nem que sejam duas linhas.',
+    q_contacto: 'Seu e-mail ou WhatsApp', q_contacto_ph: 'nome@email.com · +55 48 99999-9999', err_contacto: 'Deixe um e-mail ou WhatsApp para podermos agradecer.', s_t: 'Algo que possamos melhorar?', s_ph: 'O que quiser nos contar, só nós lemos…', s_p: 'Isto não é publicado: só nós lemos. Seus comentários nos ajudam a melhorar, obrigada!', g_sug: 'Suas sugestões nos ajudam a melhorar. Obrigada de coração!', err_vacio: 'Escreva sua lembrança ou uma sugestão, nem que sejam duas linhas.', l_t: 'Escreveu algo sobre sua estadia?', l_p: 'Cole o link do seu artigo, blog ou publicação e nós o mostramos junto da sua lembrança (revisamos antes).', err_enlace: 'O link precisa começar com https://', leer_pub: 'Ler a publicação ↗',
     google: 'Continuar com o Google', simple: 'Só com meu nome', q_nombre: 'Seu nome', q_nombre_ph: 'Como você quer assinar',
     q_mail: 'Seu e-mail', q_opc: '(não é publicado)', q_mail_ph: 'caso queiramos agradecer',
     cancelar: 'Cancelar', seguir: 'Continuar',
@@ -381,7 +374,7 @@ const TR = {
     bajadaOk: 'Thanks for scanning the code at your accommodation. Tell us how your stay was.',
     dejar: '✍️ Leave my memory', cargando: 'Loading memories…', portada: 'Home',
     q_t: 'Before you write', q_sub: 'Leave your name and a contact so we know who to thank. The contact is never published.',
-    q_contacto: 'Your email or WhatsApp', q_contacto_ph: 'name@mail.com · +55 48 99999-9999', err_contacto: 'Please leave an email or a WhatsApp number so we can thank you.', s_t: 'Anything we could improve?', s_ph: 'Whatever you would like to tell us, only we read it…', s_p: 'This is not published: only we read it. Your comments help us improve, thank you!', g_sug: 'Your suggestions help us improve. Thank you from the heart!', err_vacio: 'Please write your memory or a suggestion, even two lines.',
+    q_contacto: 'Your email or WhatsApp', q_contacto_ph: 'name@mail.com · +55 48 99999-9999', err_contacto: 'Please leave an email or a WhatsApp number so we can thank you.', s_t: 'Anything we could improve?', s_ph: 'Whatever you would like to tell us, only we read it…', s_p: 'This is not published: only we read it. Your comments help us improve, thank you!', g_sug: 'Your suggestions help us improve. Thank you from the heart!', err_vacio: 'Please write your memory or a suggestion, even two lines.', l_t: 'Did you write something about your stay?', l_p: 'Paste the link to your article, blog or post and we will show it next to your memory (we review it first).', err_enlace: 'The link must start with https://', leer_pub: 'Read their post ↗',
     google: 'Continue with Google', simple: 'Just with my name', q_nombre: 'Your name', q_nombre_ph: 'How you want to sign',
     q_mail: 'Your email', q_opc: '(never published)', q_mail_ph: 'in case we want to thank you',
     cancelar: 'Cancel', seguir: 'Continue',
@@ -599,6 +592,7 @@ function dibujarMuro() {
       ${f.foto ? `<img src="${esc(f.foto)}" alt="${esc(tr('recuerdo_de'))} ${esc(f.nombre)}" loading="lazy">` : ''}
       <div class="cuerpo">
         <p>${esc(f.texto)}</p>
+        ${f.enlace ? `<p><a href="${esc(f.enlace)}" target="_blank" rel="noopener nofollow ugc">${esc(tr('leer_pub'))}</a></p>` : ''}
         <div class="firma">
           <b>${esc(f.nombre)}</b>
           ${cab ? `<span>· ${esc(cab.nombre)}</span>` : ''}
@@ -622,6 +616,7 @@ async function pintarMuro() {
         nombre: x.nombre || '',
         texto: x.texto || '',
         foto: x.foto || '',
+        enlace: typeof x.enlace === 'string' && /^https:\/\//.test(x.enlace) ? x.enlace : '',
         cabanaId: x.cabanaId || '',
         ms: x.creadoEn?.toMillis?.() ?? 0
       });
@@ -649,56 +644,9 @@ async function cargarCabanas() {
 }
 
 // ── Paso 1 · quién sos ─────────────────────────────────────
-const errQuien = (m) => {
-  $('errQuien').textContent = m;
-  $('errQuien').classList.toggle('oculto', !m);
-};
-
 $('btnDejar').addEventListener('click', () => {
   if (!acceso || !acceso.ok) { pintarPuerta(); return; }
-  errQuien('');
-  $('mQuien').showModal();
-});
-
-$('cancelarQuien').addEventListener('click', () => $('mQuien').close());
-
-$('seguirSimple').addEventListener('click', async () => {
-  const nombre = $('inNombre').value.trim();
-  // Un solo campo de contacto: con arroba es un mail, si no tiene que ser un teléfono (8 a 15 cifras).
-  const contacto = $('inContacto').value.trim();
-  let email = '', telefono = '';
-  if (contacto.includes('@')) {
-    if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contacto)) email = contacto.slice(0, 120);
-  } else {
-    const cifras = contacto.replace(/\D/g, '');
-    if (/^[0-9+()\s.-]+$/.test(contacto) && cifras.length >= 8 && cifras.length <= 15) telefono = contacto.slice(0, 30);
-  }
-  if (nombre.length < 2) { errQuien(tr('err_nombre')); return; }
-  if (!email && !telefono) { errQuien(tr('err_contacto')); return; }
-  errQuien('');
-  $('seguirSimple').disabled = true;
-  try {
-    // Se pide sesión anónima si no hay ninguna O si la que hay no es
-    // anónima. Sin la segunda condición, un recuerdo escrito desde un
-    // navegador donde ya había otra sesión del mismo proyecto quedaba
-    // firmado con ESE uid — no con el del huésped.
-    if (!auth.currentUser || !auth.currentUser.isAnonymous) await signInAnonymously(auth);
-    persona = { nombre, email, telefono, proveedor: 'anonimo' };
-    abrirEscribir();
-  } catch (e) {
-    console.error('sesion anonima', e);
-    // 'admin-restricted-operation' es lo que devuelve Firebase moderno
-    // cuando el proveedor Anónimo está APAGADO. El archivo solo miraba el
-    // código viejo ('operation-not-allowed'), así que el caso más probable
-    // de todos caía en el mensaje genérico y no se podía distinguir.
-    const apagado = e.code === 'auth/operation-not-allowed'
-                 || e.code === 'auth/admin-restricted-operation';
-    errQuien(apagado
-      ? tr('err_apagado')
-      : tr('err_sesion') + ' (' + (e.code || e.message || 'sin código') + ').');
-  } finally {
-    $('seguirSimple').disabled = false;
-  }
+  abrirEscribir();
 });
 
 function entrarConGoogle(user) {
@@ -712,8 +660,7 @@ function entrarConGoogle(user) {
 
 // ── Paso 2 · escribir ──────────────────────────────────────
 function pintarEscribir() {
-  if (!persona) return;
-  $('subEscribir').textContent = tr('firmas') + ' ' + persona.nombre + '.';
+  if (persona) { $('inNombre').value = persona.nombre || ''; $('inContacto').value = persona.email || persona.telefono || ''; }   // Google/redirección: ya viene con nombre
   const cab = acceso && acceso.ok ? cabanas.find((c) => c.id === acceso.cabanaId) : null;
   if (cab) {
     $('donde').textContent = tr('donde') + ' ' + cab.nombre + '.';
@@ -725,13 +672,12 @@ function pintarEscribir() {
 
 function abrirEscribir() {
   if (!acceso || !acceso.ok) { pintarPuerta(); return; }
-  if ($('mQuien').open) $('mQuien').close();
   pintarEscribir();
   // Sin mail no hay novedades que ofrecer.
-  $('filaNovedades').classList.toggle('oculto', !(persona && (persona.email || persona.telefono)));
+  $('filaNovedades').classList.remove('oculto');
   $('errEscribir').classList.add('oculto');
   $('mEscribir').showModal();
-  $('inTexto').focus();
+  $('inNombre').focus();
 }
 
 $('inTexto').addEventListener('input', () => {
@@ -858,14 +804,30 @@ $('enviar').addEventListener('click', async () => {
     $('errEscribir').textContent = m;
     $('errEscribir').classList.toggle('oculto', !m);
   };
-  if (!texto && !sugerencia) { err(tr('err_vacio')); return; }
   if (!acceso || !acceso.ok) { err(tr('err_clave')); return; }
-  if (!auth.currentUser) { err(tr('err_sesion_cerrada')); return; }
+  // Quién sos: un nombre y UN contacto (con arroba es mail; si no, 8 a 15 cifras de teléfono).
+  const nombre = $('inNombre').value.trim();
+  const contacto = $('inContacto').value.trim();
+  let email = '', telefono = '';
+  if (contacto.includes('@')) {
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contacto)) email = contacto.slice(0, 120);
+  } else {
+    const cifras = contacto.replace(/\D/g, '');
+    if (/^[0-9+()\s.-]+$/.test(contacto) && cifras.length >= 8 && cifras.length <= 15) telefono = contacto.slice(0, 30);
+  }
+  const enlace = $('inEnlace').value.trim();
+  if (nombre.length < 2) { err(tr('err_nombre')); return; }
+  if (!email && !telefono) { err(tr('err_contacto')); return; }
+  if (!texto && !sugerencia) { err(tr('err_vacio')); return; }
+  if (enlace && !/^https:\/\/[^\s]+\.[^\s]+$/.test(enlace)) { err(tr('err_enlace')); return; }
 
   err('');
   $('enviar').disabled = true;
   $('enviar').textContent = tr('enviando');
   try {
+    // Se pide sesión anónima si no hay ninguna O si la que hay no es anónima (si no, el recuerdo quedaba firmado con OTRO uid).
+    if (!auth.currentUser || !(auth.currentUser.isAnonymous || persona)) await signInAnonymously(auth);
+    persona = { nombre, email, telefono, proveedor: persona && persona.proveedor === 'google' ? 'google' : 'anonimo' };
     let foto = null;
     if (texto && fotoFile) {
       $('enviar').textContent = tr('subiendo');
@@ -879,6 +841,7 @@ $('enviar').addEventListener('click', async () => {
       nombre: persona.nombre.slice(0, 60),
       email: (persona.email || '').slice(0, 120),
       telefono: (persona.telefono || '').slice(0, 30),
+      ...(enlace ? { enlace: enlace.slice(0, 300) } : {}),
       texto: texto.slice(0, 600),
       foto,
       cabanaId: acceso.cabanaId,
@@ -926,6 +889,8 @@ $('enviar').addEventListener('click', async () => {
       acceso = { ok: false, codigo: 'CLAVE_DESCONOCIDA' };
       pintarPuerta();
       err(tr('err_clave2'));
+    } else if (e.code === 'auth/operation-not-allowed' || e.code === 'auth/admin-restricted-operation') {
+      err(tr('err_apagado'));
     } else {
       // El mensaje de Cloudinary ya viene armado desde subirFoto(); para
       // cualquier otra cosa se agrega el código de Firebase, que es lo que

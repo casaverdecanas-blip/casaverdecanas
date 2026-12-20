@@ -724,7 +724,7 @@ service cloud.firestore {
       allow create: if logueado()
         && claveValida(request.resource.data.clave)
         && request.resource.data.keys().hasOnly(
-             ['nombre', 'email', 'telefono', 'texto', 'foto', 'cabanaId',
+             ['nombre', 'email', 'telefono', 'enlace', 'texto', 'foto', 'cabanaId',
               'estado', 'uid', 'proveedor', 'clave', 'claveEtiqueta', 'creadoEn'])
         && request.resource.data.keys().hasAll(
              ['nombre', 'texto', 'estado', 'uid', 'clave', 'creadoEn'])
@@ -741,6 +741,10 @@ service cloud.firestore {
         && request.resource.data.get('email', '').size() <= 120
         && request.resource.data.get('telefono', '') is string
         && request.resource.data.get('telefono', '').size() <= 30
+        // Enlace a una publicación propia del huésped (20-dic-2026): sólo https, y se ve recién cuando el equipo publica el recuerdo.
+        && request.resource.data.get('enlace', 'https://x') is string
+        && request.resource.data.get('enlace', 'https://x').size() <= 300
+        && request.resource.data.get('enlace', 'https://x').matches('https://[^ ]+')
         // Registro rápido (15-dic-2026): un nombre y UN contacto, mail o teléfono.
         && (request.resource.data.get('email', '').size() >= 5
          || request.resource.data.get('telefono', '').size() >= 8)

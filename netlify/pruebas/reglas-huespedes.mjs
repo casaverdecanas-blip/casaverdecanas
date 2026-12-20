@@ -52,6 +52,9 @@ await t("moderar dejando el teléfono en el documento público, no", assertFails
 const rec = (extra) => ({ nombre: "Ana", texto: "Lindo", estado: "pendiente", uid: "g1", clave: "cvc-buena00001", cabanaId: "c1", proveedor: "anonimo", creadoEn: serverTimestamp(), ...extra });
 await t("recuerdo con nombre y teléfono, sí", assertSucceeds(setDoc(doc(db("g1"), "recuerdos/n1"), rec({ telefono: "+55 48 99999-9999" }))));
 await t("recuerdo con nombre y mail, sí", assertSucceeds(setDoc(doc(db("g1"), "recuerdos/n2"), rec({ email: "ana@x.com" }))));
+await t("recuerdo con enlace https a su publicación, sí", assertSucceeds(setDoc(doc(db("g1"), "recuerdos/n4"), rec({ email: "ana@x.com", enlace: "https://editora.example/articulo" }))));
+await t("recuerdo con enlace que no es https, no", assertFails(setDoc(doc(db("g1"), "recuerdos/n5"), rec({ email: "ana@x.com", enlace: "javascript:alert(1)" }))));
+await t("recuerdo con enlace http sin cifrado, no", assertFails(setDoc(doc(db("g1"), "recuerdos/n6"), rec({ email: "ana@x.com", enlace: "http://x.com/a" }))));
 await t("recuerdo sin ningún contacto, no", assertFails(setDoc(doc(db("g1"), "recuerdos/n3"), rec({}))));
 await t("sugerencia con la clave del QR, sí", assertSucceeds(setDoc(doc(db("g1"), "sugerencias/s1"), { nombre: "Ana", texto: "Más almohadas", estado: "nueva", uid: "g1", clave: "cvc-buena00001", cabanaId: "c1", telefono: "+55 48 99999-9999", creadoEn: serverTimestamp() })));
 await t("sugerencia con una clave de baja, no", assertFails(setDoc(doc(db("g1"), "sugerencias/s2"), { nombre: "Ana", texto: "x", estado: "nueva", uid: "g1", clave: "cvc-baja000001", cabanaId: "c1", creadoEn: serverTimestamp() })));

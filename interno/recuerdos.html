@@ -404,6 +404,7 @@ async function cargar() {
             <b>${esc(r.nombre || 'Un huésped')}</b>
             ${r.email ? `<span>${esc(r.email)}</span>` : ''}
             ${r.telefono ? `<span>${esc(r.telefono)}</span>` : ''}
+            ${r.enlace ? `<a href="${esc(r.enlace)}" target="_blank" rel="noopener nofollow">🔗 enlace del huésped (revisalo antes de publicar)</a>` : ''}
             ${cab ? `<span>${esc(cab)}</span>` : ''}
             ${r.claveEtiqueta ? `<span>vino de: ${esc(r.claveEtiqueta)}</span>` : ''}
             <span>${esc(fecha)}</span>
