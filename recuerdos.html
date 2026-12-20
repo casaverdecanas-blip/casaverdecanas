@@ -302,6 +302,7 @@ const TR = {
   es: {
     volver: '‹ Volver al sitio', h1: 'Recuerdos de nuestros huéspedes', bajada: 'Momentos compartidos en Casa Verde Canas.',
     bajadaOk: 'Gracias por escanear el código de tu alojamiento. Contanos cómo la pasaste.',
+    bajadaInv: '¡Hola, {para}! Gracias por compartir tantos días con nosotros. Dejá tu recuerdo en un solo paso y, si querés, sumá el enlace a tu publicación.',
     dejar: '✍️ Dejar mi recuerdo', cargando: 'Cargando recuerdos…', portada: 'Portada',
     q_t: 'Antes de escribir', q_sub: 'Dejanos tu nombre y un contacto, así sabemos a quién agradecerle. El contacto no se publica.',
     q_contacto: 'Tu mail o tu WhatsApp', q_contacto_ph: 'nombre@mail.com · +55 48 99999-9999', err_contacto: 'Dejanos un mail o un WhatsApp para poder agradecerte.', s_t: '¿Algo que podamos mejorar?', s_ph: 'Lo que quieras contarnos, sólo lo leemos nosotros…', s_p: 'Esto no se publica: lo leemos solamente nosotros. Tus comentarios nos ayudan a mejorar, ¡gracias!', g_sug: 'Tus sugerencias nos ayudan a mejorar. ¡Gracias de corazón!', err_vacio: 'Escribí tu recuerdo o una sugerencia, aunque sean dos líneas.', l_t: '¿Escribiste algo sobre tu estadía?', l_p: 'Pegá el enlace a tu artículo, blog o publicación y lo mostramos junto a tu recuerdo (lo revisamos antes).', err_enlace: 'El enlace tiene que empezar con https://', leer_pub: 'Leer su publicación ↗',
@@ -337,6 +338,7 @@ const TR = {
   pt: {
     volver: '‹ Voltar ao site', h1: 'Lembranças dos nossos hóspedes', bajada: 'Momentos compartilhados na Casa Verde Canas.',
     bajadaOk: 'Obrigado por escanear o código da sua hospedagem. Conte para nós como foi.',
+    bajadaInv: 'Olá, {para}! Obrigado por compartilharem tantos dias conosco. Deixem sua lembrança em um único passo e, se quiserem, incluam o link da publicação.',
     dejar: '✍️ Deixar minha lembrança', cargando: 'Carregando lembranças…', portada: 'Página inicial',
     q_t: 'Antes de escrever', q_sub: 'Deixe seu nome e um contato, para sabermos a quem agradecer. O contato não é publicado.',
     q_contacto: 'Seu e-mail ou WhatsApp', q_contacto_ph: 'nome@email.com · +55 48 99999-9999', err_contacto: 'Deixe um e-mail ou WhatsApp para podermos agradecer.', s_t: 'Algo que possamos melhorar?', s_ph: 'O que quiser nos contar, só nós lemos…', s_p: 'Isto não é publicado: só nós lemos. Seus comentários nos ajudam a melhorar, obrigada!', g_sug: 'Suas sugestões nos ajudam a melhorar. Obrigada de coração!', err_vacio: 'Escreva sua lembrança ou uma sugestão, nem que sejam duas linhas.', l_t: 'Escreveu algo sobre sua estadia?', l_p: 'Cole o link do seu artigo, blog ou publicação e nós o mostramos junto da sua lembrança (revisamos antes).', err_enlace: 'O link precisa começar com https://', leer_pub: 'Ler a publicação ↗',
@@ -372,6 +374,7 @@ const TR = {
   en: {
     volver: '‹ Back to the site', h1: 'Memories from our guests', bajada: 'Moments shared at Casa Verde Canas.',
     bajadaOk: 'Thanks for scanning the code at your accommodation. Tell us how your stay was.',
+    bajadaInv: 'Hello, {para}! Thank you for sharing so many days with us. Leave your memory in a single step and, if you like, add the link to your post.',
     dejar: '✍️ Leave my memory', cargando: 'Loading memories…', portada: 'Home',
     q_t: 'Before you write', q_sub: 'Leave your name and a contact so we know who to thank. The contact is never published.',
     q_contacto: 'Your email or WhatsApp', q_contacto_ph: 'name@mail.com · +55 48 99999-9999', err_contacto: 'Please leave an email or a WhatsApp number so we can thank you.', s_t: 'Anything we could improve?', s_ph: 'Whatever you would like to tell us, only we read it…', s_p: 'This is not published: only we read it. Your comments help us improve, thank you!', g_sug: 'Your suggestions help us improve. Thank you from the heart!', err_vacio: 'Please write your memory or a suggestion, even two lines.', l_t: 'Did you write something about your stay?', l_p: 'Paste the link to your article, blog or post and we will show it next to your memory (we review it first).', err_enlace: 'The link must start with https://', leer_pub: 'Read their post ↗',
@@ -541,7 +544,9 @@ async function verificarClave(clave) {
     return {
       ok: true, clave,
       cabanaId: typeof x.cabanaId === 'string' ? x.cabanaId : '',
-      etiqueta: typeof x.etiqueta === 'string' ? x.etiqueta : ''
+      etiqueta: typeof x.etiqueta === 'string' ? x.etiqueta : '',
+      // recuerdos-6: una clave de INVITACIÓN personal («Invitación · Evaldo y familia (…)») recibe al huésped por su nombre.
+      para: ((typeof x.etiqueta === 'string' && x.etiqueta.match(/^Invitaci[oó]n\s*·\s*([^(]+?)\s*(?:\(|$)/)) || [])[1] || ''
     };
   } catch (e) {
     console.error('clave', e);
@@ -558,7 +563,7 @@ function pintarPuerta() {
   if (acceso && acceso.ok) {
     $('btnDejar').classList.remove('oculto');
     $('puerta').classList.add('oculto');
-    $('bajada').textContent = tr('bajadaOk');
+    $('bajada').textContent = acceso.para ? tr('bajadaInv').replace('{para}', acceso.para) : tr('bajadaOk');
     return;
   }
   $('bajada').textContent = tr('bajada');
@@ -660,6 +665,7 @@ function entrarConGoogle(user) {
 
 // ── Paso 2 · escribir ──────────────────────────────────────
 function pintarEscribir() {
+  if (!persona && acceso && acceso.para && !$('inNombre').value) $('inNombre').value = acceso.para;   // invitación: ya viene con su nombre
   if (persona) { $('inNombre').value = persona.nombre || ''; $('inContacto').value = persona.email || persona.telefono || ''; }   // Google/redirección: ya viene con nombre
   const cab = acceso && acceso.ok ? cabanas.find((c) => c.id === acceso.cabanaId) : null;
   if (cab) {
@@ -941,6 +947,8 @@ pintarPuerta();
 // 2) El muro, que se lee sin nada.
 if (sdkOk) { await cargarCabanas(); await pintarMuro(); }
 else { muroFalla = true; dibujarMuro(); }
+// Quien llega por el enlace de una invitación ve directo el formulario (un paso); si lo cierra, el botón grande de arriba lo vuelve a abrir.
+if (acceso.ok && acceso.para && claveURL) abrirEscribir();
 
 // 3) Vuelta de la redirección de Google (si la hubo). Va ÚLTIMO: abre
 //    el modal de escribir y necesita las cabañas ya cargadas.
