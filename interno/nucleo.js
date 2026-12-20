@@ -1636,7 +1636,7 @@ CV2.enviarWhatsApp = function (texto, contacto) {
   const cuerpo = { text: String(texto || '').slice(0, 900) };
   if (c.telefono && c.apikey) {
     // SIN el '+': la URL de ejemplo que el propio bot de CallMeBot entrega va
-    // con el número pelado ('phone=554891720737'), y esa es la que está
+    // con el número pelado ('phone=5548999990000'), y esa es la que está
     // probada. El '+' se guarda y se muestra porque se lee mejor, pero no
     // viaja. Verificado el 30-jul-2026 contra la respuesta real del bot.
     cuerpo.phone = String(c.telefono).replace(/[^\d]/g, '');

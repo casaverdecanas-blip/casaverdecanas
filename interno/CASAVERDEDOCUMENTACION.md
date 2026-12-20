@@ -9,6 +9,10 @@ conocimiento. Antes eran `CONVENCIONES.md`, `GUIA-SITIO-PUBLICO.md` y
 ---
 
 
+## Privacidad, 20-dic-2026 (`cv2-shell-v171`)
+
+Un número de teléfono real que servía de ejemplo en dos comentarios (`nucleo.js`, `avisos.html`) se cambió por uno de prueba (`5548999990000`). La regla común —en un repositorio público no van mails personales, teléfonos que no sean el contacto público del negocio, `uid` ni nombres de huéspedes o clientes, y los datos de prueba son inventados— está en `protocolos/PROTOCOLO-PRIVACIDAD.md` de `datos`, con su búsqueda (`herramientas/privacidad.mjs`). El historial de git todavía tiene lo anterior: limpiarlo es reescribirlo, y lo decide Mauro.
+
 ## La tarjeta según la estadía, el registro rápido y las sugerencias privadas, 15-dic-2026 (`la-casa-4`, `recuerdos-4`, `cv2-shell-v169`)
 
 - **Estadía en curso** (`la-casa.html`): con la clave del QR de su alojamiento, la Bienvenida dice hasta qué día se quedan y cuántas noches les quedan; el último día, y la víspera, el libro de visitas los invita a dejar su recuerdo antes de irse. Sale de `disponibilidad` (pública, sólo fechas, **sin nombres ni datos de nadie**): el bloque de ESA cabaña donde hoy cae adentro (con los bloques pegados como una sola estadía). Sin estadía en curso o sin datos, queda la interfaz general de siempre.
