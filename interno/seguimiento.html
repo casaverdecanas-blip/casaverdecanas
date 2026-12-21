@@ -135,6 +135,7 @@
   <div id="pPrev"></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
     <button class="btn" id="pVer">Ver qué detecta</button>
+    <button class="btn" id="pIA" title="Usa la IA gratuita de siempre: tapa teléfonos y mails antes de enviar"><span class="material-icons">auto_awesome</span> Interpretar con IA</button>
     <button class="btn btn-primario" id="pGuardar" disabled>Guardar</button>
     <button class="btn" id="pCerrar">Cerrar</button>
   </div>
@@ -155,7 +156,7 @@
 <script type="module">
 import { db, collection, doc, query, where, onSnapshot, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
-import { ESTADOS, ABIERTAS, CANALES, leerChat, ordenarChat, extraerInteres, idMensaje, paraSeguir, seguimientoSugerido, mensajeSeguimiento, soloDigitos, RESPUESTAS_DE_PARTIDA, comoTexto } from './seguimiento-core.js';
+import { ESTADOS, ABIERTAS, CANALES, leerChat, ordenarChat, extraerInteres, idMensaje, paraSeguir, seguimientoSugerido, mensajeSeguimiento, soloDigitos, RESPUESTAS_DE_PARTIDA, comoTexto, promptChat, leerRespuestaIA } from './seguimiento-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -309,8 +310,29 @@ function buscarPersona(tel, nombre) {
 }
 $('btnPegar').addEventListener('click', () => { $('pTexto').value = ''; $('pPrev').innerHTML = ''; $('pGuardar').disabled = true; plan = null; $('dPegar').showModal(); });
 $('pCerrar').addEventListener('click', () => $('dPegar').close());
-$('pVer').addEventListener('click', async () => {
+$('pVer').addEventListener('click', () => vistaPrevia(null));
+// La IA de siempre (`claude-proxy`, la de las facturas): devuelve una SUGERENCIA y quien carga la confirma.
+// Los teléfonos y mails se tapan antes de salir (promptChat).
+$('pIA').addEventListener('click', async () => {
+  const txt = $('pTexto').value.trim(); if (!txt) { CV2.toast('Pegá primero la conversación', 'error'); return; }
+  $('pIA').disabled = true; $('pPrev').innerHTML = '<div class="prev">Leyendo la conversación…</div>';
+  try {
+    const r = await fetch(CV2.NETLIFY + '/claude-proxy', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'gemini-2.5-flash-lite', max_tokens: 4000, messages: [{ role: 'user', content: [{ type: 'text', text: promptChat(txt, { hoy }) }] }] }) });
+    const j = await r.json();
+    const ia = leerRespuestaIA((j.content || []).map((x) => x.text || '').join(''), { hoy });
+    if (!ia) throw new Error('la IA no devolvió algo usable');
+    await vistaPrevia(ia);
+  } catch (e) { $('pPrev').innerHTML = '<div class="prev">La IA no pudo (' + esc(e.message) + '). Podés usar «Ver qué detecta», que lee los chats con el formato de WhatsApp sin IA.</div>'; }
+  finally { $('pIA').disabled = false; }
+});
+async function vistaPrevia(ia) {
   const o = ordenarChat(leerChat($('pTexto').value, { hoy }));
+  if (!o.mensajes.length && ia && ia.mensajes.length) { // sin el formato de WhatsApp: los ordena la IA
+    const m = ordenarChat(ia.mensajes.map((x) => ({ cuando: x.cuando, autor: x.de === 'casa' ? 'Casa Verde' : 'cliente', texto: x.texto })));
+    o.mensajes = m.mensajes;
+  }
+  if (!o.contacto.telefono) { const m = /\+?\d[\d\s().-]{8,}\d/.exec($('pTexto').value.replace(/\[\d{1,2}\/\d{1,2}[^\]]*\]/g, '')); if (m && soloDigitos(m[0]).length >= 10) o.contacto.telefono = soloDigitos(m[0]); } // un chat sin el formato de WhatsApp igual puede traer el teléfono
   if (!o.mensajes.length) { $('pPrev').innerHTML = '<div class="prev">No encontré mensajes. Tienen que empezar con la fecha y la hora, como <code>[17/12, 23:58] Nombre: …</code></div>'; $('pGuardar').disabled = true; return; }
   const ex = buscarPersona(o.contacto.telefono, o.contacto.nombre);
   const id = ex ? ex.id : (o.contacto.telefono ? 'w' + o.contacto.telefono : doc(collection(db, 'consultas')).id);
@@ -318,18 +340,20 @@ $('pVer').addEventListener('click', async () => {
   if (ex) { try { const s = await getDocs(query(collection(db, 'consultas_mensajes'), where('consultaId', '==', id))); s.forEach((d) => ya.add(d.id)); } catch (e) { /* se agrega todo */ } }
   const lista = o.mensajes.map((m) => ({ ...m, docId: idMensaje(m, id) }));
   const nuevos = lista.filter((m) => !ya.has(m.docId));
-  plan = { id, ex, o, nuevos, interes: extraerInteres(o.mensajes, { hoy }) };
+  plan = { id, ex, o, nuevos, ia, interes: extraerInteres(o.mensajes, { hoy }) };
+  if (ia) { if (ia.interes.desde) plan.interes = { ...plan.interes, ...ia.interes }; if (!o.contacto.nombre && ia.nombre) plan.interes.nombre = ia.nombre; }
   if (!o.contacto.nombre && plan.interes.nombre) o.contacto.nombre = plan.interes.nombre; // se presentó en el chat
   const i = plan.interes;
   $('pPrev').innerHTML = `<div class="prev"><b>${esc(o.contacto.nombre || CV2.telVisible(o.contacto.telefono) || 'Sin nombre')}</b>${o.contacto.nombre && o.contacto.telefono ? ' · ' + esc(CV2.telVisible(o.contacto.telefono)) : ''}<br>
     ${ex ? 'Ya estaba cargada: se completa su historial.' : 'Persona nueva.'} ${lista.length} mensajes, <b>${nuevos.length} nuevos</b>.<br>
+    ${ia ? 'Sugiere: ' + esc(ESTADOS[ia.estado]) + (ia.proximoSeguimiento ? ', seguir el ' + dmy(ia.proximoSeguimiento) : '') + (ia.resumen ? '<br><i>' + esc(ia.resumen) + '</i>' : '') + '<br>' : ''}
     ${i.desde ? 'Busca: ' + esc(dmy(i.desde) + ' → ' + dmy(i.hasta)) + (i.personas ? ' · ' + i.personas + ' personas' : '') + ' (se carga para que lo confirmes).' : 'No detecté fechas: se completan después.'}</div>`;
   $('pGuardar').disabled = !nuevos.length && !!ex;
-});
+}
 $('pGuardar').addEventListener('click', async () => {
   if (!plan) return; $('pGuardar').disabled = true;
   try {
-    const { id, ex, o, nuevos, interes } = plan;
+    const { id, ex, o, nuevos, interes, ia } = plan;
     for (let k = 0; k < nuevos.length; k += 200) {
       const b = writeBatch(db);
       for (const m of nuevos.slice(k, k + 200)) b.set(doc(db, 'consultas_mensajes', m.docId), { consultaId: id, cuando: m.cuando, de: m.de, texto: m.texto.slice(0, 4000), autor: m.autor.slice(0, 60), origen: 'pegado', creadoPor: u.uid, creadoEn: serverTimestamp() });
@@ -342,10 +366,11 @@ $('pGuardar').addEventListener('click', async () => {
       if (!ex.nombre && o.contacto.nombre) cambios.nombre = o.contacto.nombre;
       if (!ex.telefono && o.contacto.telefono) cambios.telefono = o.contacto.telefono;
       if (!ex.interes?.desde && interes.desde) cambios.interes = { ...(ex.interes || {}), desde: interes.desde, hasta: interes.hasta, personas: interes.personas || null };
+      if (ia && (ex.estado || 'nueva') === 'nueva') { cambios.estado = ia.estado; if (!ex.proximoSeguimiento && ia.proximoSeguimiento) cambios.proximoSeguimiento = ia.proximoSeguimiento; }
       await updateDoc(doc(db, 'consultas', id), cambios);
     } else {
-      await setDoc(doc(db, 'consultas', id), { nombre: o.contacto.nombre || '', telefono: o.contacto.telefono || '', email: '', canal: interes.canal || 'whatsapp', estado: 'nueva',
-        interes: { desde: interes.desde || null, hasta: interes.hasta || null, personas: interes.personas || null }, proximoSeguimiento: '', novedades: false, notas: '',
+      await setDoc(doc(db, 'consultas', id), { nombre: o.contacto.nombre || '', telefono: o.contacto.telefono || '', email: '', canal: interes.canal || 'whatsapp', estado: ia ? ia.estado : 'nueva',
+        interes: { desde: interes.desde || null, hasta: interes.hasta || null, personas: interes.personas || null }, proximoSeguimiento: ia?.proximoSeguimiento || '', novedades: false, notas: ia?.resumen || '',
         ...base, creadoEn: serverTimestamp(), creadoPor: u.uid });
     }
     $('dPegar').close(); CV2.toast(nuevos.length + ' mensajes guardados', 'success'); ir('conv');

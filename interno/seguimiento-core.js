@@ -140,3 +140,41 @@ export const RESPUESTAS_DE_PARTIDA = [
 
 /** Para pegar en una hoja o abrir en un editor: una respuesta por bloque. */
 export const comoTexto = (lista) => lista.map((r) => '/' + r.atajo + '\n' + r.texto).join('\n\n');
+
+// ── Interpretar un chat con la IA gratuita (la misma función `claude-proxy` que lee facturas) ──
+// La IA devuelve una SUGERENCIA estructurada; quien carga la confirma. Nada se manda sin pasar por acá:
+// los teléfonos se tapan ANTES de salir (la capa gratuita de Gemini puede usar lo que recibe para mejorar el modelo).
+
+/** Tapa teléfonos y mails: la IA no los necesita para entender la conversación. */
+export const taparContactos = (t) => String(t ?? '')
+  .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[mail]')
+  .replace(/\+?\d[\d\s().-]{7,}\d/g, (m) => (soloDigitos(m).length >= 8 && !/^\d{1,2}\/\d{1,2}/.test(m.trim()) ? '[tel]' : m));
+
+export const promptChat = (texto, { hoy } = {}) => `Sos el asistente de una casa de alquiler por temporada (Casa Verde Canas, Florianópolis). Te paso la copia de una conversación de WhatsApp entre «Casa Verde» (nosotros) y una persona interesada. Hoy es ${hoy || new Date().toISOString().slice(0, 10)}.
+Devolvé SOLO un JSON, sin texto antes ni después ni comillas de código, con esta forma exacta:
+{"nombre":"primer nombre o nombre y apellido si la persona se presentó, si no \\"\\"","mensajes":[{"cuando":"AAAA-MM-DD HH:MM","de":"cliente|casa","texto":"..."}],"interes":{"desde":"AAAA-MM-DD o null","hasta":"AAAA-MM-DD o null","personas":número o null},"estado":"nueva|en_conversacion|presupuesto|esperando|reservo|no_continuo|perdida","proximoSeguimiento":"AAAA-MM-DD o \\"\\"","resumen":"una frase: qué quiere, qué se le contestó y qué falta"}
+Reglas: conservá cada mensaje tal cual y en orden; las fechas sin año son del año que corresponda para que no queden en el pasado respecto de hoy; «de» es «casa» si escribió Casa Verde y «cliente» si escribió la otra persona; «estado» es «presupuesto» si ya se le dio un precio, «esperando» si la pelota está del lado de la persona, «reservo» sólo si confirmó; «proximoSeguimiento» es una semana antes de la fecha que busca, o dentro de 3 días si no hay fecha, y nunca en el pasado; no inventes nada que no esté en la conversación; no incluyas teléfonos.
+CONVERSACIÓN:
+${taparContactos(texto)}`;
+
+/** Lee lo que contestó la IA: tolera comillas de código y texto alrededor; devuelve null si no hay un JSON usable. */
+export function leerRespuestaIA(texto, { hoy } = {}) {
+  const ref = hoy || new Date().toISOString().slice(0, 10);
+  const crudo = String(texto ?? '');
+  const a = crudo.indexOf('{'), b = crudo.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  let j; try { j = JSON.parse(crudo.slice(a, b + 1)); } catch { return null; }
+  const iso = (v) => (/^\d{4}-\d\d-\d\d$/.test(v || '') ? v : null);
+  const hora = (v) => (/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d/.test(v || '') ? v.slice(0, 10) + ' ' + v.slice(11, 16) : null);
+  const desde = iso(j.interes?.desde), hasta = iso(j.interes?.hasta);
+  const pers = Number.isInteger(j.interes?.personas) && j.interes.personas >= 1 && j.interes.personas <= 30 ? j.interes.personas : null;
+  const seg = iso(j.proximoSeguimiento);
+  return {
+    nombre: typeof j.nombre === 'string' ? j.nombre.trim().slice(0, 80) : '',
+    mensajes: (Array.isArray(j.mensajes) ? j.mensajes : []).map((m) => ({ cuando: hora(m?.cuando), de: m?.de === 'casa' ? 'casa' : 'cliente', texto: String(m?.texto ?? '').trim().slice(0, 4000) })).filter((m) => m.cuando && m.texto),
+    interes: desde && hasta && desde < hasta ? { desde, hasta, personas: pers } : { desde: null, hasta: null, personas: pers },
+    estado: Object.keys(ESTADOS).includes(j.estado) ? j.estado : 'en_conversacion',
+    proximoSeguimiento: seg && seg >= ref ? seg : '',
+    resumen: typeof j.resumen === 'string' ? j.resumen.trim().slice(0, 300) : '',
+  };
+}

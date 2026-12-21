@@ -77,6 +77,7 @@
     border-top:1px solid var(--linea);padding-top:10px}
   .firma b{color:var(--selva-osc);font-size:.9rem}
   .firma span:last-child{margin-left:auto;white-space:nowrap}
+  .gracias{text-align:center;color:var(--gris);max-width:34rem;margin:28px auto 8px;line-height:1.6}
   .vacio{grid-column:1/-1;text-align:center;color:var(--gris);padding:40px 10px}
 
   dialog{border:0;border-radius:18px;padding:22px;width:min(500px,94vw);
@@ -146,6 +147,7 @@
   <div class="muro" id="muro">
     <div class="vacio" data-r="cargando">Cargando recuerdos…</div>
   </div>
+  <p class="gracias" data-r="gracias">Gracias a quienes nos dejan sus recuerdos: los valoramos muchísimo y nos alegra volver a pensar en esos momentos lindos compartidos. 💚</p>
 </div>
 
 <footer>
@@ -314,7 +316,7 @@ const TR = {
     novedades: 'Quiero recibir novedades y promociones de Casa Verde por el contacto que dejé. Me puedo dar de baja cuando quiera.',
     legal: 'Al enviarlo aceptás que publiquemos tu nombre, tu texto y tu foto en esta página. Lo revisamos antes de que aparezca. Además guardamos tu nombre, tu idioma y el alojamiento desde el que escribiste, para saber quién nos escribió. También guardamos tu mail o WhatsApp, que no se publica y sólo usamos para agradecerte (y para escribirte novedades si marcás la casilla de arriba). Lo que escribas en el cuadro de sugerencias tampoco se publica. Si querés que borremos tus datos, pedínoslo y lo hacemos.',
     enviar: 'Enviar', g_t: '¡Gracias por tu recuerdo!', g_sub: 'Lo revisamos y, si todo está bien, aparece acá en unas horas.',
-    g_etiq: 'Si querés, etiquetanos en tu foto:', g_ig: '@casaverdecanasvieiras en Instagram', cerrar: 'Cerrar',
+    gracias: 'Gracias a quienes nos dejan sus recuerdos: los valoramos muchísimo y nos alegra volver a pensar en esos momentos lindos compartidos. 💚', g_etiq: 'Si querés, etiquetanos en tu foto:', g_ig: '@casaverdecanasvieiras en Instagram', cerrar: 'Cerrar',
     SIN_CLAVE_t: 'Los recuerdos se dejan desde el alojamiento.',
     SIN_CLAVE_p: 'En tu cabaña hay un código QR. Escanealo con la cámara del teléfono y esta misma página se abre con el formulario habilitado. Si ya no estás alojado y querés dejarnos unas líneas, escribinos y lo publicamos nosotros.',
     CLAVE_DESCONOCIDA_t: 'Ese código no lo reconocemos.',
@@ -350,7 +352,7 @@ const TR = {
     novedades: 'Quero receber novidades e promoções da Casa Verde pelo contato que deixei. Posso cancelar quando quiser.',
     legal: 'Ao enviar, você aceita que publiquemos seu nome, seu texto e sua foto nesta página. Nós revisamos antes de aparecer. Também guardamos seu nome, seu idioma e a hospedagem de onde você escreveu, para sabermos quem nos escreveu. Também guardamos seu e-mail ou WhatsApp, que não é publicado e só usamos para agradecer (e para enviar novidades se você marcar a caixa acima). O que você escrever na caixa de sugestões também não é publicado. Se quiser que apaguemos seus dados, é só pedir.',
     enviar: 'Enviar', g_t: 'Obrigado pela sua lembrança!', g_sub: 'Vamos revisar e, se estiver tudo certo, ela aparece aqui em algumas horas.',
-    g_etiq: 'Se quiser, marque a gente na sua foto:', g_ig: '@casaverdecanasvieiras no Instagram', cerrar: 'Fechar',
+    gracias: 'Obrigado a quem nos deixa suas lembranças: valorizamos muito e ficamos felizes em reviver esses bons momentos compartilhados. 💚', g_etiq: 'Se quiser, marque a gente na sua foto:', g_ig: '@casaverdecanasvieiras no Instagram', cerrar: 'Fechar',
     SIN_CLAVE_t: 'As lembranças são deixadas a partir da hospedagem.',
     SIN_CLAVE_p: 'Na sua hospedagem há um código QR. Escaneie com a câmera do celular e esta mesma página abre com o formulário liberado. Se você já não está hospedado e quer nos deixar algumas linhas, escreva para nós e publicamos.',
     CLAVE_DESCONOCIDA_t: 'Não reconhecemos esse código.',
@@ -386,7 +388,7 @@ const TR = {
     novedades: 'I would like to receive news and offers from Casa Verde through the contact I left. I can unsubscribe at any time.',
     legal: 'By sending it you agree that we publish your name, your text and your photo on this page. We review it before it appears. We also keep your name, your language and the accommodation you wrote from, so we know who wrote to us. We also keep your email or WhatsApp, which is never published and only used to thank you (and to send news if you tick the box above). What you write in the suggestions box is not published either. If you want us to delete your data, just ask.',
     enviar: 'Send', g_t: 'Thank you for your memory!', g_sub: 'We will review it and, if all is well, it will appear here in a few hours.',
-    g_etiq: 'If you like, tag us in your photo:', g_ig: '@casaverdecanasvieiras on Instagram', cerrar: 'Close',
+    gracias: 'Thank you to everyone who leaves us their memories: we value them deeply and it makes us happy to remember those lovely shared moments. 💚', g_etiq: 'If you like, tag us in your photo:', g_ig: '@casaverdecanasvieiras on Instagram', cerrar: 'Close',
     SIN_CLAVE_t: 'Memories are left from your accommodation.',
     SIN_CLAVE_p: 'There is a QR code in your accommodation. Scan it with your phone camera and this same page opens with the form enabled. If you are no longer staying with us and would like to leave a few lines, write to us and we will publish them.',
     CLAVE_DESCONOCIDA_t: 'We do not recognise that code.',
@@ -545,7 +547,7 @@ async function verificarClave(clave) {
       ok: true, clave,
       cabanaId: typeof x.cabanaId === 'string' ? x.cabanaId : '',
       etiqueta: typeof x.etiqueta === 'string' ? x.etiqueta : '',
-      // recuerdos-6: una clave de INVITACIÓN personal («Invitación · Evaldo y familia (…)») recibe al huésped por su nombre.
+      // recuerdos-7: una clave de INVITACIÓN personal («Invitación · Evaldo y familia (…)») recibe al huésped por su nombre.
       para: ((typeof x.etiqueta === 'string' && x.etiqueta.match(/^Invitaci[oó]n\s*·\s*([^(]+?)\s*(?:\(|$)/)) || [])[1] || ''
     };
   } catch (e) {
@@ -571,7 +573,7 @@ function pintarPuerta() {
   $('btnDejar').classList.add('oculto');
   $('puerta').classList.remove('oculto');
   $('puerta').innerHTML = '<b>' + esc(tr(cod + '_t')) + '</b><p>' + esc(tr(cod + '_p')) + '</p>'
-    + '<span class="codigo">' + esc(acceso && acceso.codigo ? acceso.codigo : 'SIN_CLAVE') + '</span>'
+    + (cod !== 'SIN_CLAVE' ? '<span class="codigo">' + esc(acceso.codigo) + '</span>' : '')  // sin clave no hay nada que diagnosticar: el visitante no necesita ver el código
     + (ultimoFallo ? '<span class="codigo">' + esc(ultimoFallo) + '</span>' : '');
 }
 

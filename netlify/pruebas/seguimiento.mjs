@@ -1,6 +1,6 @@
 // Banco de interno/seguimiento-core.js — sin red ni npm:  node netlify/pruebas/seguimiento.mjs
 import assert from "node:assert/strict";
-import { leerChat, ordenarChat, extraerInteres, idMensaje, paraSeguir, seguimientoSugerido, mensajeSeguimiento, soloDigitos } from "../../interno/seguimiento-core.js";
+import { taparContactos, promptChat, leerRespuestaIA, leerChat, ordenarChat, extraerInteres, idMensaje, paraSeguir, seguimientoSugerido, mensajeSeguimiento, soloDigitos } from "../../interno/seguimiento-core.js";
 let ok = 0, mal = 0;
 const prueba = (n, f) => { try { f(); ok++; console.log("  ✓ " + n); } catch (e) { mal++; console.log("  ✗ " + n + "\n     " + e.message.split("\n")[0]); } };
 const CHAT = `[17/12, 23:58] +54 9 11 5555-0101: ¡Hola! Vi esta propiedad en Parairnos y me interesa del 17/01/2027 al 27/01/2027 (somos 4). En Parairnos figura a u$s 500 por las 10 noches: https://www.parairnos.com/alquiler/1.html
@@ -69,5 +69,20 @@ tengo disponible solo desde el 11 en adelante
   const o = ordenarChat(leerChat(C, { hoy: HOY }));
   assert.equal(o.mensajes.length, 5);
   assert.deepEqual(extraerInteres(o.mensajes, { hoy: HOY }), { desde: "2027-02-06", hasta: "2027-02-20", personas: 1, nombre: "Tomás" });
+});
+prueba("antes de salir a la IA se tapan teléfonos y mails, pero no las fechas ni las horas", () => {
+  const x = taparContactos("[17/12, 12:42] +54 9 11 5555-0202: mi mail es ana@correo.com y el 17/01/2027 al 27/01/2027");
+  assert.doesNotMatch(x, /5555|correo/); assert.match(x, /\[tel\]/); assert.match(x, /\[mail\]/); assert.match(x, /17\/01\/2027 al 27\/01\/2027/); assert.match(x, /\[17\/12, 12:42\]/);
+  assert.doesNotMatch(promptChat("+54 9 11 5555-0202: hola"), /5555/);
+});
+prueba("lee la respuesta de la IA aunque venga con comillas de código; descarta lo inservible", () => {
+  const r = leerRespuestaIA("```json\n" + JSON.stringify({ nombre: "Tomás", mensajes: [{ cuando: "2026-12-17 12:42", de: "cliente", texto: "hola" }, { cuando: "mal", de: "casa", texto: "x" }, { cuando: "2026-12-17 13:12", de: "casa", texto: "" }],
+    interes: { desde: "2027-02-06", hasta: "2027-02-20", personas: 1 }, estado: "presupuesto", proximoSeguimiento: "2027-01-30", resumen: "Quiere febrero, se le dio precio" }) + "\n```", { hoy: HOY });
+  assert.equal(r.mensajes.length, 1); assert.equal(r.estado, "presupuesto"); assert.equal(r.interes.desde, "2027-02-06"); assert.equal(r.proximoSeguimiento, "2027-01-30");
+});
+prueba("una respuesta rota o con valores inventados no se cuela", () => {
+  assert.equal(leerRespuestaIA("no pude", { hoy: HOY }), null);
+  const r = leerRespuestaIA('{"estado":"raro","proximoSeguimiento":"2020-01-01","interes":{"desde":"2027-03-10","hasta":"2027-03-01","personas":99},"mensajes":"x"}', { hoy: HOY });
+  assert.equal(r.estado, "en_conversacion"); assert.equal(r.proximoSeguimiento, ""); assert.equal(r.interes.desde, null); assert.equal(r.interes.personas, null); assert.deepEqual(r.mensajes, []);
 });
 console.log(`\n${ok} pasaron, ${mal} fallaron`); process.exit(mal ? 1 : 0);
