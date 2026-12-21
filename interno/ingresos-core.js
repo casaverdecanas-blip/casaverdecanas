@@ -1,4 +1,4 @@
-// ingresos-core.js — la cuenta del análisis de ingresos por franja de fechas. Sello: ingresos-1 (21-dic-2026).
+// ingresos-core.js — la cuenta del análisis de ingresos por franja de fechas. Sello: ingresos-2 (21-dic-2026: filtro por origen).
 // Puro: sin Firebase ni DOM (lo usan interno/ingresos.html y el banco netlify/pruebas/ingresos.mjs).
 //
 // Mauro: «actualizá en la página de Casa Verde las herramientas del artefacto para visualizar el análisis de ingresos
@@ -61,6 +61,9 @@ export function lineas(reservas, grupos) {
   return out;
 }
 
+/** ¿La línea pasa el filtro de origen? 'todos' (o vacío), 'airbnb' o 'directa' (todo lo que no es de Airbnb). */
+export const pasaOrigen = (l, origen) => !origen || origen === 'todos' || (origen === 'airbnb' ? l.origen === 'airbnb' : l.origen !== 'airbnb');
+
 /** Noches de [ini, fin) que caen dentro de [desde, hasta] (ambas incluidas, AAAA-MM-DD). */
 export function nochesDentro(ini, fin, desde, hasta) {
   const a = Math.max(dia(ini), dia(desde));
@@ -80,6 +83,7 @@ export function analizar(reservas, grupos, opciones) {
   const ordenCab = [];
   for (const c of cabanas) { if (c.activa === false) continue; ordenCab.push(c.id); porCab.set(c.id, { id: c.id, nombre: nombreDe(c), reservas: 0, noches: 0, usd: 0, brl: 0, otras: 0, sinPrecio: 0, airbnb: 0 }); }
   for (const l of lineas(reservas, grupos)) {
+    if (!pasaOrigen(l, opciones.origen)) continue;
     let parte = 1, n = l.noches;
     if (modo === 'noches') {
       n = nochesDentro(l.checkIn, l.checkOut, desde, hasta);
@@ -111,6 +115,7 @@ export function analizar(reservas, grupos, opciones) {
 /** Lo cobrado (pagos/) de los grupos de la franja, por moneda de la reserva. */
 export function cobrado(pagos, reservas, grupos, opciones) {
   const ids = new Set(lineas(reservas, grupos)
+    .filter((l) => pasaOrigen(l, opciones.origen))
     .filter((l) => opciones.modo === 'noches' ? nochesDentro(l.checkIn, l.checkOut, opciones.desde, opciones.hasta) > 0 : l.checkIn >= opciones.desde && l.checkIn <= opciones.hasta)
     .map((l) => l.grupoId));
   const por = { USD: 0, BRL: 0 };

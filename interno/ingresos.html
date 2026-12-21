@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#2d5a27">
 <!--
-  ingresos.html — el análisis de ingresos estimados por franja de fechas. Sello: ingresos-1 (21-dic-2026).
+  ingresos.html — el análisis de ingresos estimados por franja de fechas. Sello: ingresos-2 (21-dic-2026; filtro por origen: todas, Airbnb o directas).
 
   Mauro: «actualizá en la página de Casa Verde las herramientas del artefacto para visualizar el análisis de ingresos estimados por
   franja temporal seleccionada usando la información que se guarda en las reservas. Revisá las reservas».
@@ -64,6 +64,8 @@
       <div><label for="fHasta">Hasta</label><input type="date" id="fHasta"></div>
       <div><label for="fModo">Contar cada reserva</label>
         <select id="fModo"><option value="llegada">entera, por su llegada</option><option value="noches">prorrateada por noches</option></select></div>
+      <div><label for="fOrigen">Origen</label>
+        <select id="fOrigen"><option value="todos">Todas las reservas</option><option value="airbnb">Sólo Airbnb</option><option value="directa">Sólo directas</option></select></div>
       <div><label for="fCambio">Reales por dólar</label><input type="number" id="fCambio" step="0.0001" min="0" inputmode="decimal"></div>
     </div>
     <div class="atajos" id="atajos">
@@ -119,6 +121,7 @@ function aplicarAtajo(a) {
 }
 
 $('fCambio').value = leer('cambio') || String(CAMBIO_BASE.brlPorUsd);
+$('fOrigen').value = ['airbnb', 'directa'].includes(leer('origen')) ? leer('origen') : 'todos';
 $('fModo').value = leer('modo') === 'noches' ? 'noches' : 'llegada';
 $('fuenteCambio').textContent = 'Cambio de referencia cargado: ' + CAMBIO_BASE.fecha.split('-').reverse().join('/') + ', ' + CAMBIO_BASE.fuente + ' (R$ ' + nf2.format(CAMBIO_BASE.brlPorUsd) + '). Cambialo en el campo cuando quieras: queda guardado en este teléfono.';
 const a0 = leer('atajo') || 'temporada'; const [d0, h0] = rango(a0); $('fDesde').value = d0; $('fHasta').value = h0;
@@ -126,6 +129,7 @@ document.querySelectorAll('#atajos button').forEach((b) => b.classList.toggle('o
 document.getElementById('atajos').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) aplicarAtajo(b.dataset.a); });
 ['fDesde', 'fHasta'].forEach((id) => $(id).addEventListener('change', () => { document.querySelectorAll('#atajos button').forEach((b) => b.classList.remove('on')); pintar(); }));
 $('fModo').addEventListener('change', () => { guardar('modo', $('fModo').value); pintar(); });
+$('fOrigen').addEventListener('change', () => { guardar('origen', $('fOrigen').value); pintar(); });
 $('fCambio').addEventListener('input', () => { guardar('cambio', $('fCambio').value); pintar(); });
 
 function pintar() {
@@ -133,7 +137,7 @@ function pintar() {
   let desde = $('fDesde').value, hasta = $('fHasta').value;
   if (!desde || !hasta) { $('cuerpo').innerHTML = '<p class="sub">Elegí las dos fechas.</p>'; return; }
   if (desde > hasta) { [desde, hasta] = [hasta, desde]; }
-  const op = { desde, hasta, modo: $('fModo').value, cambio: $('fCambio').value, cabanas };
+  const op = { desde, hasta, modo: $('fModo').value, origen: $('fOrigen').value, cambio: $('fCambio').value, cabanas };
   const a = analizar(reservas, grupos, op);
   const cob = cobrado(pagos, reservas, grupos, op);
   const meses = porMes(reservas, grupos, op);
@@ -145,11 +149,11 @@ function pintar() {
       <div class="grande"><small>Total de la franja en dólares</small><b>${usd(a.suma.total)}</b></div>
       <div><small>Pactado en dólares</small><b>${usd(a.suma.usd)}</b></div>
       <div><small>Pactado en reales (≈ ${usd(a.suma.brlUsd)})</small><b>${brl(a.suma.brl)}</b></div>
-      <div><small>De ello, Airbnb (neto, en US$)</small><b>${usd(a.suma.airbnb)}</b></div>
+      ${op.origen === 'todos' ? `<div><small>De ello, Airbnb (neto, en US$)</small><b>${usd(a.suma.airbnb)}</b></div>` : ''}
       <div><small>${a.suma.reservas} reserva${a.suma.reservas === 1 ? "" : "s"} · ${a.suma.noches} noche${a.suma.noches === 1 ? "" : "s"}</small><b>${a.suma.noches ? usd(a.suma.total / a.suma.noches) : '—'}</b><small>por noche, en promedio</small></div>
     </div>
     ${aviso}
-    <div class="panel"><h2>Por cabaña</h2>
+    <div class="panel"><h2>Por cabaña${op.origen === 'airbnb' ? ' · sólo Airbnb' : op.origen === 'directa' ? ' · sólo directas' : ''}</h2>
       <div class="tabla"><table>
         <tr><th>Cabaña</th><th>Reservas</th><th>Noches</th><th>US$</th><th>R$</th><th>R$ → US$</th><th>Subtotal US$</th></tr>
         ${a.filas.map((f) => `<tr><td>${esc(f.nombre)}</td><td>${f.reservas}</td><td>${f.noches}</td><td>${f.usd ? usd(f.usd) : '—'}</td><td>${f.brl ? brl(f.brl) : '—'}</td><td>${f.brl ? usd(f.brlUsd) : '—'}</td><td class="sub">${usd(f.total)}</td></tr>`).join('')}

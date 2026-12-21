@@ -67,4 +67,12 @@ prueba("la revisión marca sin grupo, importe en cero, solapes y fechas raras; y
   const t = revisar(mala, [{ id: "g0", total: 0, moneda: "BRL" }]).map((x) => x.tipo);
   for (const k of ["sin-grupo", "sin-precio", "solape", "fechas"]) assert.ok(t.includes(k), k);
 });
+prueba("el filtro por origen separa Airbnb de directas y las dos partes suman el total", () => {
+  const o = { desde: "2027-01-01", hasta: "2027-02-28", cabanas, cambio: 5 };
+  const t = analizar(R, G, o).suma, ab = analizar(R, G, { ...o, origen: "airbnb" }).suma, di = analizar(R, G, { ...o, origen: "directa" }).suma;
+  assert.equal(ab.reservas, 1); assert.equal(ab.brl, 1400); assert.equal(ab.usd, 0);
+  assert.equal(di.usd, 400); assert.equal(di.reservas, 3);
+  assert.equal(Math.round((ab.total + di.total) * 100), Math.round(t.total * 100));
+  assert.deepEqual(cobrado([{ grupoId: "g1", monto: 100, moneda: "USD" }, { grupoId: "g2", monto: 500, moneda: "BRL" }], R, G, { ...o, origen: "airbnb", modo: "llegada" }), { USD: 0, BRL: 500 });
+});
 console.log(`\n${ok} pasaron, ${mal} fallaron`); process.exit(mal ? 1 : 0);
