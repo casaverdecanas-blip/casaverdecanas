@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CasaVerde 2.0 · Ingresos por cabaña</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="design-system.css">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a27">
+<!--
+  ingresos.html — el análisis de ingresos estimados por franja de fechas. Sello: ingresos-1 (21-dic-2026).
+
+  Mauro: «actualizá en la página de Casa Verde las herramientas del artefacto para visualizar el análisis de ingresos estimados por
+  franja temporal seleccionada usando la información que se guarda en las reservas. Revisá las reservas».
+  Lee `reservas/`, `grupos/` (importe y moneda), `pagos/` (lo cobrado) y `cabanas/`; NO escribe nada. La cuenta vive en
+  `ingresos-core.js` (banco netlify/pruebas/ingresos.mjs). Es plata del negocio: permiso `finanzas`.
+  Las reservas de Airbnb traen el neto («Tú ganas»); las directas, lo pactado. Los montos NO se guardan en el repositorio.
+-->
+<style>
+  .contenedor { padding-bottom: 40px; }
+  h1 { margin: 0; }
+  .sub { color: var(--gris); font-size: .86rem; margin: 2px 0 12px; line-height: 1.4; }
+  .panel { background: #fff; border: 1px solid var(--linea); border-radius: 14px; padding: 12px 14px; margin: 10px 0; box-shadow: var(--sombra); }
+  .panel h2 { margin: 0 0 8px; font-size: 1rem; }
+  .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .filtros label { display: block; font-size: .76rem; font-weight: 700; color: var(--gris); margin-bottom: 3px; }
+  .filtros input, .filtros select { width: 100%; box-sizing: border-box; padding: 10px; border: 1.5px solid var(--linea); border-radius: 12px; font: inherit; background: #fff; min-height: 44px; }
+  .atajos { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; }
+  .atajos button { border: 1.5px solid var(--linea); background: #fff; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: .82rem; cursor: pointer; min-height: 38px; }
+  .atajos button.on { background: var(--verde); color: #fff; border-color: var(--verde); }
+  .tot { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .tot div { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 10px 12px; }
+  .tot small { display: block; color: var(--gris); font-size: .74rem; }
+  .tot b { font-size: 1.15rem; }
+  .tot .grande b { font-size: 1.5rem; color: var(--verde); }
+  .tabla { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+  th, td { padding: 6px 5px; border-bottom: 1px solid var(--linea); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; white-space: normal; }
+  th { font-size: .74rem; color: var(--gris); font-weight: 700; }
+  tr.suma td { font-weight: 800; border-top: 2px solid var(--linea); }
+  td.sub { font-weight: 700; }
+  .barra { display: grid; grid-template-columns: minmax(70px, 34%) 1fr 84px; gap: 6px; align-items: center; font-size: .8rem; margin: 3px 0; }
+  .barra i { display: block; height: 12px; border-radius: 6px; background: #8fbf86; min-width: 2px; }
+  .barra span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .aviso { color: #7a5a00; background: #fff1c7; border-radius: 10px; padding: 8px 10px; font-size: .82rem; margin: 8px 0 0; }
+  .ok { color: var(--verde); font-weight: 700; font-size: .86rem; }
+  .linea { font-size: .8rem; color: var(--gris); margin: 6px 0 0; line-height: 1.4; }
+  ul.rev { margin: 6px 0 0; padding-left: 18px; font-size: .84rem; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div class="contenedor">
+  <h1>Ingresos por cabaña</h1>
+  <p class="sub">Lo pactado en las reservas, por franja de fechas. Las reservas de Airbnb entran por el neto que Airbnb paga (lo que
+  figura como «Tú ganas»), las directas por lo acordado. Lee lo que ya está guardado y no cambia nada.</p>
+
+  <div class="panel">
+    <div class="filtros">
+      <div><label for="fDesde">Desde</label><input type="date" id="fDesde"></div>
+      <div><label for="fHasta">Hasta</label><input type="date" id="fHasta"></div>
+      <div><label for="fModo">Contar cada reserva</label>
+        <select id="fModo"><option value="llegada">entera, por su llegada</option><option value="noches">prorrateada por noches</option></select></div>
+      <div><label for="fCambio">Reales por dólar</label><input type="number" id="fCambio" step="0.0001" min="0" inputmode="decimal"></div>
+    </div>
+    <div class="atajos" id="atajos">
+      <button data-a="temporada">Temporada oct–mar</button>
+      <button data-a="mes">Este mes</button>
+      <button data-a="prox">Próximos 30 días</button>
+      <button data-a="anio">Este año</button>
+    </div>
+    <p class="linea" id="fuenteCambio"></p>
+  </div>
+
+  <div id="cuerpo">Cargando…</div>
+</div>
+
+<script type="module">
+import { db, collection, onSnapshot } from './firebase-init.js';
+import { CV2 } from './nucleo.js';
+import { analizar, cobrado, porMes, revisar, CAMBIO_BASE } from './ingresos-core.js';
+
+CV2.registrarSW();
+await CV2.verificarAuth();
+if (!CV2.puede('finanzas')) { location.replace('./index.html'); throw new Error('sin permiso de finanzas'); }
+CV2.renderNav('ingresos');
+
+const $ = (id) => document.getElementById(id);
+const esc = CV2.esc;
+const nf0 = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
+const nf2 = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const usd = (n) => 'US$ ' + nf0.format(Math.round(n));
+const brl = (n) => 'R$ ' + nf0.format(Math.round(n));
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const mesCorto = (m) => MESES[+m.slice(5) - 1] + ' ' + m.slice(2, 4);
+const guardar = (k, v) => { try { localStorage.setItem('cv2-ingresos-' + k, v); } catch (_) {} };
+const leer = (k) => { try { return localStorage.getItem('cv2-ingresos-' + k); } catch (_) { return null; } };
+
+let reservas = [], grupos = [], pagos = [], cabanas = [];
+const listo = { r: false, g: false, p: false, c: false };
+
+function hoyISO() { return new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10); }
+function rango(a) {
+  const h = hoyISO(), anio = +h.slice(0, 4), mes = h.slice(0, 7);
+  if (a === 'mes') { const f = new Date(Date.UTC(anio, +h.slice(5, 7), 0)).getUTCDate(); return [mes + '-01', mes + '-' + String(f).padStart(2, '0')]; }
+  if (a === 'prox') return [h, new Date(Date.parse(h) + 30 * 864e5).toISOString().slice(0, 10)];
+  if (a === 'anio') return [anio + '-01-01', anio + '-12-31'];
+  // temporada: la que cubre hoy (oct a mar); en abr–sep, la que viene
+  const ini = +h.slice(5, 7) >= 4 && +h.slice(5, 7) <= 9 ? anio : (+h.slice(5, 7) >= 10 ? anio : anio - 1);
+  return [ini + '-10-01', (ini + 1) + '-03-31'];
+}
+function aplicarAtajo(a) {
+  const [d, h] = rango(a); $('fDesde').value = d; $('fHasta').value = h;
+  document.querySelectorAll('#atajos button').forEach((b) => b.classList.toggle('on', b.dataset.a === a));
+  guardar('atajo', a); pintar();
+}
+
+$('fCambio').value = leer('cambio') || String(CAMBIO_BASE.brlPorUsd);
+$('fModo').value = leer('modo') === 'noches' ? 'noches' : 'llegada';
+$('fuenteCambio').textContent = 'Cambio de referencia cargado: ' + CAMBIO_BASE.fecha.split('-').reverse().join('/') + ', ' + CAMBIO_BASE.fuente + ' (R$ ' + nf2.format(CAMBIO_BASE.brlPorUsd) + '). Cambialo en el campo cuando quieras: queda guardado en este teléfono.';
+const a0 = leer('atajo') || 'temporada'; const [d0, h0] = rango(a0); $('fDesde').value = d0; $('fHasta').value = h0;
+document.querySelectorAll('#atajos button').forEach((b) => b.classList.toggle('on', b.dataset.a === a0));
+document.getElementById('atajos').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) aplicarAtajo(b.dataset.a); });
+['fDesde', 'fHasta'].forEach((id) => $(id).addEventListener('change', () => { document.querySelectorAll('#atajos button').forEach((b) => b.classList.remove('on')); pintar(); }));
+$('fModo').addEventListener('change', () => { guardar('modo', $('fModo').value); pintar(); });
+$('fCambio').addEventListener('input', () => { guardar('cambio', $('fCambio').value); pintar(); });
+
+function pintar() {
+  if (!(listo.r && listo.g && listo.c)) return;
+  let desde = $('fDesde').value, hasta = $('fHasta').value;
+  if (!desde || !hasta) { $('cuerpo').innerHTML = '<p class="sub">Elegí las dos fechas.</p>'; return; }
+  if (desde > hasta) { [desde, hasta] = [hasta, desde]; }
+  const op = { desde, hasta, modo: $('fModo').value, cambio: $('fCambio').value, cabanas };
+  const a = analizar(reservas, grupos, op);
+  const cob = cobrado(pagos, reservas, grupos, op);
+  const meses = porMes(reservas, grupos, op);
+  const rev = revisar(reservas, grupos).filter((x) => x.tipo !== 'grupo-huerfano');
+  const maxC = Math.max(1, ...a.filas.map((f) => f.total)), maxM = Math.max(1, ...meses.map((m) => m.total));
+  const aviso = a.avisos.map((t) => `<p class="aviso">${esc(t)}</p>`).join('');
+  $('cuerpo').innerHTML = `
+    <div class="tot">
+      <div class="grande"><small>Total de la franja en dólares</small><b>${usd(a.suma.total)}</b></div>
+      <div><small>Pactado en dólares</small><b>${usd(a.suma.usd)}</b></div>
+      <div><small>Pactado en reales (≈ ${usd(a.suma.brlUsd)})</small><b>${brl(a.suma.brl)}</b></div>
+      <div><small>De ello, Airbnb (neto, en US$)</small><b>${usd(a.suma.airbnb)}</b></div>
+      <div><small>${a.suma.reservas} reserva${a.suma.reservas === 1 ? "" : "s"} · ${a.suma.noches} noche${a.suma.noches === 1 ? "" : "s"}</small><b>${a.suma.noches ? usd(a.suma.total / a.suma.noches) : '—'}</b><small>por noche, en promedio</small></div>
+    </div>
+    ${aviso}
+    <div class="panel"><h2>Por cabaña</h2>
+      <div class="tabla"><table>
+        <tr><th>Cabaña</th><th>Reservas</th><th>Noches</th><th>US$</th><th>R$</th><th>R$ → US$</th><th>Subtotal US$</th></tr>
+        ${a.filas.map((f) => `<tr><td>${esc(f.nombre)}</td><td>${f.reservas}</td><td>${f.noches}</td><td>${f.usd ? usd(f.usd) : '—'}</td><td>${f.brl ? brl(f.brl) : '—'}</td><td>${f.brl ? usd(f.brlUsd) : '—'}</td><td class="sub">${usd(f.total)}</td></tr>`).join('')}
+        <tr class="suma"><td>Total</td><td>${a.suma.reservas}</td><td>${a.suma.noches}</td><td>${usd(a.suma.usd)}</td><td>${brl(a.suma.brl)}</td><td>${usd(a.suma.brlUsd)}</td><td>${usd(a.suma.total)}</td></tr>
+      </table></div>
+      <div style="margin-top:10px">${a.filas.map((f) => `<div class="barra"><span>${esc(f.nombre)}</span><i style="width:${Math.round((f.total / maxC) * 100)}%"></i><span>${usd(f.total)}</span></div>`).join('')}</div>
+    </div>
+    <div class="panel"><h2>Por mes</h2>
+      ${meses.map((m) => `<div class="barra"><span>${mesCorto(m.mes)}</span><i style="width:${Math.round((m.total / maxM) * 100)}%"></i><span>${usd(m.total)}</span></div>`).join('')}
+      <p class="linea">${a.modo === 'llegada' ? 'Cada reserva cuenta en el mes en que llega.' : 'Cada reserva se reparte entre los meses por sus noches.'}</p>
+    </div>
+    <div class="panel"><h2>Lo cobrado de estas reservas</h2>
+      <p class="linea" style="margin:0">Cobros registrados (en Dinero) de las reservas de la franja: <b>${usd(cob.USD)}</b> en dólares y <b>${brl(cob.BRL)}</b> en reales. Lo de Airbnb lo paga Airbnb y no pasa por acá.</p>
+    </div>
+    <div class="panel"><h2>Revisión de las reservas</h2>
+      ${rev.length ? `<ul class="rev">${rev.map((x) => `<li>${esc(x.texto)}</li>`).join('')}</ul>` : '<p class="ok" style="margin:0">Todo en orden: cada reserva vigente tiene grupo e importe, sin fechas raras ni solapes.</p>'}
+    </div>`;
+}
+
+const mirar = (nombre, destino, marca) => onSnapshot(collection(db, nombre), (s) => { destino(s.docs.map((d) => ({ id: d.id, ...d.data() }))); listo[marca] = true; pintar(); },
+  (e) => { console.warn(nombre, e); $('cuerpo').innerHTML = '<p class="sub">No se pudo leer ' + esc(nombre) + '.</p>'; });
+mirar('reservas', (x) => { reservas = x; }, 'r');
+mirar('grupos', (x) => { grupos = x; }, 'g');
+mirar('pagos', (x) => { pagos = x; }, 'p');
+mirar('cabanas', (x) => { cabanas = x.sort((p, q) => (p.orden || 0) - (q.orden || 0)); }, 'c');
+</script>
+</body>
+</html>

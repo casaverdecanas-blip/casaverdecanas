@@ -454,6 +454,8 @@ CV2.NAV = [
   // 2-nov-2026: todo lo que el negocio tiene que pagar, en una lista (IPTU,
   // impuestos, devoluciones, honorarios). Con 'finanzas': es plata del negocio.
   { id: 'informes-airbnb', label: 'Informes de Airbnb', href: './informes-airbnb.html', icono: 'receipt_long', permiso: 'finanzas', grupo: 'plata' },
+  // 21-dic-2026 (ingresos-1): los ingresos por cabaña y franja de fechas, de lo guardado en las reservas. Con 'finanzas'.
+  { id: 'ingresos', label: 'Ingresos por cabaña', href: './ingresos.html', icono: 'query_stats', permiso: 'finanzas', grupo: 'plata' },
   { id: 'por-pagar', label: 'Por pagar', href: './por-pagar.html', icono: 'event_busy', permiso: 'finanzas', grupo: 'plata' },
   { id: 'sesiones', label: 'Sesiones', href: './gestion-sesiones.html', icono: 'schedule', permiso: null, grupo: 'plata' },
   { id: 'horas', label: 'Horas', href: './horas-stats.html', icono: 'insights', permiso: 'horas', grupo: 'plata' },
@@ -1531,7 +1533,7 @@ CV2.estadoDelPago = estadoDelPago;
 CV2.pagosPorHacer = pagosPorHacer;
 CV2.totalesPorMoneda = totalesPorMoneda;
 
-CV2.VERSION = 'nucleo-avisos-31';   // 20-dic-2026: el menú «Respuestas» (respuestas-1)
+CV2.VERSION = 'nucleo-avisos-32';   // 21-dic-2026: el menú «Ingresos por cabaña» (ingresos-1)
 
 // El Netlify PROPIO de Casa Verde: lo que es sólo de este sitio (las fotos del
 // editor, los calendarios de Airbnb).
