@@ -85,4 +85,9 @@ prueba("una respuesta rota o con valores inventados no se cuela", () => {
   const r = leerRespuestaIA('{"estado":"raro","proximoSeguimiento":"2020-01-01","interes":{"desde":"2027-03-10","hasta":"2027-03-01","personas":99},"mensajes":"x"}', { hoy: HOY });
   assert.equal(r.estado, "en_conversacion"); assert.equal(r.proximoSeguimiento, ""); assert.equal(r.interes.desde, null); assert.equal(r.interes.personas, null); assert.deepEqual(r.mensajes, []);
 });
+prueba("lo que escribía el botón del sitio: fechas AAAA-MM-DD, «(8 noches)» y «2 personas»", () => {
+  const o = ordenarChat(leerChat(`[19/12, 20:37] +595 971 555-0303: Hola! Quisiera consultar por Acogedor Studio estilo Tiny House — 2027-02-11 hasta 2027-02-19 (8 noches), 2 personas. (Precio de referencia R$ 3.920) ¿Me pasan un presupuesto?
+[19/12, 21:56] Casa Verde Canasvieiras: Sería un total de 2900 reales`, { hoy: HOY }));
+  assert.deepEqual(extraerInteres(o.mensajes, { hoy: HOY }), { desde: "2027-02-11", hasta: "2027-02-19", personas: 2 });
+});
 console.log(`\n${ok} pasaron, ${mal} fallaron`); process.exit(mal ? 1 : 0);

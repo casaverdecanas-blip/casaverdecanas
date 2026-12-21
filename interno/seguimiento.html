@@ -347,7 +347,7 @@ async function vistaPrevia(ia) {
   $('pPrev').innerHTML = `<div class="prev"><b>${esc(o.contacto.nombre || CV2.telVisible(o.contacto.telefono) || 'Sin nombre')}</b>${o.contacto.nombre && o.contacto.telefono ? ' · ' + esc(CV2.telVisible(o.contacto.telefono)) : ''}<br>
     ${ex ? 'Ya estaba cargada: se completa su historial.' : 'Persona nueva.'} ${lista.length} mensajes, <b>${nuevos.length} nuevos</b>.<br>
     ${ia ? 'Sugiere: ' + esc(ESTADOS[ia.estado]) + (ia.proximoSeguimiento ? ', seguir el ' + dmy(ia.proximoSeguimiento) : '') + (ia.resumen ? '<br><i>' + esc(ia.resumen) + '</i>' : '') + '<br>' : ''}
-    ${i.desde ? 'Busca: ' + esc(dmy(i.desde) + ' → ' + dmy(i.hasta)) + (i.personas ? ' · ' + i.personas + ' personas' : '') + ' (se carga para que lo confirmes).' : 'No detecté fechas: se completan después.'}</div>`;
+    ${i.desde ? 'Busca: ' + esc(dmy(i.desde) + ' → ' + dmy(i.hasta)) + (i.personas ? ' · ' + i.personas + ' pers.' : '') + ' (se carga para que lo confirmes).' : 'No detecté fechas: se completan después.' + (i.personas ? ' Son ' + i.personas + ' pers.' : '')}</div>`;
   $('pGuardar').disabled = !nuevos.length && !!ex;
 }
 $('pGuardar').addEventListener('click', async () => {

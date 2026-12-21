@@ -89,8 +89,11 @@ export function extraerInteres(msgs, { hoy } = {}) {
   const del = msgs.filter((m) => m.de === 'cliente').map((m) => m.texto).join('\n');
   const out = {};
   const f = [];
-  for (const x of del.matchAll(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?|(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|setiembre|septiembre|octubre|noviembre|diciembre)(?:\s+de\s+(\d{4}))?/gi)) {
-    f.push(x[1] ? { i: x.index, v: fechaDe(x[1], x[2], x[3], ref) } : { i: x.index, v: fechaDe(x[4], MESES[x[5].toLowerCase()], x[6], ref) });
+  const RE = /(\d{4})-(\d\d)-(\d\d)|(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?|(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|setiembre|septiembre|octubre|noviembre|diciembre)(?:\s+de\s+(\d{4}))?/gi;
+  for (const x of del.matchAll(RE)) {
+    if (x[1]) f.push({ i: x.index, v: x[1] + '-' + x[2] + '-' + x[3] });            // 2027-02-11: lo que escribía el botón del sitio
+    else if (x[4]) f.push({ i: x.index, v: fechaDe(x[4], x[5], x[6], ref) });         // 11/02 o 11/02/2027
+    else f.push({ i: x.index, v: fechaDe(x[7], MESES[x[8].toLowerCase()], x[9], ref) }); // 11 de febrero
   }
   const val = f.map((x) => x.v).filter((v) => /^\d{4}-\d\d-\d\d$/.test(v));
   if (val.length >= 2 && val[0] < val[1]) { out.desde = val[0]; out.hasta = val[1]; }
