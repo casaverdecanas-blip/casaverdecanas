@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CasaVerde 2.0 · Seguimiento</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="design-system.css">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a27">
+<style>
+  .solapas { display:flex; gap:8px; margin:12px 0 4px; flex-wrap:wrap; }
+  .solapa { border:1px solid var(--linea); background:#fff; border-radius:999px; padding:7px 14px; font:inherit; font-size:.88rem; cursor:pointer; color:var(--tinta); }
+  .solapa.on { background:var(--verde); border-color:var(--verde); color:#fff; font-weight:600; }
+  .sec h3 { margin:16px 0 4px; font-size:.95rem; }
+  .sec h3 small { color:var(--gris); font-weight:400; }
+  .per { background:#fff; border:1px solid var(--linea); border-radius:var(--radio); padding:10px 12px; margin:7px 0; box-shadow:var(--sombra); }
+  .per.hoy { border-left:4px solid #e0a800; }
+  .per .l1 { display:flex; gap:6px 8px; align-items:center; flex-wrap:wrap; }
+  .per .l1 b { flex:1 1 10rem; min-width:min(10rem,100%); overflow-wrap:break-word; cursor:pointer; }
+  .per .l2 { font-size:.82rem; color:var(--gris); margin-top:3px; overflow-wrap:anywhere; }
+  .per .acc { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .btn-ico { border:1px solid var(--linea); background:#fff; border-radius:7px; padding:5px 9px; cursor:pointer; display:inline-flex; align-items:center; gap:4px; font:inherit; font-size:.8rem; color:var(--tinta); text-decoration:none; }
+  .btn-ico .material-icons { font-size:16px; }
+  .st { font-size:.72rem; border-radius:999px; padding:2px 8px; background:#eef3ec; color:#2d5a27; }
+  .st.vence { background:#fff3cd; color:#7a5b00; }
+  .st.cerr { background:#eee; color:#666; }
+  .vacio { text-align:center; color:var(--gris); padding:24px 10px; }
+  dialog { border:0; border-radius:14px; padding:16px; width:min(560px,95vw); max-height:92vh; box-shadow:0 10px 40px rgba(0,0,0,.25); }
+  dialog::backdrop { background:rgba(20,30,18,.45); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  @media (max-width:480px){ .grid2 { grid-template-columns:1fr; } }
+  label.c { display:block; font-size:.78rem; color:var(--gris); margin:8px 0 2px; }
+  textarea { width:100%; min-height:90px; box-sizing:border-box; font:inherit; }
+  .chat { max-height:38vh; overflow:auto; background:#f4f1ea; border-radius:10px; padding:8px; margin:6px 0; }
+  .bur { max-width:86%; padding:6px 9px; border-radius:10px; margin:4px 0; font-size:.86rem; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .bur.cliente { background:#fff; }
+  .bur.casa { background:#dcf8c6; margin-left:auto; }
+  .bur.nota { background:#fff3cd; margin:4px auto; font-style:italic; }
+  .bur small { display:block; color:var(--gris); font-size:.68rem; margin-top:2px; }
+  .rr { background:#fff; border:1px solid var(--linea); border-radius:var(--radio); padding:10px 12px; margin:8px 0; }
+  .rr .prop { background:#eef7ff; border-radius:8px; padding:7px 9px; margin:6px 0; font-size:.84rem; }
+  details.guia { background:#fff; border:1px solid var(--linea); border-radius:var(--radio); padding:8px 12px; margin:10px 0; }
+  details.guia ol { padding-left:20px; }
+  .prev { background:#eef3ec; border-radius:8px; padding:8px 10px; font-size:.85rem; margin:8px 0; }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div class="contenedor">
+  <h1>Seguimiento de consultas</h1>
+  <a class="cv-volver oculto" id="volver"><span class="material-icons">arrow_back</span> Volver</a>
+  <div class="solapas" id="solapas">
+    <button class="solapa on" data-s="seg">Seguimiento <span id="nHoy"></span></button>
+    <button class="solapa" data-s="conv">Conversaciones</button>
+    <button class="solapa" data-s="rap">Respuestas rápidas</button>
+  </div>
+
+  <div id="pSeg" class="sec"></div>
+
+  <div id="pConv" class="sec oculto">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
+      <button class="btn btn-primario" id="btnPegar"><span class="material-icons">content_paste</span> Pegar conversación</button>
+      <button class="btn" id="btnRapida"><span class="material-icons">bolt</span> Captura rápida</button>
+    </div>
+    <input id="buscar" placeholder="Buscar por nombre o teléfono…" style="margin:4px 0 8px;">
+    <div id="listaConv"></div>
+  </div>
+
+  <div id="pRap" class="sec oculto">
+    <p class="texto-gris" style="font-size:.85rem;">Los textos de los atajos de WhatsApp Business. Se editan acá, y de acá se copian o se bajan para cargarlos en WhatsApp. Cuando Claude detecta algo nuevo en las conversaciones, deja una <b>propuesta</b> debajo del texto: la aceptás o la descartás.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;">
+      <button class="btn btn-primario" id="rNueva"><span class="material-icons">add</span> Nueva</button>
+      <button class="btn" id="rPartida">Cargar las de partida</button>
+      <button class="btn" id="rCopiar"><span class="material-icons">content_copy</span> Copiar todas</button>
+      <button class="btn" id="rBajar"><span class="material-icons">download</span> Bajar .txt</button>
+    </div>
+    <details class="guia"><summary><b>Cómo cargarlas en WhatsApp Business (paso a paso)</b></summary>
+      <p><b>Importar de una sola vez no se puede</b>: la app WhatsApp Business no tiene «importar archivo» para las respuestas rápidas; se cargan de a una. Con este panel se hace rápido porque cada una ya está escrita y se copia con un toque:</p>
+      <ol>
+        <li>Acá: tocá <b>Copiar</b> en la respuesta.</li>
+        <li>En el celular, abrí <b>WhatsApp Business</b> → ⋮ (Android) o <b>Configuración</b> (iPhone) → <b>Herramientas para la empresa</b> → <b>Respuestas rápidas</b>.</li>
+        <li>Tocá <b>+</b> (Añadir). En «Mensaje» pegá el texto.</li>
+        <li>En «Atajo» escribí la palabra de acá (por ejemplo <code>llegada</code>; WhatsApp ya agrega la «/»).</li>
+        <li>Tocá <b>Guardar</b>. Repetí con las demás.</li>
+        <li>Para usarla: en un chat escribí <code>/</code> y el atajo, y elegila de la lista.</li>
+        <li>Si usás <b>WhatsApp Web</b> o la computadora (con WhatsApp Business), es el mismo camino: Herramientas del negocio → Respuestas rápidas.</li>
+      </ol>
+      <p class="texto-gris">Lo que sí hay es <b>Bajar .txt</b> / <b>Copiar todas</b>: un solo archivo con todas, para tenerlas a mano o pasarlas a otro celular, pero cada una se pega a mano. Si algún día WhatsApp agrega importar, se avisa acá. Las respuestas se sincronizan solas entre el celular y WhatsApp Web una vez cargadas.</p>
+    </details>
+    <div id="listaRap"></div>
+  </div>
+</div>
+
+<dialog id="dFicha">
+  <h2 id="fTit" style="margin:0 0 4px;">Consulta</h2>
+  <div class="grid2">
+    <div><label class="c" for="fNombre">Nombre</label><input id="fNombre" maxlength="80"></div>
+    <div><label class="c" for="fTel">Teléfono (con código de país)</label><input id="fTel" inputmode="tel" maxlength="30"></div>
+    <div><label class="c" for="fEmail">Mail</label><input id="fEmail" maxlength="120"></div>
+    <div><label class="c" for="fCanal">Por dónde llegó</label><select id="fCanal"></select></div>
+    <div><label class="c" for="fDesde">Quiere desde</label><input id="fDesde" type="date"></div>
+    <div><label class="c" for="fHasta">Hasta</label><input id="fHasta" type="date"></div>
+    <div><label class="c" for="fPers">Personas</label><input id="fPers" type="number" min="1" max="30"></div>
+    <div><label class="c" for="fEstado">Estado</label><select id="fEstado"></select></div>
+    <div><label class="c" for="fSeg">Seguirla el</label><input id="fSeg" type="date"></div>
+    <div style="align-self:end;"><label style="font-size:.85rem;"><input type="checkbox" id="fNov"> Aceptó recibir novedades y ofertas</label></div>
+  </div>
+  <label class="c" for="fNotas">Notas internas</label>
+  <textarea id="fNotas" style="min-height:56px;" maxlength="3000"></textarea>
+  <div id="fRes"></div>
+  <h3 style="margin:10px 0 0;font-size:.9rem;">Conversación</h3>
+  <div class="chat" id="fChat"><div class="vacio">Sin mensajes</div></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+    <select id="fDe" style="width:auto;"><option value="nota">Nota</option><option value="cliente">Escribió ella/él</option><option value="casa">Le escribimos</option></select>
+    <input id="fMsj" placeholder="Agregar a la conversación…" maxlength="1500" style="flex:1 1 10rem;">
+    <button class="btn-ico" id="fAgregar">Agregar</button>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+    <button class="btn btn-primario" id="fGuardar">Guardar</button>
+    <button class="btn" id="fHecho" title="Anota que se le escribió y pone la próxima fecha"><span class="material-icons">check</span> Seguimiento hecho</button>
+    <a class="btn" id="fWa" target="_blank" rel="noopener"><span class="material-icons">chat</span> WhatsApp</a>
+    <button class="btn" id="fBorrar" style="color:#b3261e;">Borrar</button>
+    <button class="btn" id="fCerrar">Cerrar</button>
+  </div>
+</dialog>
+
+<dialog id="dPegar">
+  <h2 style="margin:0 0 4px;">Pegar conversación</h2>
+  <p class="texto-gris" style="font-size:.82rem;margin:0 0 6px;">En WhatsApp, mantené apretado un mensaje, elegí varios, tocá <b>Copiar</b> y pegá acá. Lo que ya estaba cargado no se duplica y todo queda en orden de fecha.</p>
+  <textarea id="pTexto" style="min-height:170px;" placeholder="[17/12, 23:58] +54 9 … : Hola! …"></textarea>
+  <div id="pPrev"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+    <button class="btn" id="pVer">Ver qué detecta</button>
+    <button class="btn btn-primario" id="pGuardar" disabled>Guardar</button>
+    <button class="btn" id="pCerrar">Cerrar</button>
+  </div>
+</dialog>
+
+<dialog id="dRapida">
+  <h2 style="margin:0 0 4px;">Captura rápida</h2>
+  <p class="texto-gris" style="font-size:.82rem;margin:0 0 6px;">Para no perder lo que llega: alcanza con un teléfono <b>o</b> un nombre. El resto se completa después.</p>
+  <label class="c" for="qNombre">Nombre</label><input id="qNombre" maxlength="80">
+  <label class="c" for="qTel">Teléfono</label><input id="qTel" inputmode="tel" maxlength="30">
+  <label class="c" for="qCanal">Por dónde llegó</label><select id="qCanal"></select>
+  <label class="c" for="qTexto">Qué preguntó</label><textarea id="qTexto" style="min-height:70px;" maxlength="1500"></textarea>
+  <div style="display:flex;gap:8px;margin-top:10px;">
+    <button class="btn btn-primario" id="qGuardar">Guardar</button><button class="btn" id="qCerrar">Cerrar</button>
+  </div>
+</dialog>
+
+<script type="module">
+import { db, collection, doc, query, where, onSnapshot, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp } from './firebase-init.js';
+import { CV2 } from './nucleo.js';
+import { ESTADOS, ABIERTAS, CANALES, leerChat, ordenarChat, extraerInteres, idMensaje, paraSeguir, seguimientoSugerido, mensajeSeguimiento, soloDigitos, RESPUESTAS_DE_PARTIDA, comoTexto } from './seguimiento-core.js';
+
+CV2.registrarSW();
+const u = await CV2.verificarAuth();
+CV2.renderNav('seguimiento');
+CV2.botonVolver(document.getElementById('volver'));
+const $ = (id) => document.getElementById(id);
+const esc = CV2.esc;
+const hoy = CV2.hoyISO();
+const dmy = (iso) => iso ? iso.split('-').reverse().join('/') : '';
+const llave = (t) => soloDigitos(t).slice(-8);
+
+let consultas = [], clientes = [], reservas = [], rapidas = [];
+let abierta = null, cortarChat = null;
+
+for (const [k, v] of Object.entries(CANALES)) for (const s of ['fCanal', 'qCanal']) $(s).insertAdjacentHTML('beforeend', `<option value="${k}">${esc(v)}</option>`);
+for (const [k, v] of Object.entries(ESTADOS)) $('fEstado').insertAdjacentHTML('beforeend', `<option value="${k}">${esc(v)}</option>`);
+
+// ── solapas ──
+function ir(s) {
+  document.querySelectorAll('.solapa').forEach((b) => b.classList.toggle('on', b.dataset.s === s));
+  $('pSeg').classList.toggle('oculto', s !== 'seg');
+  $('pConv').classList.toggle('oculto', s !== 'conv');
+  $('pRap').classList.toggle('oculto', s !== 'rap');
+  try { history.replaceState(null, '', '#' + s); } catch (e) { /* sin historial */ }
+}
+$('solapas').addEventListener('click', (e) => { const b = e.target.closest('.solapa'); if (b) ir(b.dataset.s); });
+ir(['seg', 'conv', 'rap'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'seg');
+
+// ── lista ──
+const ultimo = (c) => (c.ultimoMensaje || '').slice(0, 10);
+const reservasDe = (c) => {
+  const k = llave(c.telefono);
+  const ids = new Set(clientes.filter((x) => c.clienteId === x.id || (k && llave(x.telefono) === k)).map((x) => x.id));
+  return reservas.filter((r) => ids.has(r.clienteId) || (k && llave(r.contacto?.telefono) === k) || r.id === c.reservaId)
+    .filter((r) => r.estado !== 'cancelada' && r.estado !== 'anulada')
+    .sort((a, b) => (a.checkIn || '') < (b.checkIn || '') ? -1 : 1);
+};
+function tarjeta(c, { seguir } = {}) {
+  const i = c.interes || {};
+  const quiere = [i.desde && i.hasta ? dmy(i.desde) + ' → ' + dmy(i.hasta) : '', i.personas ? i.personas + ' pers.' : ''].filter(Boolean).join(' · ');
+  const wa = c.telefono ? CV2.urlWhatsapp(c.telefono, mensajeSeguimiento(c)) : '';
+  const cerr = !ABIERTAS.includes(c.estado || 'nueva');
+  return `<div class="per ${seguir ? 'hoy' : ''}">
+    <div class="l1"><b data-ab="${esc(c.id)}">${esc(c.nombre || (c.telefono ? CV2.telVisible(c.telefono) : 'Sin nombre'))}</b>
+      <span class="st ${seguir ? 'vence' : cerr ? 'cerr' : ''}">${esc(ESTADOS[c.estado || 'nueva'])}</span>
+      ${c.novedades ? '<span class="st" title="Aceptó novedades">📣</span>' : ''}</div>
+    <div class="l2">${esc(CANALES[c.canal] || '')}${quiere ? ' · ' + esc(quiere) : ''}${c.proximoSeguimiento ? ' · seguir el ' + dmy(c.proximoSeguimiento) : ''}${ultimo(c) ? ' · último mensaje ' + dmy(ultimo(c)) : ''}</div>
+    ${c.ultimoTexto ? `<div class="l2">“${esc(String(c.ultimoTexto).slice(0, 110))}”</div>` : ''}
+    <div class="acc"><button class="btn-ico" data-ab="${esc(c.id)}"><span class="material-icons">forum</span> Abrir</button>
+      ${wa ? `<a class="btn-ico" href="${esc(wa)}" target="_blank" rel="noopener"><span class="material-icons" style="color:#25d366;">chat</span> Escribirle</a>` : ''}</div>
+  </div>`;
+}
+function render() {
+  const abiertas = consultas.filter((c) => ABIERTAS.includes(c.estado || 'nueva'));
+  const seg = abiertas.filter((c) => paraSeguir(c, hoy)).sort((a, b) => (a.proximoSeguimiento || ultimo(a)) < (b.proximoSeguimiento || ultimo(b)) ? -1 : 1);
+  const resto = abiertas.filter((c) => !seg.includes(c)).sort((a, b) => (a.proximoSeguimiento || '9') < (b.proximoSeguimiento || '9') ? -1 : 1);
+  const cerr = consultas.filter((c) => !abiertas.includes(c)).sort((a, b) => ultimo(a) < ultimo(b) ? 1 : -1);
+  $('nHoy').textContent = seg.length ? '(' + seg.length + ')' : '';
+  const bloque = (t, sub, l, op) => `<h3>${t} <small>${sub}</small></h3>` + (l.length ? l.map((c) => tarjeta(c, op)).join('') : '<div class="vacio">Nada por acá.</div>');
+  $('pSeg').innerHTML = (consultas.length ? '' : '<div class="vacio">Todavía no hay consultas. En «Conversaciones» pegá un chat de WhatsApp o usá la captura rápida.</div>')
+    + bloque('Para seguir hoy', 'venció su fecha, o esperan hace más de 3 días', seg, { seguir: true })
+    + bloque('Esperando', 'seguimiento más adelante', resto)
+    + `<details><summary style="cursor:pointer;margin-top:14px;"><b>Cerradas</b> <small>(${cerr.length})</small></summary>${cerr.map((c) => tarjeta(c)).join('')}</details>`;
+  const t = $('buscar').value.trim().toLowerCase(), d = soloDigitos(t);
+  const l = consultas.filter((c) => !t || (c.nombre || '').toLowerCase().includes(t) || (d && soloDigitos(c.telefono).includes(d)))
+    .sort((a, b) => (b.ultimoMensaje || '') < (a.ultimoMensaje || '') ? -1 : 1);
+  $('listaConv').innerHTML = l.length ? l.map((c) => tarjeta(c)).join('') : '<div class="vacio">Sin conversaciones.</div>';
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-ab]'); if (b) abrir(b.dataset.ab); });
+$('buscar').addEventListener('input', render);
+
+// ── ficha ──
+function abrir(id) {
+  const c = consultas.find((x) => x.id === id); if (!c) return;
+  abierta = c;
+  $('fTit').textContent = c.nombre || CV2.telVisible(c.telefono) || 'Consulta';
+  $('fNombre').value = c.nombre || ''; $('fTel').value = CV2.telVisible(c.telefono); $('fEmail').value = c.email || '';
+  $('fCanal').value = CANALES[c.canal] ? c.canal : 'otro';
+  $('fDesde').value = c.interes?.desde || ''; $('fHasta').value = c.interes?.hasta || ''; $('fPers').value = c.interes?.personas || '';
+  $('fEstado').value = ESTADOS[c.estado] ? c.estado : 'nueva'; $('fSeg').value = c.proximoSeguimiento || '';
+  $('fNov').checked = !!c.novedades; $('fNotas').value = c.notas || '';
+  const rs = reservasDe(c);
+  $('fRes').innerHTML = rs.length ? '<h3 style="margin:10px 0 2px;font-size:.9rem;">Reservas</h3>' + rs.map((r) =>
+    `<div class="l2" style="font-size:.82rem;color:var(--gris);">${r.checkIn >= hoy ? 'Por venir' : 'Anterior'}: ${esc(dmy(r.checkIn))} → ${esc(dmy(r.checkOut))} · ${esc(r.cabanaId || '')}</div>`).join('') : '';
+  $('fWa').href = c.telefono ? CV2.urlWhatsapp(c.telefono, mensajeSeguimiento(c)) : '#';
+  $('fWa').classList.toggle('oculto', !c.telefono);
+  $('fChat').innerHTML = '<div class="vacio">Cargando…</div>';
+  if (cortarChat) cortarChat();
+  cortarChat = onSnapshot(query(collection(db, 'consultas_mensajes'), where('consultaId', '==', id)), (s) => {
+    const m = []; s.forEach((d) => m.push({ id: d.id, ...d.data() }));
+    m.sort((a, b) => (a.cuando || '') < (b.cuando || '') ? -1 : (a.cuando || '') > (b.cuando || '') ? 1 : 0);
+    $('fChat').innerHTML = m.length ? m.map((x) => `<div class="bur ${esc(x.de)}">${esc(x.texto)}<small>${esc(dmy((x.cuando || '').slice(0, 10)))} ${esc((x.cuando || '').slice(11))}${x.de === 'nota' ? ' · nota' : ''}</small></div>`).join('') : '<div class="vacio">Sin mensajes</div>';
+    $('fChat').scrollTop = 1e6;
+  }, () => { $('fChat').innerHTML = '<div class="vacio">No se pudo leer la conversación.</div>'; });
+  $('dFicha').showModal();
+}
+$('fCerrar').addEventListener('click', () => $('dFicha').close());
+$('dFicha').addEventListener('close', () => { if (cortarChat) { cortarChat(); cortarChat = null; } });
+const hhmm = () => { const d = new Date(); return hoy + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+async function agregarMsj(consultaId, de, texto, extra = {}) {
+  const m = { cuando: hhmm(), de, texto };
+  await setDoc(doc(db, 'consultas_mensajes', idMensaje(m, consultaId) + '_' + Date.now().toString(36)), { ...m, consultaId, origen: 'manual', creadoPor: u.uid, creadoEn: serverTimestamp(), ...extra });
+  return m;
+}
+function datosFicha() {
+  const desde = $('fDesde').value, hasta = $('fHasta').value, pers = +$('fPers').value || null;
+  return {
+    nombre: $('fNombre').value.trim(), telefono: soloDigitos($('fTel').value), email: $('fEmail').value.trim(),
+    canal: $('fCanal').value, estado: $('fEstado').value, proximoSeguimiento: $('fSeg').value || '',
+    novedades: $('fNov').checked, notas: $('fNotas').value.trim(),
+    interes: { ...(abierta.interes || {}), desde: desde || null, hasta: hasta || null, personas: pers },
+    actualizadoEn: serverTimestamp(),
+  };
+}
+$('fGuardar').addEventListener('click', async () => {
+  try { await updateDoc(doc(db, 'consultas', abierta.id), datosFicha()); CV2.toast('Guardado', 'success'); $('dFicha').close(); }
+  catch (e) { CV2.toast('No se pudo: ' + (e.code ?? e.message), 'error'); }
+});
+$('fAgregar').addEventListener('click', async () => {
+  const t = $('fMsj').value.trim(); if (!t) return;
+  try {
+    const de = $('fDe').value; const m = await agregarMsj(abierta.id, de, t);
+    if (de !== 'nota') await updateDoc(doc(db, 'consultas', abierta.id), { ultimoMensaje: m.cuando, ultimoTexto: t.slice(0, 160), actualizadoEn: serverTimestamp() });
+    $('fMsj').value = '';
+  } catch (e) { CV2.toast('No se pudo: ' + (e.code ?? e.message), 'error'); }
+});
+$('fHecho').addEventListener('click', async () => {
+  const sug = seguimientoSugerido(datosFicha(), hoy);
+  const f = prompt('Se anota que la seguiste. ¿Cuándo volver a seguirla? (AAAA-MM-DD; vacío = no hace falta)', sug);
+  if (f === null) return;
+  try {
+    await agregarMsj(abierta.id, 'nota', 'Seguimiento hecho' + (f ? ' · próximo ' + dmy(f) : ''));
+    await updateDoc(doc(db, 'consultas', abierta.id), { ...datosFicha(), estado: $('fEstado').value === 'nueva' ? 'esperando' : $('fEstado').value, proximoSeguimiento: /^\d{4}-\d\d-\d\d$/.test(f) ? f : '' });
+    CV2.toast('Anotado', 'success'); $('dFicha').close();
+  } catch (e) { CV2.toast('No se pudo: ' + (e.code ?? e.message), 'error'); }
+});
+$('fBorrar').addEventListener('click', async () => {
+  if (!confirm('¿Borrar esta persona y toda su conversación? No se puede deshacer.')) return;
+  try {
+    const s = await getDocs(query(collection(db, 'consultas_mensajes'), where('consultaId', '==', abierta.id)));
+    await Promise.all(s.docs.map((d) => deleteDoc(d.ref)));
+    await deleteDoc(doc(db, 'consultas', abierta.id)); $('dFicha').close(); CV2.toast('Borrada', 'success');
+  } catch (e) { CV2.toast('No se pudo: ' + (e.code ?? e.message), 'error'); }
+});
+
+// ── pegar conversación ──
+let plan = null;
+function buscarPersona(tel, nombre) {
+  const k = llave(tel);
+  return consultas.find((c) => (k && llave(c.telefono) === k) || (!k && nombre && (c.nombre || '').toLowerCase() === nombre.toLowerCase()));
+}
+$('btnPegar').addEventListener('click', () => { $('pTexto').value = ''; $('pPrev').innerHTML = ''; $('pGuardar').disabled = true; plan = null; $('dPegar').showModal(); });
+$('pCerrar').addEventListener('click', () => $('dPegar').close());
+$('pVer').addEventListener('click', async () => {
+  const o = ordenarChat(leerChat($('pTexto').value, { hoy }));
+  if (!o.mensajes.length) { $('pPrev').innerHTML = '<div class="prev">No encontré mensajes. Tienen que empezar con la fecha y la hora, como <code>[17/12, 23:58] Nombre: …</code></div>'; $('pGuardar').disabled = true; return; }
+  const ex = buscarPersona(o.contacto.telefono, o.contacto.nombre);
+  const id = ex ? ex.id : (o.contacto.telefono ? 'w' + o.contacto.telefono : doc(collection(db, 'consultas')).id);
+  let ya = new Set();
+  if (ex) { try { const s = await getDocs(query(collection(db, 'consultas_mensajes'), where('consultaId', '==', id))); s.forEach((d) => ya.add(d.id)); } catch (e) { /* se agrega todo */ } }
+  const lista = o.mensajes.map((m) => ({ ...m, docId: idMensaje(m, id) }));
+  const nuevos = lista.filter((m) => !ya.has(m.docId));
+  plan = { id, ex, o, nuevos, interes: extraerInteres(o.mensajes, { hoy }) };
+  if (!o.contacto.nombre && plan.interes.nombre) o.contacto.nombre = plan.interes.nombre; // se presentó en el chat
+  const i = plan.interes;
+  $('pPrev').innerHTML = `<div class="prev"><b>${esc(o.contacto.nombre || CV2.telVisible(o.contacto.telefono) || 'Sin nombre')}</b>${o.contacto.nombre && o.contacto.telefono ? ' · ' + esc(CV2.telVisible(o.contacto.telefono)) : ''}<br>
+    ${ex ? 'Ya estaba cargada: se completa su historial.' : 'Persona nueva.'} ${lista.length} mensajes, <b>${nuevos.length} nuevos</b>.<br>
+    ${i.desde ? 'Busca: ' + esc(dmy(i.desde) + ' → ' + dmy(i.hasta)) + (i.personas ? ' · ' + i.personas + ' personas' : '') + ' (se carga para que lo confirmes).' : 'No detecté fechas: se completan después.'}</div>`;
+  $('pGuardar').disabled = !nuevos.length && !!ex;
+});
+$('pGuardar').addEventListener('click', async () => {
+  if (!plan) return; $('pGuardar').disabled = true;
+  try {
+    const { id, ex, o, nuevos, interes } = plan;
+    for (let k = 0; k < nuevos.length; k += 200) {
+      const b = writeBatch(db);
+      for (const m of nuevos.slice(k, k + 200)) b.set(doc(db, 'consultas_mensajes', m.docId), { consultaId: id, cuando: m.cuando, de: m.de, texto: m.texto.slice(0, 4000), autor: m.autor.slice(0, 60), origen: 'pegado', creadoPor: u.uid, creadoEn: serverTimestamp() });
+      await b.commit();
+    }
+    const ult = [...o.mensajes].pop();
+    const base = { ultimoMensaje: ult.cuando, ultimoTexto: ult.texto.slice(0, 160), actualizadoEn: serverTimestamp() };
+    if (ex) {
+      const cambios = { ...base };
+      if (!ex.nombre && o.contacto.nombre) cambios.nombre = o.contacto.nombre;
+      if (!ex.telefono && o.contacto.telefono) cambios.telefono = o.contacto.telefono;
+      if (!ex.interes?.desde && interes.desde) cambios.interes = { ...(ex.interes || {}), desde: interes.desde, hasta: interes.hasta, personas: interes.personas || null };
+      await updateDoc(doc(db, 'consultas', id), cambios);
+    } else {
+      await setDoc(doc(db, 'consultas', id), { nombre: o.contacto.nombre || '', telefono: o.contacto.telefono || '', email: '', canal: interes.canal || 'whatsapp', estado: 'nueva',
+        interes: { desde: interes.desde || null, hasta: interes.hasta || null, personas: interes.personas || null }, proximoSeguimiento: '', novedades: false, notas: '',
+        ...base, creadoEn: serverTimestamp(), creadoPor: u.uid });
+    }
+    $('dPegar').close(); CV2.toast(nuevos.length + ' mensajes guardados', 'success'); ir('conv');
+  } catch (e) { CV2.toast('No se pudo: ' + (e.code ?? e.message), 'error'); $('pGuardar').disabled = false; }
+});
+
+// ── captura rápida ──
+$('btnRapida').addEventListener('click', () => { for (const s of ['qNombre', 'qTel', 'qTexto']) $(s).value = ''; $('dRapida').showModal(); });
+$('qCerrar').addEventListener('click', () => $('dRapida').close());
+$('qGuardar').addEventListener('click', async () => {
+  const nombre = $('qNombre').value.trim(), tel = soloDigitos($('qTel').value), texto = $('qTexto').value.trim();
+  if (!nombre && !tel) { CV2.toast('Falta un nombre o un teléfono', 'error'); return; }
+  try {
+    const ex = buscarPersona(tel, nombre);
+    const id = ex ? ex.id : (tel ? 'w' + tel : doc(collection(db, 'consultas')).id);
+    const cuando = hhmm();
+    if (!ex) await setDoc(doc(db, 'consultas', id), { nombre, telefono: tel, email: '', canal: $('qCanal').value, estado: 'nueva', interes: { desde: null, hasta: null, personas: null },
+      proximoSeguimiento: '', novedades: false, notas: '', ultimoMensaje: texto ? cuando : '', ultimoTexto: texto.slice(0, 160), creadoEn: serverTimestamp(), creadoPor: u.uid, actualizadoEn: serverTimestamp() });
+    if (texto) { await agregarMsj(id, 'cliente', texto); if (ex) await updateDoc(doc(db, 'consultas', id), { ultimoMensaje: cuando, ultimoTexto: texto.slice(0, 160), actualizadoEn: serverTimestamp() }); }
+    $('dRapida').close(); CV2.toast('Guardado', 'success'); ir('conv');
+  } catch (e) { CV2.toast('No se pudo: ' + (e.code ?? e.message), 'error'); }
+});
+
+// ── respuestas rápidas ──
+const slug = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '').slice(0, 30);
+function pintarRapidas() {
+  const l = [...rapidas].sort((a, b) => (a.grupo || '') < (b.grupo || '') ? -1 : (a.grupo || '') > (b.grupo || '') ? 1 : a.atajo < b.atajo ? -1 : 1);
+  $('listaRap').innerHTML = l.length ? l.map((r) => `<div class="rr" data-r="${esc(r.id)}">
+    <div class="grid2"><div><label class="c">Atajo (sin la /)</label><input data-f="atajo" value="${esc(r.atajo)}" maxlength="30"></div>
+      <div><label class="c">Grupo</label><input data-f="grupo" value="${esc(r.grupo || '')}" maxlength="40"></div></div>
+    <label class="c">Texto</label><textarea data-f="texto" maxlength="2000">${esc(r.texto || '')}</textarea>
+    ${r.propuesta ? `<div class="prop"><b>Claude propone:</b><br>${esc(r.propuesta)}<div class="acc" style="display:flex;gap:6px;margin-top:6px;"><button class="btn-ico" data-a="aceptar">Aceptar</button><button class="btn-ico" data-a="descartar">Descartar</button></div></div>` : ''}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;"><button class="btn-ico" data-a="guardar"><span class="material-icons">save</span> Guardar</button>
+      <button class="btn-ico" data-a="copiar"><span class="material-icons">content_copy</span> Copiar</button>
+      <button class="btn-ico" data-a="borrar" style="color:#b3261e;">Borrar</button></div></div>`).join('') : '<div class="vacio">Todavía no hay respuestas. «Cargar las de partida» trae las que ya usamos.</div>';
+}
+$('listaRap').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const caja = b.closest('[data-r]'), id = caja.dataset.r, r = rapidas.find((x) => x.id === id);
+  const v = (f) => caja.querySelector(`[data-f="${f}"]`).value.trim();
+  try {
+    if (b.dataset.a === 'copiar') { await navigator.clipboard.writeText(v('texto')); CV2.toast('Copiada', 'success'); }
+    else if (b.dataset.a === 'borrar') { if (confirm('¿Borrar esta respuesta?')) await deleteDoc(doc(db, 'respuestas_rapidas', id)); }
+    else if (b.dataset.a === 'descartar') await updateDoc(doc(db, 'respuestas_rapidas', id), { propuesta: '' });
+    else if (b.dataset.a === 'aceptar') await updateDoc(doc(db, 'respuestas_rapidas', id), { texto: r.propuesta, propuesta: '', actualizadoEn: serverTimestamp(), actualizadoPor: u.uid });
+    else { const atajo = slug(v('atajo')); if (!atajo || !v('texto')) { CV2.toast('Faltan el atajo o el texto', 'error'); return; }
+      await setDoc(doc(db, 'respuestas_rapidas', id), { atajo, grupo: v('grupo'), texto: v('texto'), propuesta: r?.propuesta || '', actualizadoEn: serverTimestamp(), actualizadoPor: u.uid }); CV2.toast('Guardada', 'success'); }
+  } catch (err) { CV2.toast('No se pudo: ' + (err.code ?? err.message), 'error'); }
+});
+$('rNueva').addEventListener('click', async () => {
+  const a = slug(prompt('Atajo de la nueva respuesta (una palabra, sin la /)') || ''); if (!a) return;
+  try { await setDoc(doc(db, 'respuestas_rapidas', a), { atajo: a, grupo: '', texto: 'Escribí acá el texto…', propuesta: '', actualizadoEn: serverTimestamp(), actualizadoPor: u.uid }); } catch (err) { CV2.toast('No se pudo: ' + (err.code ?? err.message), 'error'); }
+});
+$('rPartida').addEventListener('click', async () => {
+  try { let n = 0; for (const r of RESPUESTAS_DE_PARTIDA) if (!rapidas.some((x) => x.id === r.atajo)) { await setDoc(doc(db, 'respuestas_rapidas', r.atajo), { ...r, propuesta: '', actualizadoEn: serverTimestamp(), actualizadoPor: u.uid }); n++; }
+    CV2.toast(n + ' cargadas', 'success'); } catch (err) { CV2.toast('No se pudo: ' + (err.code ?? err.message), 'error'); }
+});
+$('rCopiar').addEventListener('click', async () => { try { await navigator.clipboard.writeText(comoTexto(rapidas)); CV2.toast('Copiadas todas', 'success'); } catch (e) { CV2.toast('No se pudo copiar', 'error'); } });
+$('rBajar').addEventListener('click', () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([comoTexto(rapidas)], { type: 'text/plain;charset=utf-8' }));
+  a.download = 'respuestas-rapidas-casa-verde.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+// ── suscripciones — AL FINAL ──
+const ver = (n) => (e) => { console.warn(n, e.code); };
+onSnapshot(query(collection(db, 'consultas')), (s) => { consultas = []; s.forEach((d) => consultas.push({ id: d.id, ...d.data() })); render(); },
+  (e) => { $('pSeg').innerHTML = '<p class="vacio">No se pudo leer (' + esc(e.code || e.message) + '). Si dice «permission-denied», hay que publicar las reglas o tu ficha no atiende huéspedes.</p>'; });
+onSnapshot(query(collection(db, 'respuestas_rapidas')), (s) => { rapidas = []; s.forEach((d) => rapidas.push({ id: d.id, ...d.data() })); pintarRapidas(); }, ver('rapidas'));
+onSnapshot(query(collection(db, 'clientes')), (s) => { clientes = []; s.forEach((d) => clientes.push({ id: d.id, ...d.data() })); }, ver('clientes'));
+onSnapshot(query(collection(db, 'reservas')), (s) => { reservas = []; s.forEach((d) => reservas.push({ id: d.id, ...d.data() })); }, ver('reservas'));
+</script>
+</body>
+</html>

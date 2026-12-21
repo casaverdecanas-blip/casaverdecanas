@@ -824,6 +824,52 @@ service cloud.firestore {
         && request.resource.data.estado in ['nueva', 'leida', 'atendida'];
     }
 
+    // ── Seguimiento de consultas (seguimiento-1, 21-dic-2026) ───
+    // Quien preguntó por un alojamiento, aunque no haya reservado: nombre, teléfono, lo que busca y el
+    // chat. Sin DNI ni documentos. Lo ven y lo cargan quienes atienden huéspedes; el agente lee y escribe
+    // (ver abajo el comodín). `consultas_mensajes` lleva un documento por mensaje, con id determinista
+    // (consulta + hash), así pegar dos veces el mismo chat no duplica. `respuestas_rapidas`: el texto de
+    // cada atajo de WhatsApp Business; `propuesta` es lo que sugiere el agente y una persona acepta o no.
+    match /consultas/{id} {
+      allow read, delete: if atiendeHuespedes();
+      allow create, update: if atiendeHuespedes()
+        && request.resource.data.get('nombre', '') is string
+        && request.resource.data.get('nombre', '').size() <= 80
+        && request.resource.data.get('telefono', '') is string
+        && request.resource.data.get('telefono', '').size() <= 30
+        && request.resource.data.get('email', '') is string
+        && request.resource.data.get('email', '').size() <= 120
+        && request.resource.data.get('notas', '') is string
+        && request.resource.data.get('notas', '').size() <= 3000
+        && request.resource.data.get('estado', 'nueva') in
+             ['nueva', 'en_conversacion', 'presupuesto', 'esperando', 'reservo', 'no_continuo', 'perdida']
+        && request.resource.data.get('proximoSeguimiento', '') is string
+        && request.resource.data.get('proximoSeguimiento', '').size() <= 10;
+    }
+    match /consultas_mensajes/{id} {
+      allow read, delete: if atiendeHuespedes();
+      allow create, update: if atiendeHuespedes()
+        && request.resource.data.get('consultaId', '') is string
+        && request.resource.data.consultaId.size() > 0
+        && request.resource.data.get('de', '') in ['cliente', 'casa', 'nota']
+        && request.resource.data.get('texto', '') is string
+        && request.resource.data.texto.size() >= 1
+        && request.resource.data.texto.size() <= 4000
+        && request.resource.data.get('cuando', '') is string
+        && request.resource.data.cuando.size() <= 16;
+    }
+    match /respuestas_rapidas/{id} {
+      allow read: if atiendeHuespedes();
+      allow create, update, delete: if atiendeHuespedes()
+        && request.resource.data.get('atajo', '') is string
+        && request.resource.data.atajo.size() >= 1
+        && request.resource.data.atajo.size() <= 30
+        && request.resource.data.get('texto', '') is string
+        && request.resource.data.texto.size() <= 2000
+        && request.resource.data.get('propuesta', '') is string
+        && request.resource.data.get('propuesta', '').size() <= 2000;
+    }
+
     // ── [CLAVE] Registro de huéspedes ──────────────────────────
     // Quien deja un recuerdo queda anotado, para poder hablarle después
     // (novedades, promociones, reservas directas). El ID es su uid de Auth:

@@ -131,6 +131,21 @@ if (AGENTE) {
   await t("el agente las lee y las borra (vencen a los 7 días)", assertSucceeds((async () => { await getDoc(doc(db(AGENTE), "respuestas/q3")); await deleteDoc(doc(db(AGENTE), "respuestas/q3")); })()));
 }
 
+console.log("Seguimiento de consultas [CONSULTAS] (seguimiento-1, 21-dic-2026)");
+const cons = { nombre: "Tomás", telefono: "5491155550202", estado: "nueva", proximoSeguimiento: "2027-01-10", notas: "" };
+await t("huespedes crea una consulta", assertSucceeds(setDoc(doc(db("hue"), "consultas/w1"), cons)));
+await t("reservas la lee", assertSucceeds(getDoc(doc(db("res"), "consultas/w1"))));
+await t("una ficha sin permisos NO la lee", assertFails(getDoc(doc(db("comun"), "consultas/w1"))));
+await t("sin sesión no la lee", assertFails(getDoc(doc(anon, "consultas/w1"))));
+await t("un estado inventado se rechaza", assertFails(setDoc(doc(db("hue"), "consultas/w2"), { ...cons, estado: "xx" })));
+await t("el agente la lee", assertSucceeds(getDoc(doc(db(AGENTE), "consultas/w1"))));
+const msj = { consultaId: "w1", cuando: "2026-12-17 12:42", de: "cliente", texto: "Hola" };
+await t("huespedes agrega un mensaje", assertSucceeds(setDoc(doc(db("hue"), "consultas_mensajes/m1"), msj)));
+await t("un mensaje de «de» inventado se rechaza", assertFails(setDoc(doc(db("hue"), "consultas_mensajes/m2"), { ...msj, de: "otro" })));
+await t("sin permisos no lee mensajes", assertFails(getDoc(doc(db("comun"), "consultas_mensajes/m1"))));
+await t("huespedes edita una respuesta rápida", assertSucceeds(setDoc(doc(db("hue"), "respuestas_rapidas/llegada"), { atajo: "llegada", texto: "Dale" })));
+await t("sin permisos NO edita respuestas rápidas", assertFails(setDoc(doc(db("comun"), "respuestas_rapidas/x"), { atajo: "x", texto: "y" })));
+
 await env.cleanup();
 console.log(`\n${ok} pasan, ${mal} fallan`);
 process.exit(mal ? 1 : 0);

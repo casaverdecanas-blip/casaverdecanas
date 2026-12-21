@@ -446,6 +446,7 @@ CV2.NAV = [
   // logueado llegue a ver»). Los carga el agente.
   { id: 'pedidos-alquiler', label: 'Pedidos de alquiler', href: './pedidos-alquiler.html', icono: 'campaign', permiso: null, grupo: 'alojamiento' },
   // 20-dic-2026 (respuestas-1): las consultas de huéspedes con la respuesta ya preparada, para Flor y Mauro.
+  { id: 'seguimiento', label: 'Seguimiento', href: './seguimiento.html', icono: 'follow_the_signs', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'alojamiento' },
   { id: 'respuestas', label: 'Respuestas', href: './respuestas.html', icono: 'forum', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'alojamiento' },
 
   { id: 'dinero', label: 'Dinero', href: './dinero.html', icono: 'savings', permiso: ['dinero', 'finanzas'], grupo: 'plata' },
@@ -1530,7 +1531,7 @@ CV2.estadoDelPago = estadoDelPago;
 CV2.pagosPorHacer = pagosPorHacer;
 CV2.totalesPorMoneda = totalesPorMoneda;
 
-CV2.VERSION = 'nucleo-avisos-30';   // 20-dic-2026: el menú «Respuestas» (respuestas-1)
+CV2.VERSION = 'nucleo-avisos-31';   // 20-dic-2026: el menú «Respuestas» (respuestas-1)
 
 // El Netlify PROPIO de Casa Verde: lo que es sólo de este sitio (las fotos del
 // editor, los calendarios de Airbnb).
