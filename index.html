@@ -1362,13 +1362,15 @@ function linkGrupo() {
   else { a.href = '#consulta'; a.removeAttribute('target'); }
 }
 
+// AAAA-MM-DD → dd/mm/aaaa: WhatsApp subraya como enlace las fechas con guiones (21-dic-2026, canon de Flor).
+const fechaWa = (iso) => String(iso).split('-').reverse().join('/');
 function armarLink(cab, ci, co, choque, q) {
   const c = cabanas.find((x) => x.id === cab);
   const nombre = c ? txt(c.nombre) : cab;
   const noches = Math.round((new Date(co) - new Date(ci)) / 86400000);
   const msj = (lang === 'es' ? 'Hola! Quisiera consultar por ' :
                lang === 'en' ? 'Hi! I would like to ask about ' : 'Olá! Gostaria de consultar sobre ')
-    + nombre + ' — ' + ci + ' ' + t('hasta') + ' ' + co
+    + nombre + ' — ' + fechaWa(ci) + ' ' + t('hasta') + ' ' + fechaWa(co)
     + ' (' + noches + ' ' + t('noches') + '), ' + ($('qPax').value || 1) + ' ' + t('pers') + '.'
     + (choque ? (lang === 'es' ? ' Vi que está ocupado, ¿hay otra opción?' :
                  lang === 'en' ? ' I saw it is taken, any alternative?' :
