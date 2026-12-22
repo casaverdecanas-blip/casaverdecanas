@@ -331,6 +331,33 @@ const hoyItems = vencidas.map((a) => ({
 agregar('actividades', 'Necesitan atención hoy', 'checklist', './actividades.html',
   recortar(hoyItems, 8, './actividades.html'));
 
+// ── 1a² · Pendientes del equipo (22-dic-2026) ─────────────────
+// Mauro: «ordenar los pendientes y marcar quién realiza cada tarea… una lista de pendientes que aparezca en la primera
+// pantalla para que todos los veamos». Son las tareas ÚNICAS que quedan por hacer (las hojas del árbol: lo que no tiene
+// subtareas vivas), sin las recurrentes (ya salen por su ciclo), sin limpiezas ni faltantes (tienen su bloque).
+// Responsable: `competencias` (alcance «asignados»). Los nombres de los demás no se leen (usuarios/ es del perfil), así que
+// se distingue «tuya» de «sin responsable»; una tarea asignada a otro sólo la ve quien la tiene o la creó (regla de actividades/).
+const PRIO = { rojo: 0, amarillo: 1, '': 2, gris: 3 };
+const vivas = acts.filter((a) => !a.hecho);
+const conHijos = new Set(vivas.filter((a) => a.parentId).map((a) => a.parentId));
+const porId = Object.fromEntries(acts.map((a) => [a.id, a]));
+const pendientes = vivas.filter((a) => !conHijos.has(a.id) && !(Number(a.recurrenciaDias) > 0)
+  && !a.reservaId && !a.faltantesData && !a.esCompra && !a.eliminado
+  && !(a.fechaVencimiento && a.fechaVencimiento <= hoy))   // las vencidas ya salen arriba
+  .map((a) => ({ a, mia: (a.competencias ?? []).includes(u.uid), nadie: !(a.competencias ?? []).length }))
+  .sort((x, y) => (Number(y.mia) - Number(x.mia)) || (PRIO[x.a.prioridad ?? ''] ?? 2) - (PRIO[y.a.prioridad ?? ''] ?? 2)
+    || String(x.a.titulo ?? '').localeCompare(String(y.a.titulo ?? '')));
+agregar('actividades', 'Pendientes del equipo', 'assignment', './actividades.html',
+  recortar(pendientes.map(({ a, mia, nadie }) => {
+    const madre = a.parentId && porId[a.parentId] ? porId[a.parentId].titulo : '';
+    return {
+      icono: mia ? 'person' : (nadie ? 'person_add' : 'groups'),
+      titulo: a.titulo || '(sin título)',
+      detalle: (madre ? madre + ' · ' : '') + (mia ? 'La tenés vos' : nadie ? 'Sin responsable: ¿te encargás?' : 'Con responsable'),
+      tono: mia ? 'ok' : (a.prioridad === 'rojo' ? 'urgente' : 'neutro'), href: aActividad(a)
+    };
+  }), 12, './actividades.html'));
+
 // ── 1b · Tus destacadas ──────────────────────────────────────
 // Lo que cada uno marcó con estrella. Es la única lista del Inicio que arma
 // la persona a mano: el resto lo decide el sistema por fechas y estados.
@@ -345,7 +372,8 @@ try {
       .concat(faltantes.map((a) => a.id))
       .concat(atrasadas.map((x) => x.a.id))
       .concat(vencidas.map((a) => a.id))
-      .concat(tocanAhora.map((x) => x.a.id)));
+      .concat(tocanAhora.map((x) => x.a.id))
+      .concat(pendientes.map((x) => x.a.id)));
 
   const mias = acts.filter((a) => estrellas.has(a.id) && !a.hecho && !yaMostradas.has(a.id));
   agregar('actividades', 'Tus destacadas', 'star', './actividades.html',
