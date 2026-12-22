@@ -438,9 +438,9 @@ CV2.NAV = [
   // ── La barra de abajo: lo de todos los días. ──
   { id: 'inicio', label: 'Inicio', corto: 'Inicio', href: './index.html', icono: 'home', permiso: null, grupo: 'directo' },
   { id: 'actividades', label: 'Actividades', corto: 'Tareas', href: './actividades.html', icono: 'checklist', permiso: null, grupo: 'directo' },
-  { id: 'calendario', label: 'Calendario', corto: 'Ocupación', href: './calendario.html', icono: 'calendar_month', permiso: null, grupo: 'directo' },
-  // Calendario muestra la OCUPACIÓN de las cabañas (sale de las reservas) y Agenda el TRABAJO de cada uno (sale de las
-  // actividades): por eso el primero dice «Ocupación» en la barra. Dos cosas con el mismo nombre no se distinguen.
+  { id: 'calendario', label: 'Disponibilidad', corto: 'Disponibilidad', href: './calendario.html', icono: 'calendar_month', permiso: null, grupo: 'directo', destacado: true },
+  // El calendario muestra la DISPONIBILIDAD de las cabañas (sale de las reservas) y Agenda el TRABAJO de cada uno (sale de las
+  // actividades): dos cosas con el mismo nombre no se distinguen. Es la herramienta que más se usa (Mauro): va al medio y resaltada (`destacado`).
   { id: 'agenda', label: 'Agenda', corto: 'Agenda', href: './agenda.html', icono: 'event_note', permiso: null, grupo: 'directo' },
 
   // ── Hoy ── avisos fijos con hora y pedidos entre personas; llegan al teléfono desde la APK.
@@ -455,7 +455,7 @@ CV2.NAV = [
   // ── Huéspedes ── recuerdos, QR, registro, sugerencias y parrillero; lo atiende 'huespedes', 'reservas' o 'contenido'.
   { id: 'recuerdos', label: 'Huéspedes y recuerdos', href: './recuerdos.html', icono: 'photo_library', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'huespedes' },
 
-  // ── Reservas ── la Ocupación está en la barra. Tarifas es el ÚNICO lugar de los precios.
+  // ── Reservas ── la Disponibilidad está en la barra. Tarifas es el ÚNICO lugar de los precios.
   { id: 'reservas', label: 'Reservas', href: './reservas.html', icono: 'king_bed', permiso: 'reservas', grupo: 'reservas' },
   { id: 'clientes', label: 'Clientes', href: './clientes.html', icono: 'contacts', permiso: 'reservas', grupo: 'reservas' },
   { id: 'tarifas', label: 'Tarifas', href: './tarifas.html', icono: 'sell', permiso: 'reservas', grupo: 'reservas' },
@@ -465,23 +465,23 @@ CV2.NAV = [
   { id: 'editar', label: 'Editar el sitio', href: './editar.html', icono: 'edit_note', permiso: 'contenido', grupo: 'sitio' },
   { id: 'recomendados', label: 'Recomendaciones', href: './recomendados.html', icono: 'explore', permiso: ['recomendados', 'contenido'], grupo: 'sitio' },
   { id: 'opiniones', label: 'Opiniones', href: './opiniones.html', icono: 'reviews', permiso: 'contenido', grupo: 'sitio' },
-  { id: 'cabanas', label: 'Datos de cabañas', href: './cabanas.html', icono: 'cottage', permiso: 'contenido', grupo: 'sitio' },
-  { id: 'inventario', label: 'Inventario', href: './inventario.html', icono: 'inventory_2', permiso: 'contenido', grupo: 'sitio' },
-  { id: 'espacios', label: 'Espacios comunes', href: './espacios.html', icono: 'deck', permiso: 'contenido', grupo: 'sitio' },
+  { id: 'cabanas', label: 'Datos de cabañas', href: './cabanas.html', icono: 'cottage', permiso: 'contenido', grupo: 'sitio', puerta: 'cabanas' },
+  { id: 'inventario', label: 'Inventario', href: './inventario.html', icono: 'inventory_2', permiso: 'contenido', grupo: 'sitio', puerta: 'cabanas' },
+  { id: 'espacios', label: 'Espacios comunes', href: './espacios.html', icono: 'deck', permiso: 'contenido', grupo: 'sitio', puerta: 'cabanas' },
   // Herramientas del editor: no ocupan lugar en el menú, se abren desde la lista de páginas de «Editar el sitio».
   { id: 'traducir', label: 'Revisar y traducir', href: './traducir.html', icono: 'translate', permiso: 'contenido', grupo: 'sitio', dentroDe: 'editar' },
   { id: 'fotos', label: 'Revisar las fotos', href: './fotos.html', icono: 'photo_camera_back', permiso: 'contenido', grupo: 'sitio', dentroDe: 'editar' },
 
   // ── Plata ── Impuestos, Ingresos, Informes y Por pagar van con 'finanzas' y no con 'dinero': 'dinero' carga gastos y ve sólo los suyos.
-  { id: 'dinero', label: 'Dinero', href: './dinero.html', icono: 'savings', permiso: ['dinero', 'finanzas'], grupo: 'plata' },
-  { id: 'por-pagar', label: 'Por pagar', href: './por-pagar.html', icono: 'event_busy', permiso: 'finanzas', grupo: 'plata' },
-  { id: 'honorarios', label: 'Cobros', href: './honorarios.html', icono: 'payments', permiso: null, grupo: 'plata' },
-  { id: 'ingresos', label: 'Ingresos por cabaña', href: './ingresos.html', icono: 'query_stats', permiso: 'finanzas', grupo: 'plata' },
-  { id: 'informes-airbnb', label: 'Informes de Airbnb', href: './informes-airbnb.html', icono: 'receipt_long', permiso: 'finanzas', grupo: 'plata' },
-  { id: 'fiscal', label: 'Impuestos', href: './fiscal.html', icono: 'account_balance', permiso: 'finanzas', grupo: 'plata' },
-  { id: 'mei', label: 'Control del MEI', href: './mei.html', icono: 'speed', permiso: ['mei', 'finanzas'], grupo: 'plata' },
-  { id: 'horas', label: 'Horas', href: './horas-stats.html', icono: 'insights', permiso: 'horas', grupo: 'plata' },
-  { id: 'sesiones', label: 'Sesiones', href: './gestion-sesiones.html', icono: 'schedule', permiso: null, grupo: 'plata' },
+  { id: 'dinero', label: 'Dinero', href: './dinero.html', icono: 'savings', permiso: ['dinero', 'finanzas'], grupo: 'plata', puerta: 'pagos' },
+  { id: 'por-pagar', label: 'Por pagar', href: './por-pagar.html', icono: 'event_busy', permiso: 'finanzas', grupo: 'plata', puerta: 'pagos' },
+  { id: 'honorarios', label: 'Cobros', href: './honorarios.html', icono: 'payments', permiso: null, grupo: 'plata', puerta: 'pagos' },
+  { id: 'ingresos', label: 'Ingresos por cabaña', href: './ingresos.html', icono: 'query_stats', permiso: 'finanzas', grupo: 'plata', puerta: 'ingresos' },
+  { id: 'informes-airbnb', label: 'Informes de Airbnb', href: './informes-airbnb.html', icono: 'receipt_long', permiso: 'finanzas', grupo: 'plata', puerta: 'ingresos' },
+  { id: 'fiscal', label: 'Impuestos', href: './fiscal.html', icono: 'account_balance', permiso: 'finanzas', grupo: 'plata', puerta: 'impuestos' },
+  { id: 'mei', label: 'Control del MEI', href: './mei.html', icono: 'speed', permiso: ['mei', 'finanzas'], grupo: 'plata', puerta: 'impuestos' },
+  { id: 'horas', label: 'Horas', href: './horas-stats.html', icono: 'insights', permiso: 'horas', grupo: 'plata', puerta: 'horas' },
+  { id: 'sesiones', label: 'Sesiones', href: './gestion-sesiones.html', icono: 'schedule', permiso: null, grupo: 'plata', puerta: 'horas' },
 
   // ── Administración ──
   { id: 'obras', label: 'Obras', href: './obras.html', icono: 'construction', permiso: ['obras', 'finanzas'], grupo: 'admin' },
@@ -505,7 +505,12 @@ CV2.GRUPOS = [
 
 // Pantallas que se abren por un mismo acceso. Las pestañas son las del NAV con esa `puerta`, en su orden y con su permiso.
 CV2.PUERTAS = {
-  consultas: { label: 'Consultas', icono: 'forum' }
+  consultas: { label: 'Consultas', icono: 'forum' },
+  cabanas: { label: 'Las cabañas', icono: 'cottage' },
+  pagos: { label: 'Dinero y pagos', icono: 'savings' },
+  ingresos: { label: 'Ingresos', icono: 'query_stats' },
+  impuestos: { label: 'Impuestos y MEI', icono: 'account_balance' },
+  horas: { label: 'Horas y sesiones', icono: 'schedule' }
 };
 CV2.pestanasDe = function (puerta) {
   return CV2.NAV.filter((it) => it.puerta === puerta && CV2.verItem(it));
@@ -811,7 +816,7 @@ CV2.renderNav = function (activo) {
     : CV2.esc(iniciales);
 
   const tab = (it) =>
-    '<a class="cv-tab ' + (it.id === activo ? 'activo' : '') + '" data-id="' + it.id + '"'
+    '<a class="cv-tab ' + (it.id === activo ? 'activo' : '') + (it.destacado ? ' destacado' : '') + '" data-id="' + it.id + '"'
     + ' href="' + it.href + '">'
     + '<span class="material-icons">' + it.icono + '</span>' + CV2.esc(it.corto || it.label)
     + '</a>';
@@ -824,7 +829,8 @@ CV2.renderNav = function (activo) {
     const items = enHoja.filter((it) => it.grupo === g.id);
     if (!items.length) return '';
     // Una sección con un solo acceso ocupa un tercio: varias entran en el mismo renglón.
-    return '<section class="cv-sec" style="--n:' + Math.min(items.length, 3) + '"><h4>' + CV2.esc(g.label) + '</h4><div>'
+    // Con cuatro van dos y dos, para que no quede uno suelto.
+    return '<section class="cv-sec" style="--n:' + Math.min(items.length, 3) + (items.length === 4 ? ';--c:2' : '') + '"><h4>' + CV2.esc(g.label) + '</h4><div>'
       + items.map(enlaceHoja).join('') + '</div></section>';
   }).join('');
 
@@ -1568,7 +1574,7 @@ CV2.estadoDelPago = estadoDelPago;
 CV2.pagosPorHacer = pagosPorHacer;
 CV2.totalesPorMoneda = totalesPorMoneda;
 
-CV2.VERSION = 'nucleo-avisos-35';   // 22-dic-2026: menú en siete secciones y «Consultas» con pestañas
+CV2.VERSION = 'nucleo-avisos-36';   // 22-dic-2026: menú en siete secciones y seis puertas con pestañas; Disponibilidad al medio
 
 // El Netlify PROPIO de Casa Verde: lo que es sólo de este sitio (las fotos del
 // editor, los calendarios de Airbnb).

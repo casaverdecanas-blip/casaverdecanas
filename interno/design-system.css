@@ -150,6 +150,17 @@ body.cv-admin .cv-cab { padding-top: calc(var(--cv-arriba) + 8px); }
   border-radius: 999px; background: var(--rojo);
 }
 
+/* La herramienta más usada (Disponibilidad), al medio y resaltada: se encuentra sin mirar. */
+.cv-tab.destacado { color: var(--verde); overflow: visible; }
+.cv-tab.destacado .material-icons {
+  width: 54px; height: 34px; font-size: 25px;   /* adentro de la barra: arriba van las pestañas de la Agenda y los «Guardar» pegados */
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 999px; background: var(--verde); color: #fff;
+}
+.cv-tab.destacado:active { background: transparent; }
+.cv-tab.destacado.activo::before { display: none; }
+.cv-tab.destacado.activo .material-icons { background: var(--verde-osc); }
+
 /* ── Hojas que suben desde abajo ────────────────────────── */
 .cv-tapa {
   position: fixed; inset: 0; z-index: 105;
@@ -192,10 +203,10 @@ body.cv-admin .cv-cab { padding-top: calc(var(--cv-arriba) + 8px); }
 .cv-secs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; align-items: start; }
 .cv-sec { grid-column: span var(--n, 3); min-width: 0; }
 .cv-sec h4, .cv-sec h4:first-of-type { margin: 10px 0 6px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cv-sec > div { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px; }
+.cv-sec > div { display: grid; grid-template-columns: repeat(var(--c, var(--n, 3)), minmax(0, 1fr)); gap: 8px; }
 .cv-sec a {
   flex-direction: column; justify-content: center; gap: 5px; text-align: center;
-  min-height: 76px; padding: 9px 2px; margin: 0; font-size: .76rem; line-height: 1.2;
+  min-height: 68px; padding: 8px 2px; margin: 0; font-size: .76rem; line-height: 1.2;
 }
 .cv-sec a > span:last-child { max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
 .cv-sec .material-icons { font-size: 24px; color: var(--verde); }
@@ -230,6 +241,7 @@ body.cv-admin .cv-cab { padding-top: calc(var(--cv-arriba) + 8px); }
     flex: 0 0 auto; flex-direction: row; gap: 8px;
     min-height: 52px; padding: 0 18px; font-size: .88rem;
   }
+  .cv-tab.destacado .material-icons { width: 36px; height: 36px; font-size: 21px; }
   .cv-tab.activo::before { top: auto; bottom: 0; border-radius: 3px 3px 0 0; }
   .cv-tab.con-novedad::after { top: 14px; right: 10px; margin: 0; }
   .cv-hoja {
@@ -494,3 +506,5 @@ dialog::backdrop { background: rgba(20, 30, 18, .45); }
   color: var(--gris); font-size: .82rem; padding: 6px;
 }
 .cv-rep-seg button.activo { background: var(--verde); border-color: var(--verde); color: #fff; font-weight: 600; }
+
+@media print { .cv-pestanas { display: none; } }
