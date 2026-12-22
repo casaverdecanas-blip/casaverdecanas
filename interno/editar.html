@@ -301,7 +301,7 @@
 // ═══════════════════════════════════════════════════════════════
 import { CV2 } from './nucleo.js';
 import {
-  db, doc, setDoc, updateDoc, deleteField
+  db, doc, setDoc, updateDoc, deleteField, serverTimestamp
 } from './firebase-init.js';
 
 // ── Arranque: sesión y permiso antes que nada ────────────────
@@ -1247,6 +1247,8 @@ async function guardar() {
     return;
   }
 
+  const anotado = await anotarTraducciones(porDoc);
+
   pendientes.clear();
   origenes.clear();
   // Se recarga del servidor en vez de dar por bueno lo que está en
@@ -1254,8 +1256,49 @@ async function guardar() {
   // ahora y no dentro de tres semanas.
   const w = ventana();
   if (w && w.CVSITIO) await w.CVSITIO.recargar();
-  CV2.toast('✓ Sitio actualizado', 'success');
+  if (anotado === 'fallo') CV2.toast('Guardado, pero no quedó anotado para traducir: falta publicar las reglas', 'error');
+  else CV2.toast(anotado ? '✓ Guardado. El portugués y el inglés se traducen en la próxima corrida' : '✓ Sitio actualizado', 'success');
   contar();
+}
+
+/* ── El registro para traducir (22-dic-2026) ──────────────────
+   Se corrige en español; lo corregido queda anotado en traducciones_pendientes/{pieza} y la ronda lo traduce al
+   portugués y al inglés (datos-taller, herramientas/traducciones.mjs). La pieza se llama igual que en «Revisar y
+   traducir». Si alguien escribe a mano el pt o el en, se marca para que la traducción automática no lo pise. */
+function piezaDe(ruta, campo) {
+  const [col, id] = ruta.split('/');
+  const t = campo.split('.');
+  if (ruta === 'config/sitio' && t[0] === 'textos' && t[2].indexOf('tx_') !== 0) return { pieza: 'sitio:' + t[2], idioma: t[1] };
+  if (col === 'cabanas' && (t[0] === 'nombre' || t[0] === 'descripcion') && t[1]) return { pieza: 'cabana:' + id + ':' + t[0], idioma: t[1] };
+  if (col === 'espacios_comunes' && t[0] === 'nombre' && t[1]) return { pieza: 'espacio:' + id + ':nombre', idioma: t[1] };
+  return null;
+}
+async function anotarTraducciones(porDoc) {
+  const nuevas = new Map();     // pieza → { es }
+  const aMano = [];             // [pieza, idioma]
+  for (const [ruta, campos] of porDoc) {
+    for (const campo of Object.keys(campos)) {
+      const p = piezaDe(ruta, campo);
+      if (!p) continue;
+      // Un texto vaciado vuelve al original: se anota vacío y la ronda quita las traducciones que sobren.
+      if (p.idioma === 'es') nuevas.set(p.pieza, { es: typeof campos[campo] === 'string' ? campos[campo] : '' });
+      else aMano.push([p.pieza, p.idioma]);
+    }
+  }
+  try {
+    for (const [pieza, x] of nuevas) {
+      const hechos = {};
+      aMano.filter((m) => m[0] === pieza).forEach((m) => { hechos[m[1]] = true; });
+      await setDoc(doc(db, 'traducciones_pendientes', pieza),
+        { es: x.es, aMano: hechos, cuando: serverTimestamp(), por: (CV2.usuario && CV2.usuario.email) || '' });
+    }
+  } catch (e) { console.warn('traducciones_pendientes', e); return 'fallo'; }
+  for (const [pieza, idioma] of aMano) {
+    if (nuevas.has(pieza)) continue;
+    // Puede no haber nada anotado de esa pieza: entonces no hay qué marcar.
+    try { await updateDoc(doc(db, 'traducciones_pendientes', pieza), { ['aMano.' + idioma]: true }); } catch (e) { /* no estaba */ }
+  }
+  return nuevas.size;
 }
 
 /** { 'textos.es.titulo': v } → { textos: { es: { titulo: v } } } */

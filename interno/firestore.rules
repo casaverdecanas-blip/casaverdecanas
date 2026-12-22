@@ -1166,6 +1166,22 @@ service cloud.firestore {
     match /config/sitio {
       allow read: if true;
       allow write: if tiene('contenido');
+      // [TRADUCCIONES · 22-dic-2026] Puerta angosta: el agente escribe las TRADUCCIONES y nada más. Sólo cambia
+      // el campo `textos`, y el español tiene que quedar idéntico (datos-taller, herramientas/traducciones.mjs).
+      allow update: if esAgente()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['textos'])
+        && request.resource.data.textos.get('es', {}) == resource.data.textos.get('es', {});
+    }
+
+    // El registro de con qué español se hizo cada traducción («Revisar y traducir»). No abre nada.
+    match /config/traduccion {
+      allow get, create, update: if esAgente();
+    }
+
+    // Lo que se corrigió en español y falta traducir. Lo anota el editor del sitio; la ronda lo lee, traduce y
+    // lo borra (el agente entra por su comodín de arriba).
+    match /traducciones_pendientes/{id} {
+      allow read, write: if tiene('contenido');
     }
 
     // Régimen impositivo y trámites pendientes. Es del libro del negocio, no
