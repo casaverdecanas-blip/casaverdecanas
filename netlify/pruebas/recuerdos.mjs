@@ -112,7 +112,9 @@ await prueba("la-casa-3: las cinco pestañas, cada una con su panel, y los texto
     assert.match(casa, new RegExp('data-p="' + p + '"'), "falta la pestaña " + p);
     assert.match(casa, new RegExp('class="panel[^"]*" data-panel="' + p + '"'), "falta el panel " + p);
   }
-  assert.match(casa, /\.cv-ed \.panel\s*\{\s*display:\s*block/, "en el editor tienen que verse todos los paneles");
+  // 22-dic-2026 (Mauro): en el editor se navega como un visitante y se corrige lo que se ve; las pestañas quedan.
+  assert.doesNotMatch(casa, /\.cv-ed \.pestanas\s*\{\s*display:\s*none/, "en el editor las pestañas se tienen que ver");
+  assert.match(casa, /\.cv-ed \.pestanas button[^{]*\{[^}]*pointer-events:auto/, "en el editor las pestañas se tienen que poder tocar");
   for (const id of ["piscina", "parrillero", "tele"]) assert.match(casa, new RegExp('id="' + id + '"'), "falta #" + id);
   const pedidas = new Set([...casa.matchAll(/data-t="(casa_(?:tab|pile|parr|tv|r_tv|vistazo|at|donde|tel)[a-z0-9_]*)"/g)].map((m) => m[1]));
   assert.ok(pedidas.size >= 15, "pocos textos nuevos: " + pedidas.size);

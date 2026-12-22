@@ -168,6 +168,9 @@
   footer a{color:var(--menta)}
   .pie-links{margin-top:14px;font-size:.94rem}
   .pie-links a{text-decoration:none;border-bottom:1px solid rgba(159,210,176,.4);padding-bottom:1px}
+  .cv-ed [data-edit]{outline:1px dashed rgba(184,109,76,.5);outline-offset:3px;border-radius:3px;cursor:text}
+  .cv-ed [data-edit].cv-tocado{outline:2px solid #b86d4c;background:#fdf2d9;color:#223327}
+  .cv-ed [hidden]{display:revert!important;opacity:.4}
 </style>
 </head>
 <body>
@@ -368,6 +371,28 @@ function pintarLista() {
   $('lista').innerHTML = h;
 }
 
+// Con ?edit=1 (dentro de interno/editar.html) los textos se marcan para escribirlos ahí. Acá no se guarda nada.
+var EDITAR = new URLSearchParams(location.search).get('edit') === '1';
+if (EDITAR) {
+  document.documentElement.classList.add('cv-ed');
+  window.CVSITIO = {
+    get lang() { return lang; },
+    get ocultos() { return OCULTOS; },
+    setOcultos: function (l) { OCULTOS = l; aplicarIdioma(); },
+    setLang: function (l) { if (T[l]) { lang = l; aplicarIdioma(); } },
+    recargar: async function () { cabanas = []; await cargarTodo(); aplicarIdioma(); }
+  };
+}
+function marcarTextos() {
+  var els = document.querySelectorAll('[data-t]');
+  for (var i = 0; i < els.length; i++) {
+    var k = els[i].dataset.t;
+    els[i].setAttribute('data-edit', 'config/sitio:textos.' + lang + '.' + k);
+    els[i].classList.toggle('cv-propio', !!(TEXTOS[lang] && TEXTOS[lang][k]));
+  }
+  document.dispatchEvent(new CustomEvent('cv:pintado'));
+}
+
 function aplicarOcultos() {
   var els = document.querySelectorAll('[data-t]');
   for (var i = 0; i < els.length; i++) {
@@ -388,6 +413,7 @@ function aplicarIdioma() {
   pintarNotas();
   pintarLista();
   armarWa();
+  if (EDITAR) marcarTextos();
 }
 
 function armarWa() {
@@ -441,5 +467,6 @@ try { await cargarFirebase(); } catch (e) { console.warn('Firebase no bajó:', e
 await cargarTodo();
 aplicarIdioma();
 </script>
+<script src="./editar-aqui.js" defer></script>
 </body>
 </html>

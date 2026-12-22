@@ -137,6 +137,7 @@ CV2.verificarAuth = async function () {
 
 /** signOut que nunca revienta ni frena la salida. */
 CV2._salirLimpio = async function () {
+  try { localStorage.removeItem('cv-edita'); } catch (e) { /* sin memoria */ }
   try { await signOut(auth); } catch (e) { console.warn('signOut:', e); }
 };
 
@@ -769,6 +770,8 @@ CV2.marcarNovedad = function (id, hay) {
 };
 
 CV2.renderNav = function (activo) {
+  // La marca que hace aparecer «Editar esta página» en el sitio público (editar-aqui.js). No es un permiso.
+  try { if (CV2.puedeAlguno(['contenido'])) localStorage.setItem('cv-edita', '1'); else localStorage.removeItem('cv-edita'); } catch (e) { /* sin memoria */ }
   const cont = document.getElementById('nav');
   if (!cont) return;
   CV2.dialogosConAtras();          // el Atrás cierra modales, no la app

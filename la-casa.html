@@ -224,8 +224,6 @@
   .panel.on{display:block}
   .panel > section:first-child{padding-top:22px}
   /* En el editor se ve TODO, sin pestañas: cada texto tiene que estar a mano. */
-  .cv-ed .pestanas{display:none}
-  .cv-ed .panel{display:block;border-top:2px dashed var(--selva-clara);margin-top:10px}
 
   .estadia{font-size:.95rem !important;color:var(--tinta) !important;margin:0 0 10px !important}
   .donde{display:flex;align-items:center;gap:4px;font-family:Fraunces,serif;color:var(--terracota-osc) !important;
@@ -306,7 +304,7 @@
      publica, que es todo el punto.
      ═══════════════════════════════════════════════════════════ */
   .cv-ed a, .cv-ed button{pointer-events:none !important}
-  .cv-ed [data-edit]{pointer-events:auto !important}
+  .cv-ed [data-edit], .cv-ed .pestanas button, .cv-ed .atajo, .cv-ed .idiomas button{pointer-events:auto !important}
   .cv-ed [data-edit]{outline:1px dashed rgba(184,109,76,.5);outline-offset:3px;
     border-radius:3px;cursor:text}
   .cv-ed [data-edit].cv-propio{outline-color:rgba(48,94,48,.45)}
@@ -1316,5 +1314,6 @@ await cargarTurnos();
 aplicarIdioma();
 irDesdeHash();
 </script>
+<script src="./editar-aqui.js" defer></script>
 </body>
 </html>

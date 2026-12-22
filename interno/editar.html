@@ -54,7 +54,8 @@
   .piso .ojo { flex: none; min-width: 44px; padding: 0 10px; }
   .piso .ojo.esta-oculto { background: var(--terracota, #b86d4c); border-color: var(--terracota, #b86d4c); color: #fff; }
 
-  .paginas { display: flex; gap: 3px; flex: none; }
+  .paginas { display: flex; gap: 3px; flex: 0 1 auto; min-width: 0; overflow-x: auto; }
+  .paginas button { white-space: nowrap; }
   .paginas button { border: 1px solid var(--linea); background: #fff;
     border-radius: 999px; min-height: 34px; padding: 0 12px; font: inherit;
     font-size: .78rem; cursor: pointer; color: var(--gris); white-space: nowrap; }
@@ -199,6 +200,8 @@
     <button data-p="index.html">Portada</button>
     <button data-p="la-casa.html">La casa</button>
     <button data-p="recuerdos.html">Recuerdos</button>
+    <button data-p="opiniones.html">Opiniones</button>
+    <button data-p="como-llegar.html">Cómo llegar</button>
   </div>
   <div style="flex:1"></div>
   <div class="langs" id="langs">
@@ -212,6 +215,7 @@
 
 <div class="piso">
   <div class="cuenta" id="cuenta">Cargando el sitio…</div>
+  <button class="btn tirar" id="btnModo">👆 Navegar</button>
   <button class="btn tirar" id="btnTirar" hidden aria-label="Descartar cambios">
     <span class="material-icons" style="font-size:20px;vertical-align:-4px;">undo</span>
   </button>
@@ -333,8 +337,11 @@ let enUso = [];
 // dirección absoluta, el navegador trataría el marco como ajeno y
 // este editor no podría ni leer su contenido.
 // Desde «Huéspedes y recuerdos» se llega con ?p=<página> derecho a la que se quiere editar.
-const pDeEnlace = new URLSearchParams(location.search).get('p');
-let paginaActual = ['la-casa.html', 'recuerdos.html'].includes(pDeEnlace) ? pDeEnlace : 'index.html';
+const pDeEnlace = new URLSearchParams(location.search).get('p') || '';
+const DEL_SITIO = /^(index|la-casa|recuerdos|opiniones|como-llegar|recomendados|alquiler-[a-z-]+)\.html$/;
+let paginaActual = DEL_SITIO.test(pDeEnlace) ? pDeEnlace : 'index.html';
+// Dos modos: «corregir» (tocar un texto lo escribe) y «navegar» (el sitio responde como a un visitante).
+let modo = 'corregir';
 // Desde Cabañas se llega con ?c=<id> a la tarjeta de esa cabaña: la portada ya sabe llevar hasta ella.
 const cabDeEnlace = (new URLSearchParams(location.search).get('c') || '').replace(/[^A-Za-z0-9_-]/g, '');
 marco.src = '../' + paginaActual + '?edit=1' + (cabDeEnlace ? '&c=' + encodeURIComponent(cabDeEnlace) : '');
@@ -349,8 +356,8 @@ marco.src = '../' + paginaActual + '?edit=1' + (cabDeEnlace ? '&c=' + encodeURIC
  * ahí, y sin saberlo publica también lo de la portada. Guardar tiene que
  * publicar lo que se está mirando y nada más.
  */
-function irAPagina(p) {
-  if (p === paginaActual) return;
+function irAPagina(p, consulta, ancla) {
+  if (p === paginaActual && !consulta && !ancla) return;
   if (pendientes.size) {
     // No se usa confirm(): Chrome deja apagar los diálogos de la página
     // ("impedir que esta página cree más diálogos") y desde entonces
@@ -363,7 +370,10 @@ function irAPagina(p) {
   const bs = document.querySelectorAll('#paginas button');
   for (let i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].dataset.p === p);
   $('cuenta').textContent = 'Cargando la página…';
-  marco.src = '../' + p + '?edit=1';
+  const q = new URLSearchParams(consulta || '');
+  q.set('edit', '1');
+  parte = String(ancla || '').replace(/[^A-Za-z0-9_-]/g, '');
+  marco.src = '../' + p + '?' + q.toString() + (parte ? '#' + parte : '');
 }
 
 const botonesPagina = document.querySelectorAll('#paginas button');
@@ -374,6 +384,14 @@ for (let i = 0; i < botonesPagina.length; i++) {
   botonesPagina[i].addEventListener('click', (ev) => irAPagina(ev.currentTarget.dataset.p));
 }
 
+// Desde «Editar esta página» se llega con #parte: se baja hasta ahí cuando el sitio termina de pintar.
+let parte = location.hash.replace(/[^A-Za-z0-9_-]/g, '');
+function irALaParte() {
+  if (!parte || !documento()) return;
+  const el = documento().querySelector('[data-panel="' + parte + '"]') || documento().getElementById(parte);
+  if (el) { parte = ''; setTimeout(() => el.scrollIntoView({ block: 'start' }), 400); }
+}
+
 marco.addEventListener('load', () => {
   // El sitio avisa cada vez que termina de pintar. Hace falta
   // escucharlo y no enganchar una sola vez: al cambiar de idioma las
@@ -381,12 +399,13 @@ marco.addEventListener('load', () => {
   // existir. Sin esto, editar dejaba de funcionar en silencio después
   // del primer cambio de idioma.
   try {
-    marco.contentDocument.addEventListener('cv:pintado', enganchar);
+    marco.contentDocument.addEventListener('cv:pintado', () => { enganchar(); irALaParte(); });
   } catch (e) {
     CV2.toast('No se pudo abrir el sitio para editar', 'error');
     return;
   }
   enganchar();
+  irALaParte();
   // Página nueva: el ojo no apunta a nada hasta que se toque un texto.
   // Sin esto seguía apuntando a la clave de la página anterior, y un
   // botón que dice "sacar del sitio" apuntando a otra cosa es la peor
@@ -411,7 +430,21 @@ function enganchar() {
   if (!d.body.dataset.cvFreno) {
     d.body.dataset.cvFreno = '1';
     d.addEventListener('click', (ev) => {
-      if (ev.target.closest('a')) ev.preventDefault();
+      const a = ev.target.closest('a');
+      if (!a) return;
+      ev.preventDefault();               // el marco nunca navega solo: se perdería el modo y lo sin guardar
+      if (modo !== 'navegar') return;
+      const u = new URL(a.getAttribute('href') || '', d.baseURI);
+      const aqui = new URL(d.baseURI);
+      const raiz = new URL('../', location.href).pathname;
+      const nombre = u.pathname.slice(raiz.length) || 'index.html';
+      if (u.origin !== location.origin || !u.pathname.startsWith(raiz) || !DEL_SITIO.test(nombre)) {
+        CV2.toast('Ese enlace sale del sitio: desde el editor no se abre', 'info');
+        return;
+      }
+      if (u.pathname === aqui.pathname && u.hash && u.search === '') { d.defaultView.location.hash = u.hash; return; }
+      u.searchParams.delete('edit');
+      irAPagina(nombre, u.searchParams.toString(), u.hash.slice(1));
     }, true);
   }
 
@@ -445,6 +478,7 @@ function enganchar() {
     if (el.dataset.cvListo) return;
     el.dataset.cvListo = '1';
     el.addEventListener('click', (ev) => {
+      if (modo !== 'corregir') return;
       ev.preventDefault();
       abrirHojaFotos(el.getAttribute('data-edit-img'));
     });
@@ -462,7 +496,32 @@ function enganchar() {
 
   recolectarEnUso();
   reaplicar();
+  aplicarModo();
   contar();
+}
+
+/** Pone el sitio del marco como lo ve un visitante, o listo para escribir encima. */
+function aplicarModo() {
+  const d = documento();
+  if (!d || !d.body) return;
+  const corregir = modo === 'corregir';
+  d.documentElement.classList.toggle('cv-ed', corregir);
+  if (!d.getElementById('cv-modo-css')) {
+    const s = d.createElement('style');
+    s.id = 'cv-modo-css';
+    s.textContent = 'html:not(.cv-ed) [data-edit-add], html:not(.cv-ed) .cv-nfotos{display:none!important}';
+    d.head.appendChild(s);
+  }
+  d.querySelectorAll('[data-edit]').forEach((el) => {
+    if (corregir) el.setAttribute('contenteditable', 'plaintext-only');
+    else el.removeAttribute('contenteditable');
+    if (corregir && el.contentEditable !== 'plaintext-only') el.setAttribute('contenteditable', 'true');
+  });
+  d.querySelectorAll('dialog').forEach((x) => {
+    if (!corregir && x.hasAttribute('open') && !x.matches(':modal')) { x.removeAttribute('open'); x.dataset.cvAbierto = '1'; }
+    else if (corregir && x.dataset.cvAbierto) { x.setAttribute('open', ''); delete x.dataset.cvAbierto; }
+  });
+  if (!corregir) { claveEnfocada = null; marcarOjo(); }
 }
 
 /**
@@ -590,7 +649,7 @@ function contar() {
   $('btnGuardar').disabled = n === 0;
   $('btnTirar').hidden = n === 0;
   $('cuenta').innerHTML = n === 0
-    ? 'Tocá un texto para escribirlo. Tocá una foto para ver y ordenar su álbum.'
+    ? (modo === 'navegar' ? 'Recorré el sitio. Para cambiar algo, tocá «Corregir».' : 'Tocá un texto para escribirlo. Tocá una foto para ver y ordenar su álbum.')
     : '<b>' + n + '</b> cambio' + (n === 1 ? '' : 's') + ' sin guardar';
 }
 
@@ -1098,6 +1157,12 @@ async function subirNueva() {
 
 // ── Guardar ──────────────────────────────────────────────────
 $('btnGuardar').addEventListener('click', guardar);
+$('btnModo').addEventListener('click', () => {
+  modo = modo === 'corregir' ? 'navegar' : 'corregir';
+  $('btnModo').textContent = modo === 'corregir' ? '👆 Navegar' : '✏️ Corregir';
+  aplicarModo();
+  contar();
+});
 
 async function guardar() {
   if (!pendientes.size) return;
