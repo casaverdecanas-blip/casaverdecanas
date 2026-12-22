@@ -113,6 +113,28 @@
   .hoja .cuerpo { overflow-y: auto; padding: 12px 14px; flex: 1; min-height: 0;
     padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
 
+
+  /* 22-dic-2026 · reordenar el álbum: ☰ arrastrar, ◀ ▶ mover de a uno, número de posición. */
+  .tile.alb .mov, .tile.alb .asa { position: absolute; border: 0; cursor: pointer; padding: 0; width: 32px; height: 32px;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; background: rgba(20,30,18,.68); }
+  .tile.alb .mov .material-icons, .tile.alb .asa .material-icons { font-size: 20px; }
+  .tile.alb .asa { top: 4px; left: 4px; cursor: grab; touch-action: none; }
+  .tile.alb .izq { bottom: 4px; left: 4px; } .tile.alb .der { bottom: 4px; left: 40px; }
+  .tile.alb .mov:disabled { opacity: .25; cursor: default; }
+  .tile.alb .pri { width: 32px; height: 32px; }
+  .tile.alb .x { width: 32px; height: 32px; }
+  .tile.alb .etq { left: auto; right: 42px; top: 8px; bottom: auto; }
+  .tile.alb .pos { position: absolute; top: 8px; left: 42px; background: rgba(20,30,18,.68); color: #fff; font-size: .7rem; font-weight: 700;
+    padding: 2px 7px; border-radius: 999px; }
+  .tile.alb .pos.portada { background: var(--verde); }
+  .tile.arrastrando { opacity: .45; outline: 3px dashed var(--verde); }
+  .tile.destino-drop { border-color: var(--verde); box-shadow: 0 0 0 3px rgba(45,90,39,.35); }
+  .tile .orden { position: absolute; top: 5px; left: 5px; background: var(--verde); color: #fff; font-size: .72rem; font-weight: 700;
+    min-width: 22px; height: 22px; border-radius: 999px; display: none; align-items: center; justify-content: center; }
+  .tile.tild .orden { display: flex; }
+  .barra-elegir { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 10px; font-size: .82rem; color: var(--gris); }
+  .barra-elegir button { border: 1px solid var(--linea); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .8rem; cursor: pointer; min-height: 36px; }
+
   .solapas { display: flex; gap: 6px; margin-bottom: 10px; }
   .solapas button { flex: 1; border: 1px solid var(--linea); background: #fff;
     border-radius: 999px; padding: 9px 8px; font: inherit; font-size: .82rem;
@@ -743,6 +765,10 @@ $('hojaLista').addEventListener('click', (ev) => {
   const acc = b.dataset.acc, i = Number(b.dataset.i);
   if (acc === 'quitar') quitarDelAlbum(i);
   else if (acc === 'portada') ponerDePortada(i);
+  else if (acc === 'antes') moverFoto(i, i - 1);
+  else if (acc === 'despues') moverFoto(i, i + 1);
+  else if (acc === 'todas') tildarTodas();
+  else if (acc === 'ninguna') { album.sel.clear(); solapa(album.solapa); }
   else if (acc === 'deshacer') deshacerQuitar();
   else if (acc === 'subir') subirNueva();
   else if (acc === 'elegir') tildarFoto(b);
@@ -787,17 +813,20 @@ function pintarAlbum() {
     h += '<div class="aviso">Este álbum no tiene fotos. Subí una nueva o elegí las que ya '
       + 'están en Cloudinary (solapa <b>Cloudinary</b>).</div>';
   } else {
-    h += '<div class="grilla">' + fotos.map((u, i) =>
-      '<div class="tile">'
-      + '<img src="' + CV2.esc(miniDe(u)) + '" alt="">'
-      + (i === 0 ? '<span class="etq">Portada</span>'
-        : '<button class="pri" data-acc="portada" data-i="' + i + '" aria-label="Poner de portada">'
-          + '<span class="material-icons">star</span></button>')
+    h += '<div class="grilla" id="grillaAlbum">' + fotos.map((u, i) =>
+      '<div class="tile alb" data-i="' + i + '">'
+      + '<img src="' + CV2.esc(miniDe(u)) + '" alt="" draggable="false">'
+      + '<button class="asa" data-acc="arrastrar" data-i="' + i + '" aria-label="Arrastrar para reordenar"><span class="material-icons">drag_indicator</span></button>'
+      + (i === 0 ? '<span class="pos portada" title="Portada">★ 1</span>' : '<span class="pos">' + (i + 1) + '</span>')
       + '<button class="x" data-acc="quitar" data-i="' + i + '" aria-label="Quitar del álbum">'
-      + '<span class="material-icons">close</span></button></div>'
+      + '<span class="material-icons">close</span></button>'
+      + '<button class="mov izq" data-acc="antes" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Mover antes"><span class="material-icons">chevron_left</span></button>'
+      + '<button class="mov der" data-acc="despues" data-i="' + i + '"' + (i === fotos.length - 1 ? ' disabled' : '') + ' aria-label="Mover después"><span class="material-icons">chevron_right</span></button>'
+      + (i === 0 ? '' : '<button class="pri" data-acc="portada" data-i="' + i + '" aria-label="Poner de portada"><span class="material-icons">star</span></button>')
+      + '</div>'
     ).join('') + '</div>'
-      + '<div class="aviso">✕ saca la foto de este álbum (el archivo queda en Cloudinary y '
-      + 'se puede volver a sumar). ★ la pone primera: es la que se ve en la tarjeta.</div>';
+      + '<div class="aviso">☰ mantenela apretada y arrastrá para cambiar el orden · ◀ ▶ mueven de a una · ★ la pone primera: la «★ 1» es la portada, la que se ve en la tarjeta · '
+      + '✕ la saca del álbum (el archivo queda en Cloudinary y se puede volver a sumar).</div>';
   }
   cont.innerHTML = h;
 }
@@ -819,6 +848,47 @@ function deshacerQuitar() {
   solapa('album');
 }
 
+/** Mueve la foto de la posición i a la posición j del álbum (los dos índices ya validados). */
+function moverFoto(i, j) {
+  const arr = leerAlbum();
+  if (i === j || i < 0 || j < 0 || i >= arr.length || j >= arr.length) return;
+  arr.splice(j, 0, arr.splice(i, 1)[0]);
+  quitada = null;
+  aplicarAlbum(arr);
+  solapa('album');
+}
+
+/** Arrastrar con el dedo o el mouse desde el asa ☰ (eventos de puntero: anda igual en la web y en la APK). */
+let arrastre = null;
+$('hojaLista').addEventListener('pointerdown', (ev) => {
+  const a = ev.target.closest('[data-acc="arrastrar"]');
+  if (!a || !album) return;
+  ev.preventDefault();
+  const tile = a.closest('.tile');
+  arrastre = { desde: Number(a.dataset.i), hacia: Number(a.dataset.i), tile };
+  tile.classList.add('arrastrando');
+  try { a.setPointerCapture(ev.pointerId); } catch (e) { /* sin captura igual funciona */ }
+});
+$('hojaLista').addEventListener('pointermove', (ev) => {
+  if (!arrastre) return;
+  const el = document.elementFromPoint(ev.clientX, ev.clientY);
+  const t = el && el.closest ? el.closest('#grillaAlbum .tile') : null;
+  document.querySelectorAll('.tile.destino-drop').forEach((x) => x.classList.remove('destino-drop'));
+  if (t) { arrastre.hacia = Number(t.dataset.i); if (t !== arrastre.tile) t.classList.add('destino-drop'); }
+  // Si se acerca al borde de la hoja, se desplaza sola.
+  const c = document.querySelector('.hoja .cuerpo'), r = c.getBoundingClientRect();
+  if (ev.clientY < r.top + 50) c.scrollTop -= 14; else if (ev.clientY > r.bottom - 50) c.scrollTop += 14;
+});
+function terminarArrastre(ev) {
+  if (!arrastre) return;
+  const { desde, hacia } = arrastre;
+  arrastre = null;
+  document.querySelectorAll('.tile.destino-drop, .tile.arrastrando').forEach((x) => x.classList.remove('destino-drop', 'arrastrando'));
+  if (ev.type === 'pointerup') moverFoto(desde, hacia);
+}
+$('hojaLista').addEventListener('pointerup', terminarArrastre);
+$('hojaLista').addEventListener('pointercancel', terminarArrastre);
+
 function ponerDePortada(i) {
   const arr = leerAlbum();
   if (i <= 0 || i >= arr.length) return;
@@ -831,23 +901,41 @@ function ponerDePortada(i) {
 /** Una grilla para tildar fotos de una lista (Cloudinary o «Del sitio»). */
 function grillaParaElegir(lista) {
   const ya = new Set(leerAlbum().map(idFoto));
-  return '<div class="grilla">' + lista.map((f) => {
+  const libres = lista.filter((f) => !ya.has(idFoto(f.url))).length;
+  const barra = '<div class="barra-elegir"><span>' + album.sel.size + ' elegida(s) · ' + libres + ' para elegir</span>'
+    + (libres ? '<button data-acc="todas">Elegir todas</button>' : '')
+    + (album.sel.size ? '<button data-acc="ninguna">Quitar la selección</button>' : '') + '</div>';
+  return barra + '<div class="grilla">' + lista.map((f) => {
     const id = idFoto(f.url);
     const esta = ya.has(id), tild = album.sel.has(id);
     return '<div class="tile elegible' + (esta ? ' ya' : '') + (tild ? ' tild' : '') + '"'
       + (esta ? '' : ' data-acc="elegir"') + ' data-id="' + CV2.esc(id) + '" data-u="' + CV2.esc(f.url) + '">'
       + '<img src="' + CV2.esc(f.mini || miniDe(f.url)) + '" loading="lazy" alt="' + CV2.esc(f.nombre || '') + '">'
       + (esta ? '<span class="etq ok">✓ en el álbum</span>'
-        : '<span class="marca"><span class="material-icons">check</span></span>')
+        : '<span class="marca"><span class="material-icons">check</span></span><span class="orden">' + (tild ? ordenDe(id) : '') + '</span>')
       + '</div>';
   }).join('') + '</div>';
 }
 
+/** Posición (1, 2, 3…) en que se tildó una foto: es el orden en que van a entrar al álbum. */
+function ordenDe(id) { return [...album.sel.keys()].indexOf(id) + 1; }
+
 function tildarFoto(el) {
   const id = el.dataset.id;
-  if (album.sel.has(id)) { album.sel.delete(id); el.classList.remove('tild'); }
-  else { album.sel.set(id, el.dataset.u); el.classList.add('tild'); }
-  pintarPie();
+  if (album.sel.has(id)) album.sel.delete(id); else album.sel.set(id, el.dataset.u);
+  // Se repinta la solapa: cambian los números de orden de las demás.
+  const y = document.querySelector('.hoja .cuerpo').scrollTop;
+  solapa(album.solapa);
+  document.querySelector('.hoja .cuerpo').scrollTop = y;
+}
+
+/** Tilda todas las fotos que se ven y todavía no están en el álbum. */
+function tildarTodas() {
+  const ya = new Set(leerAlbum().map(idFoto));
+  document.querySelectorAll('#hojaLista .tile.elegible:not(.ya)').forEach((el) => {
+    if (!ya.has(el.dataset.id)) album.sel.set(el.dataset.id, el.dataset.u);
+  });
+  solapa(album.solapa);
 }
 
 function sumarElegidas() {
