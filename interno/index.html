@@ -701,6 +701,20 @@ $('cuerpo').innerHTML = bloques.length
       <span style="font-size:.88rem;">No hay nada urgente ni mensajes sin leer.</span>
     </div>`;
 
+// Pedidos para mí + (dentro de la APK) agenda de avisos del teléfono. Si las reglas aún no están publicadas, no rompe nada.
+try {
+  const { sincronizar } = await import('./avisos-app.js');
+  const s = await sincronizar(u, hoy);
+  if (s.pendientes.length) {
+    const c = document.createElement('div');
+    c.className = 'bloque';
+    c.innerHTML = '<h2><span class="material-icons">assignment_late</span>Pedidos para vos <a href="./recorridos.html?ver=pedidos">ver →</a></h2>'
+      + s.pendientes.slice(0, 5).map((p) => '<a class="fila" href="./recorridos.html?ver=pedidos" style="display:block;padding:10px 12px;margin:6px 0;background:#fff;border:1px solid var(--linea);border-radius:var(--radio);text-decoration:none;color:inherit;">'
+        + '<b>' + esc(p.titulo) + '</b><br><small>' + esc(p.creadoNombre || 'Alguien') + ' te pide</small></a>').join('');
+    $('cuerpo').prepend(c);
+  }
+} catch (e) { console.warn('pedidos/avisos de la app', e); }
+
 // Sólo dentro de la APK (CasaNativa existe): botón para buscar una versión nueva de la app. En el navegador no aparece.
 try {
   if (window.CasaNativa && typeof window.CasaNativa.buscarActualizacion === 'function') {

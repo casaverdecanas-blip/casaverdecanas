@@ -573,6 +573,37 @@ service cloud.firestore {
       allow update, delete: if tiene('finanzas') && !movSellado();
     }
 
+    // 22-dic-2026 (recorridos-1): avisos de la app de Casa Verde. 'recorridos' son avisos fijos con hora y días (los fija el
+    // administrador; los lee todo el equipo activo, que los baja a su teléfono). 'pedidos' son de una persona a otra o a todos:
+    // los crea cualquiera del equipo con SU nombre, los lee el equipo, y quien los recibe sólo puede marcar SU respuesta
+    // (respuestas.<su uid>); borra quien lo creó o el admin. Nada de datos de clientes ni de plata.
+    match /recorridos/{id} {
+      allow read: if activo();
+      allow create, update: if esAdmin()
+        && request.resource.data.get('titulo', '') is string
+        && request.resource.data.get('titulo', '').size() >= 1
+        && request.resource.data.get('titulo', '').size() <= 80
+        && request.resource.data.get('texto', '') is string
+        && request.resource.data.get('texto', '').size() <= 240;
+      allow delete: if esAdmin();
+    }
+    match /pedidos/{id} {
+      allow read: if activo();
+      allow create: if activo()
+        && request.resource.data.creadoPor == request.auth.uid
+        && request.resource.data.keys().hasOnly(['titulo', 'texto', 'ruta', 'para', 'paraUids', 'vence', 'creadoPor', 'creadoNombre', 'creadoEn', 'respuestas'])
+        && request.resource.data.titulo is string
+        && request.resource.data.titulo.size() >= 1 && request.resource.data.titulo.size() <= 120
+        && request.resource.data.get('texto', '') is string && request.resource.data.get('texto', '').size() <= 600
+        && request.resource.data.para in ['todos', 'personas']
+        && request.resource.data.paraUids is list && request.resource.data.paraUids.size() <= 30
+        && request.resource.data.creadoEn == request.time;
+      allow update: if activo()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['respuestas'])
+        && request.resource.data.respuestas.diff(resource.data.respuestas).affectedKeys().hasOnly([request.auth.uid]);
+      allow delete: if activo() && (resource.data.creadoPor == request.auth.uid || esAdmin());
+    }
+
     // [POR-PAGAR] Lo que el negocio tiene que pagar y no pasa por otra
     // pantalla: IPTU, tasas, devoluciones, servicios. Plata del negocio:
     // sólo 'finanzas'. Pagarlo crea su salida en /movimientos/ (refId).

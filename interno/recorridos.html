@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CasaVerde 2.0 · Recorridos y pedidos</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="design-system.css">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a27">
+<style>
+  .pestanas { display:flex; gap:6px; margin:10px 0; }
+  .pestanas button { border:1px solid var(--linea); background:#fff; border-radius:999px; padding:6px 14px; font:inherit; cursor:pointer; }
+  .pestanas button.activo { background:var(--verde); border-color:var(--verde); color:#fff; }
+  .item { background:#fff; border:1px solid var(--linea); border-radius:var(--radio); padding:10px 12px; margin:6px 0; box-shadow:var(--sombra); font-size:.9rem; }
+  .item small { display:block; color:var(--gris); font-size:.78rem; margin-top:2px; }
+  .item .acc { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .item.hecho { opacity:.6; }
+  .item.nuevo { border-left:4px solid var(--verde); }
+  .btn-mini { border:1px solid var(--linea); background:#fff; border-radius:7px; padding:5px 9px; font:inherit; font-size:.8rem; cursor:pointer; }
+  .vacio { text-align:center; color:var(--gris); padding:26px 10px; }
+  dialog { border:0; border-radius:14px; padding:16px; width:min(460px,92vw); box-shadow:0 10px 40px rgba(0,0,0,.25); }
+  dialog::backdrop { background:rgba(20,30,18,.45); }
+  .fila2 { display:flex; gap:10px; } .fila2 > div { flex:1; min-width:0; }
+  .botones { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap; }
+  .dias, .quienes { display:flex; flex-wrap:wrap; gap:6px 12px; margin:6px 0; }
+  .dias label, .quienes label { display:flex; gap:5px; align-items:center; margin:0; font-size:.85rem; }
+  .dias input, .quienes input { width:auto; flex:none; }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div class="contenedor">
+  <h1>Recorridos y pedidos</h1>
+  <p class="texto-gris" style="margin-top:-6px;"><b>Recorridos</b>: avisos fijos con hora (los fija la administración) que llegan al teléfono desde la app, aunque esté cerrada.
+  <b>Pedidos</b>: algo que le pedís a una persona o a todos; le avisa al abrir la app.</p>
+  <div class="pestanas" id="pestanas">
+    <button data-p="pedidos" class="activo">Pedidos</button>
+    <button data-p="recorridos">Recorridos</button>
+  </div>
+  <div id="vistaPedidos">
+    <button class="btn btn-primario" id="nuevoPedido"><span class="material-icons">add</span> Pedir algo</button>
+    <h3 style="margin:16px 0 4px;">Para mí</h3><div id="paraMi"></div>
+    <h3 style="margin:16px 0 4px;">Los que pedí yo</h3><div id="misPedidos"></div>
+  </div>
+  <div id="vistaRecorridos" hidden>
+    <button class="btn btn-primario" id="nuevoRecorrido" hidden><span class="material-icons">add</span> Agregar un recorrido</button>
+    <p class="texto-gris" id="notaRec" style="font-size:.82rem;"></p>
+    <div id="listaRec"></div>
+  </div>
+</div>
+
+<dialog id="mPedido">
+  <h2 style="margin:0 0 4px;">Pedir algo</h2>
+  <label>Qué pedís</label><input id="pTitulo" maxlength="120" placeholder="Llevar toallas al Loft">
+  <label>Detalle (opcional)</label><textarea id="pTexto" rows="2" maxlength="600"></textarea>
+  <label>Para</label>
+  <select id="pPara"><option value="todos">Todos</option><option value="personas">Personas que elijo</option></select>
+  <div class="quienes" id="pQuienes" hidden></div>
+  <div class="fila2">
+    <div><label>Vence (opcional)</label><input id="pVence" type="date"></div>
+    <div><label>Abre la pantalla</label><select id="pRuta"></select></div>
+  </div>
+  <div class="botones"><button class="btn" id="pCancelar">Cancelar</button>
+    <button class="btn btn-primario" id="pEnviar"><span class="material-icons">send</span> Enviar</button></div>
+</dialog>
+
+<dialog id="mRecorrido">
+  <h2 style="margin:0 0 4px;" id="rTit">Agregar un recorrido</h2>
+  <label>Título</label><input id="rTitulo" maxlength="80" placeholder="Regar las plantas">
+  <label>Texto (opcional)</label><input id="rTexto" maxlength="240">
+  <div class="fila2">
+    <div><label>Hora</label><input id="rHora" type="time"></div>
+    <div><label>Abre la pantalla</label><select id="rRuta"></select></div>
+  </div>
+  <label>Días (ninguno = todos)</label><div class="dias" id="rDias"></div>
+  <label>Para</label>
+  <select id="rPara"><option value="todos">Todos</option><option value="personas">Personas que elijo</option></select>
+  <div class="quienes" id="rQuienes" hidden></div>
+  <label class="dias"><label><input type="checkbox" id="rActivo" checked> Activo</label></label>
+  <div class="botones"><button class="btn btn-peligro" id="rBorrar" hidden>Borrar</button><span style="flex:1"></span>
+    <button class="btn" id="rCancelar">Cancelar</button>
+    <button class="btn btn-primario" id="rGuardar">Guardar</button></div>
+</dialog>
+
+<script type="module">
+import { db, collection, onSnapshot, doc, addDoc, updateDoc, deleteDoc, setDoc, serverTimestamp } from './firebase-init.js';
+import { CV2 } from './nucleo.js';
+import * as R from './recorridos-core.js';
+
+CV2.registrarSW();
+window.__cvArranco = true;
+const u = await CV2.verificarAuth();
+CV2.renderNav('recorridos');
+const $ = (id) => document.getElementById(id);
+const esc = CV2.esc;
+const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const soyAdmin = CV2.esAdmin();
+const RUTAS = [['', 'Ninguna (el Inicio)'], ['actividades.html', 'Tareas'], ['calendario.html', 'Ocupación'], ['agenda.html', 'Agenda'], ['recorridos.html?ver=pedidos', 'Pedidos']];
+let pedidos = [], recorridos = [], equipo = [], pestana = new URLSearchParams(location.search).get('ver') === 'recorridos' ? 'recorridos' : 'pedidos';
+
+const nombreDe = (uid) => (equipo.find((x) => x.uid === uid) || {}).nombre || 'alguien';
+const opcionesRuta = () => RUTAS.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+$('pRuta').innerHTML = opcionesRuta(); $('rRuta').innerHTML = opcionesRuta();
+$('rDias').innerHTML = R.DIAS.map((d, i) => `<label><input type="checkbox" value="${i + 1}"> ${d}</label>`).join('');
+
+function quienes(el, marcados = []) {
+  el.innerHTML = equipo.filter((x) => x.activo !== false).map((x) =>
+    `<label><input type="checkbox" value="${esc(x.uid)}" ${marcados.includes(x.uid) ? 'checked' : ''}> ${esc(x.nombre || x.email || 'sin nombre')}</label>`).join('') || '<small>No pude leer el equipo.</small>';
+}
+const marcados = (el) => [...el.querySelectorAll('input:checked')].map((i) => i.value);
+
+function pintar() {
+  $('vistaPedidos').hidden = pestana !== 'pedidos'; $('vistaRecorridos').hidden = pestana !== 'recorridos';
+  document.querySelectorAll('#pestanas button').forEach((b) => b.classList.toggle('activo', b.dataset.p === pestana));
+  const mios = R.pedidosParaMi(pedidos, u.uid, hoy);
+  $('paraMi').innerHTML = mios.length ? mios.map((p) => {
+    const e = R.estadoMio(p, u.uid);
+    return `<div class="item ${e === 'hecho' ? 'hecho' : ''} ${e === 'nuevo' ? 'nuevo' : ''}"><b>${esc(p.titulo)}</b>${p.texto ? '<br>' + esc(p.texto) : ''}
+      <small>${esc(p.creadoNombre || 'Alguien')} · ${p.para === 'todos' ? 'para todos' : 'para vos'}${p.vence ? ' · vence ' + esc(p.vence) : ''}${e === 'hecho' ? ' · hecho' : ''}</small>
+      <div class="acc">${e !== 'hecho' ? `<button class="btn-mini" data-hecho="${esc(p.id)}">✓ Hecho</button>` : ''}
+      ${p.ruta ? `<a class="btn-mini" href="./${esc(p.ruta)}">Abrir</a>` : ''}</div></div>`;
+  }).join('') : '<div class="vacio">Nada para vos por ahora.</div>';
+  const mis = pedidos.filter((p) => p.creadoPor === u.uid).sort((a, b) => R.ms(b.creadoEn) - R.ms(a.creadoEn));
+  $('misPedidos').innerHTML = mis.length ? mis.map((p) => {
+    const dest = p.para === 'todos' ? 'todos' : (p.paraUids || []).map(nombreDe).join(', ');
+    const hechos = Object.entries(p.respuestas || {}).filter(([, v]) => v.estado === 'hecho').map(([k]) => nombreDe(k));
+    return `<div class="item"><b>${esc(p.titulo)}</b><small>Para ${esc(dest)}${hechos.length ? ' · hecho por ' + esc(hechos.join(', ')) : ' · sin hacer todavía'}</small>
+      <div class="acc"><button class="btn-mini" data-borrar="${esc(p.id)}">Borrar</button></div></div>`;
+  }).join('') : '<div class="vacio">No pediste nada.</div>';
+  $('nuevoRecorrido').hidden = !soyAdmin;
+  $('notaRec').textContent = soyAdmin ? 'Cada persona los recibe en su teléfono al abrir la app (se actualizan solos).' : 'Los fija la administración; los ves acá y te llegan a la app.';
+  const lista = recorridos.map((x) => R.leerRecorrido(x, x.id)).sort((a, b) => a.hora.localeCompare(b.hora));
+  $('listaRec').innerHTML = lista.length ? lista.map((r) =>
+    `<div class="item ${r.activo ? '' : 'hecho'}"><b>${esc(r.hora)} · ${esc(r.titulo)}</b>${r.texto ? '<br>' + esc(r.texto) : ''}
+      <small>${esc(R.textoDias(r.dias))} · ${r.para === 'todos' ? 'para todos' : 'para ' + esc(r.paraUids.map(nombreDe).join(', '))}${r.activo ? '' : ' · apagado'}</small>
+      ${soyAdmin ? `<div class="acc"><button class="btn-mini" data-edit="${esc(r.id)}">Editar</button></div>` : ''}</div>`).join('')
+    : '<div class="vacio">No hay recorridos todavía.</div>';
+}
+
+document.body.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.p) { pestana = b.dataset.p; pintar(); }
+  if (b.dataset.hecho) {
+    try { await updateDoc(doc(db, 'pedidos', b.dataset.hecho), { ['respuestas.' + u.uid]: { estado: 'hecho', en: Date.now() } }); }
+    catch (er) { console.warn(er); CV2.toast('No se pudo marcar.', 'error'); }
+  }
+  if (b.dataset.borrar && confirm('¿Borrar este pedido?')) {
+    try { await deleteDoc(doc(db, 'pedidos', b.dataset.borrar)); } catch (er) { CV2.toast('No se pudo borrar.', 'error'); }
+  }
+  if (b.dataset.edit) abrirRec(recorridos.find((x) => x.id === b.dataset.edit));
+});
+
+$('nuevoPedido').onclick = () => { $('pTitulo').value = ''; $('pTexto').value = ''; $('pPara').value = 'todos'; $('pVence').value = ''; $('pRuta').value = ''; $('pQuienes').hidden = true; quienes($('pQuienes')); $('mPedido').showModal(); };
+$('pPara').onchange = () => { $('pQuienes').hidden = $('pPara').value !== 'personas'; };
+$('pCancelar').onclick = () => $('mPedido').close();
+$('pEnviar').onclick = async () => {
+  const p = { titulo: $('pTitulo').value, texto: $('pTexto').value, para: $('pPara').value, paraUids: marcados($('pQuienes')), vence: $('pVence').value, ruta: $('pRuta').value };
+  const err = R.validarPedido(p); if (err) { CV2.toast(err, 'error'); return; }
+  try {
+    await addDoc(collection(db, 'pedidos'), { ...R.paraGuardarPedido(p, { uid: u.uid, nombre: u.nombre || u.email }), creadoEn: serverTimestamp() });
+    $('mPedido').close(); CV2.toast('Pedido enviado.', 'ok');
+  } catch (er) { console.warn(er); CV2.toast('No se pudo enviar (¿están publicadas las reglas?).', 'error'); }
+};
+
+let editando = null;
+function abrirRec(x) {
+  const r = x ? R.leerRecorrido(x, x.id) : R.leerRecorrido({ para: 'todos', hora: '', activo: true }, null);
+  editando = r.id; $('rTit').textContent = r.id ? 'Editar recorrido' : 'Agregar un recorrido';
+  $('rTitulo').value = r.titulo; $('rTexto').value = r.texto; $('rHora').value = r.hora; $('rRuta').value = r.ruta; $('rPara').value = r.para; $('rActivo').checked = r.activo;
+  $('rDias').querySelectorAll('input').forEach((i) => { i.checked = r.dias.includes(Number(i.value)); });
+  quienes($('rQuienes'), r.paraUids); $('rQuienes').hidden = r.para !== 'personas'; $('rBorrar').hidden = !r.id; $('mRecorrido').showModal();
+}
+$('nuevoRecorrido').onclick = () => abrirRec(null);
+$('rPara').onchange = () => { $('rQuienes').hidden = $('rPara').value !== 'personas'; };
+$('rCancelar').onclick = () => $('mRecorrido').close();
+$('rGuardar').onclick = async () => {
+  const r = R.leerRecorrido({ titulo: $('rTitulo').value, texto: $('rTexto').value, hora: $('rHora').value, ruta: $('rRuta').value, para: $('rPara').value,
+    paraUids: marcados($('rQuienes')), dias: [...$('rDias').querySelectorAll('input:checked')].map((i) => Number(i.value)), activo: $('rActivo').checked }, editando);
+  const err = R.validarRecorrido(r); if (err) { CV2.toast(err, 'error'); return; }
+  const datos = { titulo: r.titulo, texto: r.texto, hora: r.hora, dias: r.dias, para: r.para, paraUids: r.para === 'personas' ? r.paraUids : [], activo: r.activo, ruta: r.ruta };
+  try {
+    if (editando) await updateDoc(doc(db, 'recorridos', editando), { ...datos, actualizadoEn: serverTimestamp() });
+    else await addDoc(collection(db, 'recorridos'), { ...datos, creadoPor: u.uid, creadoEn: serverTimestamp() });
+    $('mRecorrido').close(); CV2.toast('Guardado.', 'ok');
+  } catch (er) { console.warn(er); CV2.toast('No se pudo guardar (¿están publicadas las reglas?).', 'error'); }
+};
+$('rBorrar').onclick = async () => {
+  if (!editando || !confirm('¿Borrar este recorrido?')) return;
+  try { await deleteDoc(doc(db, 'recorridos', editando)); $('mRecorrido').close(); } catch (er) { CV2.toast('No se pudo borrar.', 'error'); }
+};
+
+// Suscripciones AL FINAL.
+onSnapshot(collection(db, 'pedidos'), (s) => { pedidos = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar(); }, (e) => { console.warn('pedidos', e); $('paraMi').innerHTML = '<div class="vacio">Faltan publicar las reglas (<code>interno/firestore.rules</code>).</div>'; });
+onSnapshot(collection(db, 'recorridos'), (s) => { recorridos = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar(); }, (e) => console.warn('recorridos', e));
+onSnapshot(collection(db, 'usuarios'), (s) => { equipo = s.docs.map((d) => ({ uid: d.id, ...d.data() })); pintar(); }, (e) => console.warn('usuarios', e));
+pintar();
+</script>
+</body>
+</html>

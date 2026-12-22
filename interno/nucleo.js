@@ -491,6 +491,8 @@ CV2.NAV = [
   // "Mis avisos" es la PRIMERA pantalla del 2.0 donde alguien configura algo
   // suyo, así que va sin permiso: cada uno decide por dónde le llegan las
   // cosas. 'Usuarios' sigue siendo del administrador.
+  // 22-dic-2026 (recorridos-1): avisos fijos con hora y pedidos entre personas; llegan al teléfono desde la APK.
+  { id: 'recorridos', label: 'Recorridos y pedidos', href: './recorridos.html', icono: 'directions_walk', permiso: null, grupo: 'cuenta' },
   { id: 'avisos', label: 'Mis avisos', href: './avisos.html', icono: 'notifications', permiso: null, grupo: 'cuenta' },
   { id: 'usuarios', label: 'Usuarios', href: './usuarios.html', icono: 'group', permiso: null, soloAdmin: true, grupo: 'cuenta' }
 ];
@@ -1533,7 +1535,7 @@ CV2.estadoDelPago = estadoDelPago;
 CV2.pagosPorHacer = pagosPorHacer;
 CV2.totalesPorMoneda = totalesPorMoneda;
 
-CV2.VERSION = 'nucleo-avisos-32';   // 21-dic-2026: el menú «Ingresos por cabaña» (ingresos-1)
+CV2.VERSION = 'nucleo-avisos-33';   // 21-dic-2026: el menú «Ingresos por cabaña» (ingresos-1)
 
 // El Netlify PROPIO de Casa Verde: lo que es sólo de este sitio (las fotos del
 // editor, los calendarios de Airbnb).
