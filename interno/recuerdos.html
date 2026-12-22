@@ -106,12 +106,24 @@
     <button class="solapa" id="sSug">Sugerencias <span id="nSug"></span></button>
     <button class="solapa" id="sParr">Parrillero</button>
     <button class="solapa" id="sClaves">Claves y QR</button>
+    <button class="solapa" id="sTextos">✏️ Editar textos</button>
   </div>
 
   <!-- ═══ Moderación ═══════════════════════════════════════ -->
   <div id="panelMuro">
     <div class="filtros" id="filtros"></div>
     <div id="lista"><div class="vacio">Cargando…</div></div>
+  </div>
+
+  <!-- ═══ Textos de lo que abre el QR ══════════════════════ -->
+  <div id="panelTextos" style="display:none;">
+    <p class="texto-gris" style="font-size:.86rem;">
+      Lo que ve el huésped al escanear el QR. Elegí la página, tocá un texto, escribí y apretá Guardar.
+      Arriba se cambia de idioma (PT, ES, EN). Si vaciás un texto, vuelve el original.</p>
+    <p><a class="btn btn-primario" href="editar.html?p=la-casa.html"><span class="material-icons">edit_note</span> La guía de la casa</a></p>
+    <p><a class="btn btn-primario" href="editar.html?p=recuerdos.html"><span class="material-icons">edit_note</span> La página de recuerdos</a></p>
+    <p class="texto-gris" style="font-size:.82rem;">La parte «Su alojamiento» (cómo se usa cada cabaña) se escribe en
+      <a href="cabanas.html">Datos de cabañas</a>, y el inventario en <a href="inventario.html">Inventario</a>.</p>
   </div>
 
   <!-- ═══ Claves ═══════════════════════════════════════════ -->
@@ -329,11 +341,11 @@ const urlDeClave = (clave) => baseGuardada() + '?k=' + encodeURIComponent(clave)
 // ── Solapas ────────────────────────────────────────────────
 $('sMuro').addEventListener('click', () => verSolapa('muro'));
 function verSolapa(cual) {
-  const mapa = { muro: 'panelMuro', claves: 'panelClaves', huespedes: 'panelHuespedes', parr: 'panelParr', sug: 'panelSug' };
-  const botones = { muro: 'sMuro', claves: 'sClaves', huespedes: 'sHuespedes', parr: 'sParr', sug: 'sSug' };
+  const mapa = { muro: 'panelMuro', claves: 'panelClaves', huespedes: 'panelHuespedes', parr: 'panelParr', sug: 'panelSug', textos: 'panelTextos' };
+  const botones = { muro: 'sMuro', claves: 'sClaves', huespedes: 'sHuespedes', parr: 'sParr', sug: 'sSug', textos: 'sTextos' };
   if (cual === 'claves' && !VE_CLAVES) cual = 'muro';
   Object.keys(mapa).forEach((k) => {
-    $(mapa[k]).style.display = (k === cual) ? '' : 'none';
+    if ($(mapa[k])) $(mapa[k]).style.display = (k === cual) ? '' : 'none';
     $(botones[k])?.classList.toggle('on', k === cual);
   });
 }
@@ -341,6 +353,9 @@ $('sClaves')?.addEventListener('click', () => verSolapa('claves'));
 $('sHuespedes').addEventListener('click', () => verSolapa('huespedes'));
 $('sParr').addEventListener('click', () => verSolapa('parr'));
 $('sSug').addEventListener('click', () => verSolapa('sug'));
+// Editar el sitio pide permiso «contenido» (es la regla de config/sitio): sin él la solapa no se ofrece.
+if (!CV2.puedeAlguno(['contenido'])) { $('sTextos').remove(); $('panelTextos').remove(); }
+$('sTextos')?.addEventListener('click', () => verSolapa('textos'));
 
 // ═══ MODERACIÓN ════════════════════════════════════════════
 function pintarFiltros() {

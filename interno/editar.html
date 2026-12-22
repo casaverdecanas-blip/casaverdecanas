@@ -198,6 +198,7 @@
   <div class="paginas" id="paginas">
     <button data-p="index.html">Portada</button>
     <button data-p="la-casa.html">La casa</button>
+    <button data-p="recuerdos.html">Recuerdos</button>
   </div>
   <div style="flex:1"></div>
   <div class="langs" id="langs">
@@ -331,7 +332,9 @@ let enUso = [];
 // esta página, sea en casaverdecanas.com.br o en github.io. Con una
 // dirección absoluta, el navegador trataría el marco como ajeno y
 // este editor no podría ni leer su contenido.
-let paginaActual = 'index.html';
+// Desde «Huéspedes y recuerdos» se llega con ?p=<página> derecho a la que se quiere editar.
+const pDeEnlace = new URLSearchParams(location.search).get('p');
+let paginaActual = ['la-casa.html', 'recuerdos.html'].includes(pDeEnlace) ? pDeEnlace : 'index.html';
 // Desde Cabañas se llega con ?c=<id> a la tarjeta de esa cabaña: la portada ya sabe llevar hasta ella.
 const cabDeEnlace = (new URLSearchParams(location.search).get('c') || '').replace(/[^A-Za-z0-9_-]/g, '');
 marco.src = '../' + paginaActual + '?edit=1' + (cabDeEnlace ? '&c=' + encodeURIComponent(cabDeEnlace) : '');
@@ -554,7 +557,8 @@ function claveDe(el) {
 
 function marcarOjo() {
   const b = $('btnOjo');
-  if (!claveEnfocada) { b.hidden = true; return; }
+  // La página de recuerdos no tiene «sacar del sitio»: el botón no se ofrece.
+  if (!claveEnfocada || !(ventana() && ventana().CVSITIO && ventana().CVSITIO.setOcultos)) { b.hidden = true; return; }
   b.hidden = false;
   const oculto = ocultosAhora().indexOf(claveEnfocada) !== -1;
   b.classList.toggle('esta-oculto', oculto);

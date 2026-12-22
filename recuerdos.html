@@ -116,6 +116,14 @@
   footer{background:var(--selva-osc);color:#cfe3d2;padding:30px 0;text-align:center;
     font-size:.88rem;margin-top:20px}
   footer a{color:var(--menta)}
+  /* Modo edición (?edit=1), sólo dentro del editor del panel. */
+  .cv-ed [data-edit]{outline:1px dashed rgba(184,109,76,.5);outline-offset:3px;border-radius:3px;cursor:text}
+  .cv-ed [data-edit].cv-propio{outline-color:rgba(48,94,48,.45)}
+  .cv-ed [data-edit].cv-tocado{outline:2px solid var(--terracota);background:#fdf2d9}
+  .cv-ed [data-edit]:focus{outline:2px solid var(--selva);background:#fff}
+  .cv-ed dialog{position:static;display:block;margin:18px auto;box-shadow:0 4px 18px rgba(0,0,0,.14)}
+  .cv-ed #filaNovedades, .cv-ed #gSug{display:flex!important}
+  .otros p{margin:0 0 14px}
 </style>
 </head>
 <body>
@@ -416,7 +424,15 @@ let lang = (() => {
   const n = (navigator.language || 'es').slice(0, 2);
   return IDIOMAS.includes(n) ? n : 'es';
 })();
-const tr = (k) => (TR[lang] && TR[lang][k]) || TR.es[k] || k;
+// recuerdos-8 (22-dic-2026): los textos se editan desde el panel (editor visual). Lo escrito ahí vive en
+// config/sitio como textos.<idioma>.rec_<clave> y gana sobre el diccionario de acá arriba; vaciar un texto lo devuelve.
+let TEXTOS = {};
+const EDITAR = new URLSearchParams(location.search).get('edit') === '1';
+const tr = (k) => (TEXTOS[lang] && TEXTOS[lang]['rec_' + k]) || (TR[lang] && TR[lang][k]) || TR.es[k] || k;
+async function cargarTextos() {
+  try { const s = await getDoc(doc(db, 'config', 'sitio')); TEXTOS = (s.exists() && s.data().textos) || {}; }
+  catch (e) { console.warn('textos', e); }
+}
 const LOCALE = { es: 'es-AR', pt: 'pt-BR', en: 'en-GB' };
 
 function aplicarEstaticos() {
@@ -424,6 +440,33 @@ function aplicarEstaticos() {
   document.querySelectorAll('[data-r]').forEach((el) => { el.textContent = tr(el.dataset.r); });
   document.querySelectorAll('[data-r-ph]').forEach((el) => { el.placeholder = tr(el.dataset.rPh); });
   document.querySelectorAll('#idiomas button').forEach((b) => b.classList.toggle('on', b.dataset.i === lang));
+  if (EDITAR) marcarTextos();
+}
+
+// Sólo con ?edit=1 (dentro de interno/editar.html). Acá no se guarda nada: se marca qué campo hay detrás de cada
+// texto. Los avisos que no están a la vista y los botones se listan aparte, abajo, para poder tocarlos.
+function prepararEdicion() {
+  document.documentElement.classList.add('cv-ed');
+  $('bajada').dataset.r = 'bajada';
+  const aLaVista = new Set([...document.querySelectorAll('[data-r]:not(button)')].map((el) => el.dataset.r));
+  const caja = document.createElement('div');
+  caja.className = 'wrap otros';
+  caja.innerHTML = '<h2>Botones, avisos y mensajes</h2><p>Son los textos que aparecen según el caso. '
+    + 'Donde dice {para}, va el nombre del invitado: dejalo como está.</p>';
+  Object.keys(TR.es).filter((k) => !aLaVista.has(k)).forEach((k) => {
+    const p = document.createElement('p'); p.dataset.r = k; caja.append(p);
+  });
+  document.querySelector('footer').before(caja);
+  document.querySelectorAll('dialog').forEach((d) => d.setAttribute('open', ''));
+  document.addEventListener('click', (ev) => { if (ev.target.closest('label')) ev.preventDefault(); }, true);
+}
+function marcarTextos() {
+  document.querySelectorAll('[data-r]:not(button)').forEach((el) => {
+    const k = 'rec_' + el.dataset.r;
+    el.setAttribute('data-edit', 'config/sitio:textos.' + lang + '.' + k);
+    el.classList.toggle('cv-propio', !!(TEXTOS[lang] && TEXTOS[lang][k]));
+  });
+  document.dispatchEvent(new CustomEvent('cv:pintado'));
 }
 
 // El nombre de la cabaña es multilingüe: {es, pt, en}. Nunca crudo.
@@ -923,14 +966,25 @@ $('cerrarGracias').addEventListener('click', () => $('mGracias').close());
 let sdkOk = true;
 try { await cargarFirebase(); } catch (e) { sdkOk = false; console.warn('Firebase no bajó:', e && e.message); }
 
+if (sdkOk) await cargarTextos();
+if (EDITAR) {
+  prepararEdicion();
+  window.CVSITIO = {
+    get lang() { return lang; },
+    setLang(l) { if (IDIOMAS.includes(l)) { lang = l; aplicarEstaticos(); dibujarMuro(); } },
+    async recargar() { await cargarTextos(); aplicarEstaticos(); },
+  };
+}
 aplicarEstaticos();
 document.querySelectorAll('#idiomas button').forEach((b) => b.addEventListener('click', () => {
   lang = b.dataset.i;
   try { localStorage.setItem('cv-idioma', lang); } catch (e) { /* sin memoria */ }
-  aplicarEstaticos(); pintarPuerta(); dibujarMuro(); pintarEscribir();
+  aplicarEstaticos(); if (!EDITAR) pintarPuerta(); dibujarMuro(); pintarEscribir();
   $('enviar').textContent = tr('enviar');
 }));
 
+// En el editor no se toca la clave guardada de este teléfono ni se abre ningún formulario.
+if (!EDITAR) {
 // 1) La clave: primero la de la URL (recién escaneada), si no la
 //    recordada. La de la URL se guarda y se BORRA de la barra de
 //    direcciones: así no viaja en capturas de pantalla ni en enlaces
@@ -945,12 +999,13 @@ acceso = sdkOk ? await verificarClave(claveURL || claveRecordada()) : { ok: fals
 if (!acceso.ok && acceso.codigo !== 'SIN_RED') olvidarClave();
 if (acceso.ok) recordarClave(acceso.clave);
 pintarPuerta();
+}
 
 // 2) El muro, que se lee sin nada.
 if (sdkOk) { await cargarCabanas(); await pintarMuro(); }
 else { muroFalla = true; dibujarMuro(); }
 // Quien llega por el enlace de una invitación ve directo el formulario (un paso); si lo cierra, el botón grande de arriba lo vuelve a abrir.
-if (acceso.ok && acceso.para && claveURL) abrirEscribir();
+if (!EDITAR && acceso.ok && acceso.para && claveURL) abrirEscribir();
 
 // 3) Vuelta de la redirección de Google (si la hubo). Va ÚLTIMO: abre
 //    el modal de escribir y necesita las cabañas ya cargadas.
