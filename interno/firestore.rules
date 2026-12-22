@@ -604,6 +604,29 @@ service cloud.firestore {
       allow delete: if activo() && (resource.data.creadoPor == request.auth.uid || esAdmin());
     }
 
+    // 22-dic-2026 (recomendados-1): «Visitas recomendadas» del sitio público (recomendados.html). Lo que Casa Verde recomienda a
+    // viajeros: lugares, experiencias, comentarios y enlaces, en es/pt/en, con fotos. Lo mantiene Esteban (guía) desde el panel con el
+    // permiso 'recomendados' (o 'contenido'; el admin siempre). El sitio público lee SÓLO lo publicado (la consulta tiene que pedir
+    // publicado == true); los borradores los ve quien edita. Nada de datos de personas ni de plata.
+    function editaRecomendados() {
+      return tiene('recomendados') || tiene('contenido');
+    }
+    match /recomendados/{id} {
+      allow read: if resource.data.get('publicado', false) == true || editaRecomendados();
+      allow create, update: if editaRecomendados()
+        && request.resource.data.keys().hasOnly(['categoria', 'orden', 'publicado', 'titulo', 'texto', 'comentario', 'dato', 'fotos', 'links', 'mapa',
+                                                  'creadoPor', 'creadoEn', 'actualizadoPor', 'actualizadoEn'])
+        && request.resource.data.categoria in ['playas', 'lugares', 'experiencias', 'comer', 'noche', 'consejos']
+        && request.resource.data.publicado is bool
+        && request.resource.data.orden is number
+        && request.resource.data.titulo is map && request.resource.data.texto is map
+        && request.resource.data.get('comentario', {}) is map && request.resource.data.get('dato', {}) is map
+        && request.resource.data.fotos is list && request.resource.data.fotos.size() <= 12
+        && request.resource.data.links is list && request.resource.data.links.size() <= 6
+        && request.resource.data.get('mapa', '') is string && request.resource.data.get('mapa', '').size() <= 500;
+      allow delete: if editaRecomendados();
+    }
+
     // [POR-PAGAR] Lo que el negocio tiene que pagar y no pasa por otra
     // pantalla: IPTU, tasas, devoluciones, servicios. Plata del negocio:
     // sólo 'finanzas'. Pagarlo crea su salida en /movimientos/ (refId).

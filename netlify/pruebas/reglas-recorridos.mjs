@@ -2,7 +2,7 @@
 // Datos inventados. Lo que importa: el equipo activo lee; sólo el admin fija recorridos; cualquiera crea un pedido con SU nombre y la hora del servidor;
 // quien lo recibe sólo toca SU respuesta; borra el que lo creó o el admin; una sesión anónima no ve nada.
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, serverTimestamp } from "firebase/firestore";
 import fs from "fs";
 const reglas = fs.readFileSync(process.env.REGLAS || new URL("../../interno/firestore.rules", import.meta.url), "utf8");
 const env = await initializeTestEnvironment({ projectId: "cv-prueba", firestore: { rules: reglas, host: "127.0.0.1", port: 8089 } });
@@ -11,6 +11,9 @@ await env.withSecurityRulesDisabled(async (c) => { const d = c.firestore();
   await setDoc(doc(d, "usuarios/ana"), { rol: "colaborador", activo: true, permisos: {} });
   await setDoc(doc(d, "usuarios/beto"), { rol: "colaborador", activo: true, permisos: {} });
   await setDoc(doc(d, "usuarios/baja"), { rol: "colaborador", activo: false, permisos: {} });
+  await setDoc(doc(d, "usuarios/est"), { rol: "colaborador", activo: true, permisos: { recomendados: true } });
+  await setDoc(doc(d, "recomendados/pub"), { categoria: "playas", orden: 10, publicado: true, titulo: { es: "P" }, texto: { es: "t" }, fotos: [], links: [] });
+  await setDoc(doc(d, "recomendados/bor"), { categoria: "playas", orden: 20, publicado: false, titulo: { es: "B" }, texto: {}, fotos: [], links: [] });
   await setDoc(doc(d, "recorridos/r1"), { titulo: "Regar", hora: "09:30", dias: [1], para: "todos", activo: true });
   await setDoc(doc(d, "pedidos/p1"), { titulo: "Toallas", texto: "", ruta: "", para: "todos", paraUids: [], vence: "", creadoPor: "adm", creadoNombre: "Admin", creadoEn: new Date(), respuestas: {} });
 });
@@ -48,6 +51,23 @@ await t("otro colaborador no lo borra", assertFails(deleteDoc(doc(db("beto"), "p
 await t("quien lo creó lo borra", assertSucceeds(deleteDoc(doc(db("ana"), "pedidos/p2"))));
 await t("el admin borra cualquiera", assertSucceeds(deleteDoc(doc(db("adm"), "pedidos/p1"))));
 await t("un usuario dado de baja no crea", assertFails(setDoc(doc(db("baja"), "pedidos/p8"), pedido("baja"))));
+
+console.log("Recomendados (recomendados-1)");
+const rec = (extra = {}) => ({ categoria: "lugares", orden: 10, publicado: true, titulo: { es: "X" }, texto: { es: "y" }, fotos: [], links: [], ...extra });
+await t("el sitio público lee lo publicado (consulta con publicado == true)", assertSucceeds(getDocs(query(collection(anon, "recomendados"), where("publicado", "==", true)))));
+await t("el sitio público NO lee un borrador", assertFails(getDoc(doc(anon, "recomendados/bor"))));
+await t("el sitio público NO lista todo (incluye borradores)", assertFails(getDocs(collection(anon, "recomendados"))));
+await t("quien tiene 'recomendados' lee el borrador", assertSucceeds(getDoc(doc(db("est"), "recomendados/bor"))));
+await t("quien tiene 'recomendados' crea", assertSucceeds(setDoc(doc(db("est"), "recomendados/n1"), rec())));
+await t("quien tiene 'recomendados' edita lo publicado", assertSucceeds(updateDoc(doc(db("est"), "recomendados/pub"), { titulo: { es: "Nuevo" } })));
+await t("el admin crea", assertSucceeds(setDoc(doc(db("adm"), "recomendados/n2"), rec())));
+await t("un colaborador común no crea", assertFails(setDoc(doc(db("ana"), "recomendados/n3"), rec())));
+await t("un colaborador común no edita", assertFails(updateDoc(doc(db("ana"), "recomendados/pub"), { orden: 1 })));
+await t("categoría inventada no", assertFails(setDoc(doc(db("est"), "recomendados/n4"), rec({ categoria: "otra" }))));
+await t("más de 12 fotos no", assertFails(setDoc(doc(db("est"), "recomendados/n5"), rec({ fotos: Array(13).fill("https://a.com/1.jpg") }))));
+await t("campos de más no", assertFails(setDoc(doc(db("est"), "recomendados/n6"), rec({ raro: 1 }))));
+await t("quien tiene 'recomendados' borra", assertSucceeds(deleteDoc(doc(db("est"), "recomendados/n1"))));
+await t("un colaborador común no borra", assertFails(deleteDoc(doc(db("ana"), "recomendados/pub"))));
 
 console.log(`\n${ok} pasaron, ${mal} fallaron`);
 await env.cleanup(); process.exit(mal ? 1 : 0);

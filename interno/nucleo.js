@@ -165,6 +165,10 @@ CV2.PERMISOS = [
     detalle: 'Editar cabañas y espacios comunes.'
   },
   {
+    id: 'recomendados', label: 'Visitas recomendadas', icono: 'explore',
+    detalle: 'Cargar y editar lo que el sitio recomienda visitar (lugares, experiencias, comentarios).'
+  },
+  {
     id: 'horas', label: 'Horas del equipo', icono: 'insights',
     detalle: 'Gestor de sesiones y análisis de horas de todas las personas.'
   },
@@ -472,6 +476,8 @@ CV2.NAV = [
   // inventario, la guía, el alta y el orden. Dos editores del mismo texto se pisaban.
   { id: 'editar', label: 'Editar el sitio', href: './editar.html', icono: 'edit_note', permiso: 'contenido', grupo: 'sitio' },
   { id: 'cabanas', label: 'Datos de cabañas', href: './cabanas.html', icono: 'cottage', permiso: 'contenido', grupo: 'sitio' },
+  // 22-dic-2026 (recomendados-1): lo que el sitio recomienda visitar; lo carga Esteban (guía). Permiso 'recomendados' o 'contenido'.
+  { id: 'recomendados', label: 'Visitas recomendadas', href: './recomendados.html', icono: 'explore', permiso: ['recomendados', 'contenido'], grupo: 'sitio' },
   { id: 'espacios', label: 'Espacios (alta y orden)', href: './espacios.html', icono: 'deck', permiso: 'contenido', grupo: 'sitio' },
   // 7-dic-2026 (la-casa-3): «Huéspedes» = recuerdos, QR, registro y parrillero; lo atiende 'huespedes', 'reservas' o 'contenido'.
   { id: 'recuerdos', label: 'Huéspedes y recuerdos', href: './recuerdos.html', icono: 'photo_library', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'sitio' },
@@ -1535,7 +1541,7 @@ CV2.estadoDelPago = estadoDelPago;
 CV2.pagosPorHacer = pagosPorHacer;
 CV2.totalesPorMoneda = totalesPorMoneda;
 
-CV2.VERSION = 'nucleo-avisos-33';   // 21-dic-2026: el menú «Ingresos por cabaña» (ingresos-1)
+CV2.VERSION = 'nucleo-avisos-34';   // 21-dic-2026: el menú «Ingresos por cabaña» (ingresos-1)
 
 // El Netlify PROPIO de Casa Verde: lo que es sólo de este sitio (las fotos del
 // editor, los calendarios de Airbnb).

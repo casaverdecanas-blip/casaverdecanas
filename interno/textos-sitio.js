@@ -101,6 +101,7 @@ export const T = {
     // NUNCA traduzir o texto de uma opinião: é palavra de outra pessoa.
     // Estas chaves são só os rótulos ao redor.
     'opi_t':'O que dizem quem já veio',
+    'rec_t':'O que visitar na região',
     'opi_p':'Opiniões deixadas no Airbnb por quem se hospedou aqui. Cada anúncio tem seu link para conferir o original.',
     'opi_ver':'Verificar no Airbnb',
     'opi_en':'opiniões',
@@ -323,6 +324,7 @@ export const T = {
     // NUNCA traducir el texto de una opinión: es palabra ajena.
     // Estas claves son solo los rótulos de alrededor.
     'opi_t':'Lo que dicen quienes ya vinieron',
+    'rec_t':'Qué visitar en la zona',
     'opi_p':'Opiniones dejadas en Airbnb por quienes se alojaron acá. Cada anuncio tiene su enlace para comprobar el original.',
     'opi_ver':'Verificar en Airbnb',
     'opi_en':'opiniones',
@@ -545,6 +547,7 @@ export const T = {
     // NEVER translate the body of a review: those are someone else's words.
     // These keys are only the labels around them.
     'opi_t':'What past guests say',
+    'rec_t':'What to visit nearby',
     'opi_p':'Reviews left on Airbnb by people who stayed here. Each listing has its own link so you can check the original.',
     'opi_ver':'Verify on Airbnb',
     'opi_en':'reviews',
