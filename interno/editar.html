@@ -54,14 +54,11 @@
   .piso .ojo { flex: none; min-width: 44px; padding: 0 10px; }
   .piso .ojo.esta-oculto { background: var(--terracota, #b86d4c); border-color: var(--terracota, #b86d4c); color: #fff; }
 
-  .paginas { display: flex; gap: 3px; flex: 0 1 auto; min-width: 0; overflow-x: auto; }
-  .paginas button { white-space: nowrap; }
+  /* .btn trae su propio display: sin esto lo oculto (Abrir, deshacer, el ojo) quedaba siempre a la vista. */
+  [hidden] { display: none !important; }
+  .paginas { flex: 0 1 auto; min-width: 0; border: 1px solid var(--linea); background: #fff; border-radius: 999px;
+    min-height: 38px; padding: 0 12px; font: inherit; font-size: .88rem; font-weight: 600; color: var(--tinta); }
   .chip-trad { flex: none; border: 1px solid #b86d4c; background: #fdf2d9; color: #7a3f24; border-radius: 999px; padding: 5px 10px; font: 600 .82rem inherit; cursor: pointer; }
-  .paginas button { border: 1px solid var(--linea); background: #fff;
-    border-radius: 999px; min-height: 34px; padding: 0 12px; font: inherit;
-    font-size: .78rem; cursor: pointer; color: var(--gris); white-space: nowrap; }
-  .paginas button.on { background: var(--tinta); border-color: var(--tinta);
-    color: #fff; font-weight: 600; }
 
   /* Los tres idiomas. Editás en el que estás mirando: no hay
      "campo pt / campo es / campo en" uno debajo del otro. */
@@ -205,13 +202,25 @@
   <button class="volver" id="btnVolver" aria-label="Volver">
     <span class="material-icons">arrow_back</span>
   </button>
-  <div class="paginas" id="paginas">
-    <button data-p="index.html">Portada</button>
-    <button data-p="la-casa.html">La casa</button>
-    <button data-p="recuerdos.html">Recuerdos</button>
-    <button data-p="opiniones.html">Opiniones</button>
-    <button data-p="como-llegar.html">Cómo llegar</button>
-  </div>
+  <!-- Todas las páginas del sitio en una lista: con botones, en el teléfono las últimas quedaban fuera de la vista. -->
+  <select class="paginas" id="paginas" aria-label="Qué página corregir">
+    <optgroup label="El sitio">
+      <option value="index.html">Portada</option>
+      <option value="recomendados.html">Recomendaciones</option>
+      <option value="opiniones.html">Opiniones</option>
+      <option value="como-llegar.html">Cómo llegar</option>
+    </optgroup>
+    <optgroup label="Para los huéspedes">
+      <option value="la-casa.html">La casa y las guías</option>
+      <option value="recuerdos.html">Recuerdos</option>
+    </optgroup>
+    <optgroup label="Una página por alojamiento">
+      <option value="alquiler-cabana-vista-bosque.html">Cabaña vista al bosque</option>
+      <option value="alquiler-loft-terraza.html">Loft con terraza</option>
+      <option value="alquiler-departamento-familias.html">Departamento para familias</option>
+      <option value="alquiler-studio-tiny-house.html">Tiny house</option>
+    </optgroup>
+  </select>
   <div style="flex:1"></div>
   <button class="chip-trad" id="chipTrad" hidden></button>
   <div class="langs" id="langs">
@@ -301,9 +310,9 @@
 //    no están en Cloudinary y NO se editan desde acá. Se cambian
 //    subiéndolos a GitHub. Es a propósito: son la identidad, no
 //    contenido.
-//  · El WhatsApp, las tarifas, la capacidad, las comodidades, el inventario
-//    y la guía del huésped no se editan acá: son datos, no texto visible.
-//    Siguen en «Datos de las cabañas» (cabanas.html).
+//  · El WhatsApp, las tarifas, la capacidad, las comodidades y el inventario
+//    son datos: tocarlos acá ofrece «Cambiarlo →», que lleva a su pantalla
+//    (data-panel-ir). La guía del huésped sí se escribe acá (22-dic-2026).
 //  · Desde el 24-nov-2026 ESTE es el único editor de lo que se lee en la web:
 //    textos, nombres y descripciones, y las fotos (el álbum de cada cabaña y
 //    de cada espacio). cabanas.html y espacios.html ya no escriben nada de eso.
@@ -375,11 +384,13 @@ function irAPagina(p, consulta, ancla) {
     // devuelve 'no' sin mostrar nada. El botón quedaría muerto sin
     // explicar por qué.
     CV2.toast('Guardá o descartá los cambios antes de cambiar de página', 'error');
+    $('paginas').value = paginaActual;
     return;
   }
   paginaActual = p;
-  const bs = document.querySelectorAll('#paginas button');
-  for (let i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].dataset.p === p);
+  $('paginas').value = p;
+  // La dirección dice qué página se corrige: al volver con Atrás desde otra pantalla se cae en la misma.
+  history.replaceState(history.state, '', '?p=' + encodeURIComponent(p));
   $('cuenta').textContent = 'Cargando la página…';
   const q = new URLSearchParams(consulta || '');
   q.set('edit', '1');
@@ -387,13 +398,8 @@ function irAPagina(p, consulta, ancla) {
   marco.src = '../' + p + '?' + q.toString() + (parte ? '#' + parte : '');
 }
 
-const botonesPagina = document.querySelectorAll('#paginas button');
-for (let i = 0; i < botonesPagina.length; i++) {
-  botonesPagina[i].classList.toggle('on', botonesPagina[i].dataset.p === paginaActual);
-  // El evento se pasa como parámetro: 'event' global no existe en
-  // Safari/iOS y el botón no haría nada, sin error a la vista.
-  botonesPagina[i].addEventListener('click', (ev) => irAPagina(ev.currentTarget.dataset.p));
-}
+$('paginas').value = paginaActual;
+$('paginas').addEventListener('change', () => irAPagina($('paginas').value));
 
 // Desde «Editar esta página» se llega con #parte: se baja hasta ahí cuando el sitio termina de pintar.
 let parte = location.hash.replace(/[^A-Za-z0-9_-]/g, '');
@@ -441,6 +447,16 @@ function enganchar() {
   if (!d.body.dataset.cvFreno) {
     d.body.dataset.cvFreno = '1';
     d.addEventListener('click', (ev) => {
+      // Un DATO (precio, comodidades, opiniones, la ficha de una recomendación) no se escribe encima: se cambia en su pantalla.
+      const dato = modo === 'corregir' && !ev.target.closest('[data-edit],[data-edit-img],[data-edit-add]') && ev.target.closest('[data-panel-ir]');
+      if (dato) {
+        ev.preventDefault(); ev.stopPropagation();
+        if (dato.tagName === 'BUTTON') { irAlPanel(dato.getAttribute('data-panel-ir')); return; }
+        enlaceTocado = () => irAlPanel(dato.getAttribute('data-panel-ir'));
+        $('btnAbrir').textContent = 'Cambiarlo →'; $('btnAbrir').hidden = false;
+        CV2.toast('Esto es un dato y tiene su pantalla: tocá «Cambiarlo →»', 'info');
+        return;
+      }
       const a = ev.target.closest('a');
       if (!a) return;
       ev.preventDefault();               // el marco nunca navega solo: se perdería el modo y lo sin guardar
@@ -462,7 +478,7 @@ function enganchar() {
       u.searchParams.delete('edit');
       irAPagina(nombre, u.searchParams.toString(), u.hash.slice(1));
     };
-    const ofrecerAbrir = (a) => { if (!a.getAttribute('href')) return; enlaceTocado = () => seguirEnlace(a); $('btnAbrir').hidden = false; };
+    const ofrecerAbrir = (a) => { if (!a.getAttribute('href')) return; enlaceTocado = () => seguirEnlace(a); $('btnAbrir').textContent = 'Abrir →'; $('btnAbrir').hidden = false; };
     d.addEventListener('focusin', (ev) => { if (!ev.target.closest('a')) $('btnAbrir').hidden = true; });
   }
   $('btnAbrir').hidden = true;
@@ -520,6 +536,13 @@ function enganchar() {
   contar();
 }
 
+/** Lleva a la pantalla del panel donde se cambia un dato. El destino lo escribió nuestro sitio, y sólo puede ser del panel. */
+function irAlPanel(destino) {
+  if (!/^[a-z-]+\.html(\?[A-Za-z0-9_=&%-]*)?$/.test(destino || '')) return;
+  if (pendientes.size) { CV2.toast('Guardá o descartá los cambios antes de salir', 'error'); return; }
+  location.href = './' + destino;
+}
+
 let enlaceTocado = null;
 $('btnAbrir').addEventListener('click', () => { $('btnAbrir').hidden = true; if (enlaceTocado) enlaceTocado(); });
 
@@ -563,7 +586,10 @@ function aplicarModo() {
   if (!d.getElementById('cv-modo-css')) {
     const s = d.createElement('style');
     s.id = 'cv-modo-css';
-    s.textContent = 'html:not(.cv-ed) [data-edit-add], html:not(.cv-ed) .cv-nfotos{display:none!important}'
+    s.textContent = '.cv-ed [data-panel-ir]{pointer-events:auto!important;outline:1px dotted rgba(60,90,120,.65);outline-offset:3px;border-radius:3px;cursor:pointer}'
+      + '.cv-ed .cv-nota{font-size:.85rem;opacity:.8}'
+      + 'html:not(.cv-ed) button[data-panel-ir]{display:none!important}'
+      + 'html:not(.cv-ed) [data-edit-add], html:not(.cv-ed) .cv-nfotos{display:none!important}'
       + '.cv-ed [data-edit].cv-bandera::after{content:" 🚩";font-size:.75em}';
     d.head.appendChild(s);
   }
@@ -614,7 +640,10 @@ function anotar(el) {
   // textContent y no innerHTML: lo que se guarda es texto, siempre.
   // Guardar HTML del navegador es abrir la puerta a que un pegado
   // desde WhatsApp meta estilos que el sitio no controla.
-  const valor = el.textContent.replace(/\s+/g, ' ').trim();
+  // Lo de varios párrafos (data-multi) conserva los saltos de línea; antes se perdían al guardar.
+  const valor = el.hasAttribute('data-multi')
+    ? el.innerText.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+    : el.textContent.replace(/\s+/g, ' ').trim();
   pendientes.set(k, valor);
   el.classList.add('cv-tocado');
   contar();
@@ -794,7 +823,7 @@ function mismasFotos(a, b) {
 function leerAlbum() {
   if (!album) return [];
   const w = ventana();
-  const info = (w && w.CVSITIO && w.CVSITIO.fotosDe) ? w.CVSITIO.fotosDe(album.doc) : null;
+  const info = (w && w.CVSITIO && w.CVSITIO.fotosDe) ? w.CVSITIO.fotosDe(album.doc, album.clave) : null;
   if (info) return info.fotos.slice();
   if (pendientes.has(album.clave)) return pendientes.get(album.clave).slice();
   return arrayDePantalla(album.clave);
@@ -816,7 +845,7 @@ function arrayDePantalla(clave) {
 function aplicarAlbum(arr) {
   if (!origenes.has(album.clave)) origenes.set(album.clave, leerAlbum());
   const w = ventana();
-  if (w && w.CVSITIO && w.CVSITIO.verFotos) w.CVSITIO.verFotos(album.doc, arr);
+  if (w && w.CVSITIO && w.CVSITIO.verFotos) w.CVSITIO.verFotos(album.doc, arr, album.clave);
   // Si quedó igual que al principio, no es un cambio: no cuenta ni se guarda.
   if (mismasFotos(arr, origenes.get(album.clave))) pendientes.delete(album.clave);
   else pendientes.set(album.clave, arr.slice());
@@ -828,7 +857,7 @@ function abrirHojaFotos(ref) {
   const clave = ref.slice(0, ref.lastIndexOf('.'));
   const doc = clave.split(':')[0];
   const w = ventana();
-  const info = (w && w.CVSITIO && w.CVSITIO.fotosDe) ? w.CVSITIO.fotosDe(doc) : null;
+  const info = (w && w.CVSITIO && w.CVSITIO.fotosDe) ? w.CVSITIO.fotosDe(doc, clave) : null;
   album = {
     clave: clave, doc: doc, nombre: info ? info.nombre : '',
     carpeta: carpetaSegunDestino(ref), solapa: 'album', filtro: '', sel: new Map()
@@ -1191,6 +1220,7 @@ function carpetaSegunDestino(ref) {
     const id = r.slice('cabanas/'.length).split(':')[0];
     return CV2.carpetaDe(id);
   }
+  if (r.indexOf('recomendados/') === 0) return CV2.carpetaDe('recomendados');
   if (r.indexOf('espacios_comunes/') === 0) return CV2.carpetaDe('espacios');
   return CV2.carpetaDe('sitio');
 }
@@ -1325,7 +1355,8 @@ function piezaDe(ruta, campo) {
   const [col, id] = ruta.split('/');
   const t = campo.split('.');
   if (ruta === 'config/sitio' && t[0] === 'textos' && t[2].indexOf('tx_') !== 0) return { pieza: 'sitio:' + t[2], idioma: t[1] };
-  if (col === 'cabanas' && (t[0] === 'nombre' || t[0] === 'descripcion') && t[1]) return { pieza: 'cabana:' + id + ':' + t[0], idioma: t[1] };
+  if (col === 'cabanas' && (t[0] === 'nombre' || t[0] === 'descripcion' || t[0] === 'guia') && t[1]) return { pieza: 'cabana:' + id + ':' + t[0], idioma: t[1] };
+  if (col === 'recomendados' && ['titulo', 'texto', 'comentario', 'dato', 'pedidoTexto'].includes(t[0]) && t[1]) return { pieza: 'recomendado:' + id + ':' + t[0], idioma: t[1] };
   if (col === 'espacios_comunes' && t[0] === 'nombre' && t[1]) return { pieza: 'espacio:' + id + ':nombre', idioma: t[1] };
   return null;
 }

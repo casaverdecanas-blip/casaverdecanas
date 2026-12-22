@@ -6,8 +6,7 @@
   if (/[?&]edit=1/.test(location.search) || window.top !== window) return;
   var pagina = location.pathname.split('/').pop() || 'index.html';
   var destino;
-  if (pagina === 'recomendados.html') destino = 'interno/recomendados.html';
-  else if (/^(index|la-casa|recuerdos|opiniones|como-llegar|alquiler-[a-z-]+)\.html$/.test(pagina)) destino = 'interno/editar.html?p=' + pagina;
+  if (/^(index|la-casa|recuerdos|opiniones|como-llegar|recomendados|alquiler-[a-z-]+)\.html$/.test(pagina)) destino = 'interno/editar.html?p=' + pagina;
   else return;
   var a = document.createElement('a');
   a.textContent = '✏️ Editar esta página';

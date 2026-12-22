@@ -3,19 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- recomendados-1 (22-dic-2026, Mauro): «un apartado de visitas recomendadas… lo que Casa Verde gusta», para viajeros, huéspedes o no.
+<!-- recomendados-2 (22-dic-2026, Mauro): lo que Casa Verde recomienda a viajeros (huéspedes o no): lugares, gastronomía y ofertas de amigos que se coordinan con la casa.
      El texto de la cabecera es fijo (lo lee el buscador); las recomendaciones salen de la base pública (`recomendados/`, sólo las publicadas)
-     y las carga y mantiene Esteban (guía de turismo) desde el panel (interno/recomendados.html). Idiomas: ?lang=es|pt|en. -->
-<title>Qué visitar en Canasvieiras y Florianópolis: recomendaciones de Casa Verde Canas</title>
-<meta name="description" content="Lugares para visitar, playas, experiencias y consejos en Canasvieiras y Florianópolis, elegidos por el equipo de Casa Verde Canas, con un guía de turismo en casa.">
+     y las cargan Esteban (guía de turismo), Flor y Mauro desde el panel (interno/recomendados.html). Idiomas: ?lang=es|pt|en. -->
+<title>Qué visitar y dónde comer en Canasvieiras y Florianópolis: recomendaciones de Casa Verde Canas</title>
+<meta name="description" content="Lugares para visitar, playas, dónde comer, sabores de la región y comidas de amigos para pedir en Canasvieiras y Florianópolis, elegidos por el equipo de Casa Verde Canas.">
 <link rel="canonical" href="https://casaverdecanas.com.br/recomendados.html">
 <meta name="robots" content="index, follow">
 <meta name="author" content="Casa Verde Canas">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Casa Verde Canas">
 <meta property="og:url" content="https://casaverdecanas.com.br/recomendados.html">
-<meta property="og:title" content="Qué visitar en Canasvieiras y Florianópolis | Casa Verde Canas">
-<meta property="og:description" content="Playas, lugares, experiencias y consejos elegidos por quienes vivimos acá.">
+<meta property="og:title" content="Recomendaciones de Casa Verde: qué visitar y dónde comer en Canasvieiras">
+<meta property="og:description" content="Lugares, playas, gastronomía y cosas ricas de amigos para pedir, elegidos por quienes vivimos acá.">
 <meta property="og:image" content="https://casaverdecanas.com.br/og-fachada.jpg">
 <meta property="og:locale" content="es_AR">
 <meta name="twitter:card" content="summary_large_image">
@@ -44,9 +44,20 @@
   .rec p{margin:0;white-space:pre-line}
   .rec .nuestro{background:var(--menta);background:color-mix(in srgb,var(--menta) 35%,#fff);border-left:4px solid var(--selva-clara);border-radius:10px;padding:10px 14px;font-size:.95rem}
   .rec .nuestro b{display:block;font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--selva-osc);margin-bottom:2px}
+  .rec .nuestro span,.rec .pedido span{white-space:pre-line}
+  .rec .pedido{background:#fdf2d9;border-left:4px solid var(--terracota);border-radius:10px;padding:10px 14px;font-size:.95rem}
+  .rec .pedido b{display:block;font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:#8a4a2f;margin-bottom:2px}
+  .rec .video{display:block;width:100%;aspect-ratio:16/9;border:0;background:#1c2a1d;object-fit:contain}
+  .otros-idiomas a.on{font-weight:700;text-decoration:underline}
+  .cv-ficha{font:inherit;font-size:.84rem;border:1px dashed var(--terracota);background:#fff;color:#8a4a2f;border-radius:10px;padding:9px 12px;cursor:pointer}
+  html:not(.cv-ed) .cv-ficha,html:not(.cv-ed) #otros{display:none}
+  .cv-ed .rec .fotos{flex-wrap:wrap}.cv-ed .rec .fotos img{width:50%;cursor:pointer}
+  .cv-ed [data-edit-add]{padding:30px;text-align:center;border:2px dashed var(--terracota);color:var(--terracota);cursor:pointer}
   .rec .enlaces{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
   .rec .enlaces a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:.86rem;font-weight:600;color:var(--selva-osc);border:1.5px solid var(--selva-osc);border-radius:999px;padding:7px 14px}
   .rec .enlaces a:hover{background:var(--menta)}
+  .rec .enlaces a.pri{background:var(--selva-osc);color:#fff}
+  .rec .enlaces a.pri:hover{background:var(--selva)}
   .rec .enlaces .material-icons{font-size:17px}
   .estado{text-align:center;color:var(--gris);padding:40px 10px}
 </style>
@@ -64,16 +75,16 @@
 </header>
 
 <main class="wrap">
-  <nav class="migas" aria-label="Ruta"><a href="./">Casa Verde Canas</a><span aria-hidden="true">›</span><span id="tMiga">Visitas recomendadas</span></nav>
+  <nav class="migas" aria-label="Ruta"><a href="./">Casa Verde Canas</a><span aria-hidden="true">›</span><span id="tMiga">Recomendaciones</span></nav>
   <div class="cabecera">
-    <h1 id="tH1">Qué visitar en Canasvieiras y Florianópolis</h1>
-    <p class="lead" id="tLead">Lugares, playas y experiencias que nos gustan, elegidos por quienes vivimos acá. En el equipo hay un guía de turismo que mantiene esta lista al día: si dudás qué hacer, preguntanos.</p>
+    <h1 id="tH1">Recomendaciones de Casa Verde: qué visitar, dónde comer y qué pedir</h1>
+    <p class="lead" id="tLead">Lugares, sabores y experiencias que nos gustan, elegidos por quienes vivimos acá, en Canasvieiras, Florianópolis. También hay cosas ricas que preparan amigos nuestros: las piden, lo coordinamos y se las dejamos prontas en la casa.</p>
   </div>
   <div class="chips" id="chips"></div>
   <div id="cuerpo"><div class="estado" id="estado">Cargando…</div></div>
 
   <section class="texto" style="margin-top:34px">
-    <h2 id="tAloja">¿Buscás dónde quedarte?</h2>
+    <h2 id="tAloja">¿Buscan dónde quedarse?</h2>
     <p><a id="tAlojaLink" href="./#consulta">Ver fechas libres y pedir presupuesto</a></p>
   </section>
 </main>
@@ -90,7 +101,7 @@
     </div>
   </div>
 </footer>
-<script type="module" src="./recomendados.js?v=recomendados-1"></script>
+<script type="module" src="./recomendados.js?v=recomendados-2"></script>
 <script src="./editar-aqui.js" defer></script>
 </body>
 </html>

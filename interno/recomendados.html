@@ -3,13 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CasaVerde 2.0 · Visitas recomendadas</title>
+<title>CasaVerde 2.0 · Recomendaciones</title>
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 <link rel="stylesheet" href="design-system.css">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#2d5a27">
 <style>
+  [hidden] { display:none !important; }
   .cat-t { margin:22px 0 6px; font-size:1rem; color:var(--verde-osc); font-weight:700; display:flex; align-items:center; gap:8px; }
   .cat-t .material-icons { font-size:20px; }
   .rec { display:flex; gap:10px; background:#fff; border:1px solid var(--linea); border-radius:var(--radio); padding:10px; margin:6px 0; box-shadow:var(--sombra); }
@@ -40,6 +41,12 @@
   .foto .port { position:absolute; top:3px; left:3px; background:var(--verde); color:#fff; font-size:.65rem; padding:1px 6px; border-radius:999px; }
   .link-fila { display:flex; gap:6px; margin:4px 0; } .link-fila input { flex:1; min-width:0; }
   .link-fila button { flex:none; }
+  .cat-fila { display:flex; gap:6px; align-items:center; border-bottom:1px solid var(--linea); padding:8px 0; }
+  .cat-fila .n { flex:1; min-width:0; } .cat-fila small { color:var(--gris); display:block; font-size:.76rem; }
+  .cat-fila.oculta .n { opacity:.5; }
+  .iconos { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; } .iconos button { width:42px; height:42px; border:1px solid var(--linea); background:#fff; border-radius:9px; cursor:pointer; color:var(--verde-osc); padding:0; }
+  .iconos button.on { background:var(--verde); color:#fff; }
+  .caja { background:var(--crema); border-radius:10px; padding:2px 12px 12px; margin-top:14px; }
   .botones { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap; }
   label.sw { display:flex; gap:8px; align-items:center; margin:12px 0 0; } label.sw input { width:auto; flex:none; }
 </style>
@@ -47,10 +54,11 @@
 <body>
 <div id="nav"></div>
 <div class="contenedor">
-  <h1>Visitas recomendadas</h1>
-  <p class="texto-gris" style="margin-top:-6px;">Lo que el sitio recomienda a quienes visitan la zona (huéspedes o no): lugares, experiencias y comentarios nuestros.
+  <h1>Recomendaciones de Casa Verde</h1>
+  <p class="texto-gris" style="margin-top:-6px;">Lo que el sitio recomienda: lugares para visitar, dónde comer y ofertas de amigos que se piden y se coordinan con la casa.
   Se ve en <a class="cv-ir" href="../recomendados.html" target="_blank" rel="noopener">casaverdecanas.com.br/recomendados.html</a>. Lo <b>publicado</b> aparece en el sitio al instante; un <b>borrador</b> sólo lo ves vos.</p>
   <button class="btn btn-primario" id="nuevo"><span class="material-icons">add</span> Agregar una recomendación</button>
+  <button class="btn" id="bCats"><span class="material-icons">label</span> Categorías</button>
   <div id="lista"><div class="vacio">Cargando…</div></div>
 </div>
 
@@ -59,13 +67,25 @@
   <label>Categoría</label><select id="fCat"></select>
   <div class="idiomas" id="idiomas"><button type="button" data-l="es" class="on">Español</button><button type="button" data-l="pt">Português</button><button type="button" data-l="en">English</button></div>
   <p class="texto-gris" style="font-size:.78rem;margin:0 0 6px;">Lo que no traduzcas se muestra en el primer idioma que tenga texto.</p>
-  <label>Título</label><input id="fTitulo" maxlength="100" placeholder="Playa de Canasvieiras">
-  <label>Qué es / por qué ir</label><textarea id="fTexto" rows="5" maxlength="1500"></textarea>
+  <label>Título</label><input id="fTitulo" maxlength="100" placeholder="Pan casero de…">
+  <label>Desarrollo</label><textarea id="fTexto" rows="5" maxlength="1500"></textarea>
   <label>Nuestro comentario (opcional)</label><textarea id="fCom" rows="3" maxlength="600" placeholder="Lo que pensamos nosotros: cuándo ir, qué evitar, un truco…"></textarea>
   <label>Dato rápido (opcional)</label><input id="fDato" maxlength="120" placeholder="A 10 min en auto · gratis · mejor a la mañana">
   <label>Fotos <small class="texto-gris">(la primera es la portada; ◀ ▶ las ordenan)</small></label>
   <div class="fotos" id="fFotos"></div>
   <button type="button" class="btn" id="subirFoto"><span class="material-icons">add_a_photo</span> Subir una foto</button>
+  <label>Videos (opcional) <small class="texto-gris">(uno corto subido acá, o el enlace de YouTube, Vimeo o Instagram)</small></label>
+  <div id="fVideos"></div>
+  <button type="button" class="btn-mini" id="masVideo">+ Pegar un enlace</button>
+  <button type="button" class="btn-mini" id="subirVideo"><span class="material-icons" style="font-size:15px">videocam</span> Subir un video</button>
+  <input type="file" accept="video/*" id="inVideo" hidden>
+  <div class="caja">
+    <label class="sw"><input type="checkbox" id="fPed"> Se pide a Casa Verde y lo coordinamos nosotros</label>
+    <div id="cajaPed"><label>Cómo se pide <small class="texto-gris" id="pedIdioma"></small></label><textarea id="fPedTxt" rows="3" maxlength="400" placeholder="Avisen un día antes. Lo recibimos y se los dejamos en la heladera."></textarea>
+    <p class="texto-gris" style="font-size:.78rem;margin:4px 0 0;">Aparece un botón que abre el WhatsApp de la casa con el pedido escrito.</p></div>
+  </div>
+  <label>WhatsApp de contacto (opcional)</label><input id="fWa" type="tel" inputmode="tel" placeholder="+55 48 …">
+  <p class="texto-gris" style="font-size:.78rem;margin:4px 0 0;">Con código de país. Queda a la vista de cualquiera: ponelo sólo si la persona está de acuerdo.</p>
   <label>Mapa (enlace de Google Maps, opcional)</label><input id="fMapa" type="url" placeholder="https://maps.app.goo.gl/…">
   <label>Enlaces (opcional)</label><div id="fLinks"></div>
   <button type="button" class="btn-mini" id="masLink">+ Agregar enlace</button>
@@ -74,8 +94,21 @@
     <button class="btn" id="bCancelar">Cancelar</button><button class="btn btn-primario" id="bGuardar"><span class="material-icons">save</span> Guardar</button></div>
 </dialog>
 
+<dialog id="mc">
+  <h2 style="margin:0 0 4px;">Categorías</h2>
+  <p class="texto-gris" style="font-size:.82rem;margin:0;">Son los grupos en que se ordenan las recomendaciones. Una oculta no se ve en el sitio, con todo lo que tiene adentro.</p>
+  <div id="cLista"></div>
+  <div id="cForm" hidden class="caja"><label id="cTit">Categoría nueva</label>
+    <input id="cEs" maxlength="60" placeholder="Nombre en español">
+    <label>Português <small class="texto-gris">(si queda vacío, se traduce solo)</small></label><input id="cPt" maxlength="60">
+    <label>English</label><input id="cEn" maxlength="60">
+    <label>Ícono</label><div class="iconos" id="cIconos"></div>
+    <div class="botones"><button class="btn" id="cCancelar">Cancelar</button><button class="btn btn-primario" id="cGuardar">Guardar</button></div></div>
+  <div class="botones"><button class="btn" id="cNueva"><span class="material-icons">add</span> Categoría nueva</button><span style="flex:1"></span><button class="btn btn-primario" id="cCerrar">Listo</button></div>
+</dialog>
+
 <script type="module">
-import { db, collection, onSnapshot, doc, addDoc, updateDoc, deleteDoc, serverTimestamp } from './firebase-init.js';
+import { db, collection, onSnapshot, doc, addDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
 import * as R from './recomendados-core.js';
 
@@ -83,21 +116,39 @@ CV2.registrarSW();
 window.__cvArranco = true;
 const u = await CV2.verificarAuth();
 CV2.renderNav('recomendados');
-if (!CV2.puedeAlguno(['recomendados', 'contenido'])) { document.querySelector('.contenedor').innerHTML = '<p class="texto-gris">No tenés permiso para esta pantalla (se pide «Visitas recomendadas»).</p>'; throw new Error('sin permiso'); }
+if (!CV2.puedeAlguno(['recomendados', 'contenido'])) { document.querySelector('.contenedor').innerHTML = '<p class="texto-gris">No tenés permiso para esta pantalla (se pide «Recomendaciones»).</p>'; throw new Error('sin permiso'); }
 const $ = (id) => document.getElementById(id);
 const esc = CV2.esc;
-let docs = [], editando = null, ed = null, lang = 'es';
+let docs = [], catDocs = [], editando = null, ed = null, lang = 'es';
+const cats = (conOcultas = true) => R.leerCategorias(catDocs, { conOcultas });
+const nomCat = (c) => c.es || c.pt || c.en;
+function pintarSelect(elegida) {
+  $('fCat').innerHTML = cats().map((c) => `<option value="${c.id}">${esc(nomCat(c))}${c.oculta ? ' (oculta)' : ''}</option>`).join('');
+  if (elegida && cats().some((c) => c.id === elegida)) $('fCat').value = elegida;
+}
 
-$('fCat').innerHTML = R.CATEGORIAS.map((c) => `<option value="${c.id}">${esc(c.es)}</option>`).join('');
+/** Lo escrito en español queda anotado y la ronda lo pasa al portugués y al inglés. No frena el guardado si falla. */
+async function anotarTraduccion(que, id, antes, ahora, campos) {
+  for (const c of campos) {
+    const es = (ahora[c] || {}).es || '', esAntes = (antes[c] || {}).es || '';
+    const tocados = ['pt', 'en'].filter((l) => ((ahora[c] || {})[l] || '') !== ((antes[c] || {})[l] || ''));
+    const ref = doc(db, 'traducciones_pendientes', `${que}:${id}:${c}`);
+    try {
+      if (es !== esAntes) await setDoc(ref, { es, aMano: Object.fromEntries(tocados.filter((l) => ahora[c][l]).map((l) => [l, true])), cuando: serverTimestamp(), por: (CV2.usuario && CV2.usuario.email) || '' });
+      else for (const l of tocados) await updateDoc(ref, { ['aMano.' + l]: true }).catch(() => { /* no estaba anotada */ });
+    } catch (e) { console.warn('traducciones_pendientes', e); }
+  }
+}
+const CAMPOS = ['titulo', 'texto', 'comentario', 'dato', 'pedidoTexto'];
 
 function pintar() {
-  const grupos = R.agrupar(docs, { soloPublicados: false });
-  $('lista').innerHTML = grupos.map((g) => `<div class="cat-t"><span class="material-icons">${esc(g.cat.icono)}</span>${esc(g.cat.es)} <small class="texto-gris">(${g.items.length})</small></div>`
+  const grupos = R.agrupar(docs, { soloPublicados: false, cats: cats() });
+  $('lista').innerHTML = grupos.map((g) => `<div class="cat-t"><span class="material-icons">${esc(g.cat.icono)}</span>${esc(nomCat(g.cat))}${g.cat.oculta ? '<span class="etq">oculta</span>' : ''} <small class="texto-gris">(${g.items.length})</small></div>`
     + (g.items.length ? g.items.map((it, i) => `<div class="rec ${it.publicado ? '' : 'borrador'}">
         ${it.fotos[0] ? `<img src="${esc(it.fotos[0])}" alt="" loading="lazy">` : '<div class="sinfoto"><span class="material-icons">image</span></div>'}
         <div class="info"><b>${esc(R.textoDe(it.titulo))}<span class="etq ${it.publicado ? 'pub' : ''}">${it.publicado ? 'publicado' : 'borrador'}</span></b>
           <small>${esc(R.textoDe(it.texto).slice(0, 110))}${R.textoDe(it.texto).length > 110 ? '…' : ''}</small>
-          <small>${it.fotos.length} foto(s) · ${it.links.length} enlace(s)${R.IDIOMAS.filter((l) => it.titulo[l]).map((l) => ' · ' + l.toUpperCase()).join('')}</small></div>
+          <small>${it.fotos.length} foto(s) · ${it.links.length} enlace(s)${it.videos.length ? ' · ' + it.videos.length + ' video(s)' : ''}${it.pedido ? ' · se pide a la casa' : ''}${it.whatsapp ? ' · con WhatsApp' : ''}${R.IDIOMAS.filter((l) => it.titulo[l]).map((l) => ' · ' + l.toUpperCase()).join('')}</small></div>
         <div class="acc"><button class="btn-mini" data-ed="${esc(it.id)}"><span class="material-icons" style="font-size:15px">edit</span> Editar</button>
           <div style="display:flex;gap:4px"><button class="btn-mini" data-sube="${esc(it.id)}" ${i === 0 ? 'disabled' : ''} aria-label="Subir">▲</button>
           <button class="btn-mini" data-baja="${esc(it.id)}" ${i === g.items.length - 1 ? 'disabled' : ''} aria-label="Bajar">▼</button></div></div></div>`).join('')
@@ -116,8 +167,9 @@ document.body.addEventListener('click', async (e) => {
 });
 
 // ── Formulario ───────────────────────────────────────────────
-function guardarIdioma() { for (const [k, el] of [['titulo', 'fTitulo'], ['texto', 'fTexto'], ['comentario', 'fCom'], ['dato', 'fDato']]) ed[k][lang] = $(el).value; }
-function pintarIdioma() { $('fTitulo').value = ed.titulo[lang] || ''; $('fTexto').value = ed.texto[lang] || ''; $('fCom').value = ed.comentario[lang] || ''; $('fDato').value = ed.dato[lang] || '';
+function guardarIdioma() { for (const [k, el] of [['titulo', 'fTitulo'], ['texto', 'fTexto'], ['comentario', 'fCom'], ['dato', 'fDato'], ['pedidoTexto', 'fPedTxt']]) ed[k][lang] = $(el).value; }
+function pintarIdioma() { $('fTitulo').value = ed.titulo[lang] || ''; $('fTexto').value = ed.texto[lang] || ''; $('fCom').value = ed.comentario[lang] || ''; $('fDato').value = ed.dato[lang] || ''; $('fPedTxt').value = ed.pedidoTexto[lang] || '';
+  $('pedIdioma').textContent = '(' + { es: 'en español', pt: 'em português', en: 'in English' }[lang] + ')';
   document.querySelectorAll('#idiomas button').forEach((b) => b.classList.toggle('on', b.dataset.l === lang)); }
 function pintarFotos() {
   $('fFotos').innerHTML = ed.fotos.map((f, i) => `<div class="foto"><img src="${esc(f)}" alt="">${i === 0 ? '<span class="port">Portada</span>' : ''}
@@ -130,12 +182,15 @@ function pintarLinks() {
   $('fLinks').innerHTML = ed.links.map((l, i) => `<div class="link-fila"><input data-lt="${i}" value="${esc(l.texto)}" placeholder="Texto (Sitio oficial)" maxlength="60" style="max-width:34%">
     <input data-lu="${i}" value="${esc(l.url)}" type="url" placeholder="https://…"><button type="button" class="btn-mini" data-lq="${i}" aria-label="Quitar">✕</button></div>`).join('');
 }
+function pintarVideos() {
+  $('fVideos').innerHTML = ed.videos.map((v, i) => `<div class="link-fila"><input data-vu="${i}" value="${esc(v)}" type="url" placeholder="https://youtu.be/…"><button type="button" class="btn-mini" data-vq="${i}" aria-label="Quitar">✕</button></div>`).join('');
+}
 function abrir(d) {
   const it = d ? R.leerItem(d, d.id) : { ...R.leerItem({}, null), publicado: false };
-  editando = it.id; ed = { ...it, titulo: { ...it.titulo }, texto: { ...it.texto }, comentario: { ...it.comentario }, dato: { ...it.dato }, fotos: [...it.fotos], links: it.links.map((l) => ({ ...l })) };
+  editando = it.id; ed = { ...it, titulo: { ...it.titulo }, texto: { ...it.texto }, comentario: { ...it.comentario }, dato: { ...it.dato }, pedidoTexto: { ...it.pedidoTexto }, videos: [...it.videos], fotos: [...it.fotos], links: it.links.map((l) => ({ ...l })) };
   lang = 'es'; $('mTit').textContent = d ? 'Editar la recomendación' : 'Agregar una recomendación';
-  $('fCat').value = ed.categoria; $('fMapa').value = ed.mapa; $('fPub').checked = ed.publicado; $('bBorrar').hidden = !d;
-  pintarIdioma(); pintarFotos(); pintarLinks(); $('m').showModal();
+  pintarSelect(ed.categoria); $('fWa').value = ed.whatsapp ? '+' + ed.whatsapp : ''; $('fPed').checked = ed.pedido; $('cajaPed').hidden = !ed.pedido; $('fMapa').value = ed.mapa; $('fPub').checked = ed.publicado; $('bBorrar').hidden = !d;
+  pintarIdioma(); pintarFotos(); pintarLinks(); pintarVideos(); $('m').showModal();
 }
 $('nuevo').onclick = () => abrir(null);
 $('idiomas').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; guardarIdioma(); lang = b.dataset.l; pintarIdioma(); };
@@ -152,15 +207,32 @@ $('fFotos').onclick = (e) => {
 $('masLink').onclick = () => { if (ed.links.length >= R.MAX_LINKS) return; ed.links.push({ texto: '', url: '' }); pintarLinks(); };
 $('fLinks').oninput = (e) => { const t = e.target; if (t.dataset.lt != null) ed.links[Number(t.dataset.lt)].texto = t.value; if (t.dataset.lu != null) ed.links[Number(t.dataset.lu)].url = t.value; };
 $('fLinks').onclick = (e) => { const q = e.target.closest('[data-lq]'); if (q) { ed.links.splice(Number(q.dataset.lq), 1); pintarLinks(); } };
+$('fPed').onchange = () => { $('cajaPed').hidden = !$('fPed').checked; };
+$('masVideo').onclick = () => { if (ed.videos.length >= R.MAX_VIDEOS) { CV2.toast('Máximo ' + R.MAX_VIDEOS + ' videos.', 'error'); return; } ed.videos.push(''); pintarVideos(); };
+$('fVideos').oninput = (e) => { if (e.target.dataset.vu != null) ed.videos[Number(e.target.dataset.vu)] = e.target.value; };
+$('fVideos').onclick = (e) => { const q = e.target.closest('[data-vq]'); if (q) { ed.videos.splice(Number(q.dataset.vq), 1); pintarVideos(); } };
+$('subirVideo').onclick = () => { if (ed.videos.length >= R.MAX_VIDEOS) { CV2.toast('Máximo ' + R.MAX_VIDEOS + ' videos.', 'error'); return; } $('inVideo').value = ''; $('inVideo').click(); };
+$('inVideo').onchange = async (e) => {
+  const f = e.target.files[0], para = ed; if (!f) return;
+  const b = $('subirVideo'), g = $('bGuardar'); b.disabled = g.disabled = true; CV2.toast('Subiendo el video… puede tardar.');
+  try { para.videos.push(await CV2.subirVideo(f, 'recomendados')); if (para === ed) pintarVideos(); CV2.toast('Video subido. Falta guardar.', 'ok'); }
+  catch (er) { CV2.toast('No se pudo subir el video: ' + (er.message || er), 'error'); }
+  b.disabled = g.disabled = false;
+};
 $('bCancelar').onclick = () => $('m').close();
 $('bGuardar').onclick = async () => {
   guardarIdioma();
-  const it = R.leerItem({ ...ed, categoria: $('fCat').value, mapa: $('fMapa').value, publicado: $('fPub').checked,
+  if ($('fWa').value.trim() && !R.telefono($('fWa').value)) { CV2.toast('El WhatsApp va con código de país y de zona (por ejemplo +55 48 …).', 'error'); return; }
+  if (ed.videos.some((v) => v.trim() && !R.urlValida(v))) { CV2.toast('Un enlace de video no está completo: tiene que empezar con https://', 'error'); return; }
+  const it = R.leerItem({ ...ed, whatsapp: $('fWa').value, pedido: $('fPed').checked, categoria: $('fCat').value, mapa: $('fMapa').value, publicado: $('fPub').checked,
     orden: editando && ed.categoria === $('fCat').value ? ed.orden : R.ordenNuevo(docs, $('fCat').value) }, editando);
   const err = R.validar(it); if (err) { CV2.toast(err, 'error'); return; }
+  const antes = editando ? R.leerItem(docs.find((d) => d.id === editando), editando) : {};
   try {
+    let id = editando;
     if (editando) await updateDoc(doc(db, 'recomendados', editando), { ...R.paraGuardar(it), actualizadoPor: u.uid, actualizadoEn: serverTimestamp() });
-    else await addDoc(collection(db, 'recomendados'), { ...R.paraGuardar(it), creadoPor: u.uid, creadoEn: serverTimestamp(), actualizadoPor: u.uid, actualizadoEn: serverTimestamp() });
+    else id = (await addDoc(collection(db, 'recomendados'), { ...R.paraGuardar(it), creadoPor: u.uid, creadoEn: serverTimestamp(), actualizadoPor: u.uid, actualizadoEn: serverTimestamp() })).id;
+    anotarTraduccion('recomendado', id, antes, it, CAMPOS);
     $('m').close(); CV2.toast('Guardado.', 'ok');
   } catch (er) { console.warn(er); CV2.toast('No se pudo guardar (¿están publicadas las reglas?).', 'error'); }
 };
@@ -169,7 +241,57 @@ $('bBorrar').onclick = async () => {
   try { await deleteDoc(doc(db, 'recomendados', editando)); $('m').close(); } catch (er) { CV2.toast('No se pudo borrar.', 'error'); }
 };
 
-onSnapshot(collection(db, 'recomendados'), (s) => { docs = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar(); },
+// ── Categorías ───────────────────────────────────────────────
+let catEd = null;
+function pintarCats() {
+  const l = cats();
+  $('cLista').innerHTML = l.map((c, i) => { const n = docs.filter((d) => d.categoria === c.id).length; return `<div class="cat-fila ${c.oculta ? 'oculta' : ''}"><span class="material-icons">${esc(c.icono)}</span>
+    <div class="n">${esc(nomCat(c))}<small>${n === 1 ? '1 cargada' : n + ' cargadas'}${c.oculta ? ' · oculta' : ''}</small></div>
+    <button class="btn-mini" data-cm="${i}:-1" ${i ? '' : 'disabled'} aria-label="Subir">▲</button><button class="btn-mini" data-cm="${i}:1" ${i < l.length - 1 ? '' : 'disabled'} aria-label="Bajar">▼</button>
+    <button class="btn-mini" data-co="${esc(c.id)}">${c.oculta ? 'Mostrar' : 'Ocultar'}</button><button class="btn-mini" data-ce="${esc(c.id)}">Editar</button></div>`; }).join('');
+}
+const guardarCat = (c, extra = {}) => setDoc(doc(db, 'recomendados_categorias', c.id), { nombre: R.trad({ es: c.es, pt: c.pt, en: c.en }, 60), icono: c.icono, orden: c.orden, oculta: !!c.oculta, ...extra, actualizadoPor: u.uid, actualizadoEn: serverTimestamp() });
+const avisoReglas = (er) => { console.warn(er); CV2.toast('No se pudo guardar (¿están publicadas las reglas?).', 'error'); };
+function formCat(c) {
+  catEd = c ? { ...c } : { id: '', es: '', pt: '', en: '', icono: 'place', orden: 0, oculta: false };
+  $('cTit').textContent = c ? 'Editar la categoría' : 'Categoría nueva'; $('cEs').value = catEd.es || ''; $('cPt').value = catEd.pt || ''; $('cEn').value = catEd.en || '';
+  $('cIconos').innerHTML = R.ICONOS.map((x) => `<button type="button" data-ic="${x}" class="${x === catEd.icono ? 'on' : ''}" aria-label="${x}"><span class="material-icons">${x}</span></button>`).join('');
+  $('cForm').hidden = false; $('cForm').scrollIntoView({ block: 'nearest' }); $('cEs').focus();
+}
+$('bCats').onclick = () => { $('cForm').hidden = true; pintarCats(); $('mc').showModal(); };
+$('cCerrar').onclick = () => $('mc').close();
+$('cNueva').onclick = () => { if (cats().length >= R.MAX_CATEGORIAS) { CV2.toast('Ya hay muchas categorías.', 'error'); return; } formCat(null); };
+$('cCancelar').onclick = () => { $('cForm').hidden = true; };
+$('cIconos').onclick = (e) => { const b = e.target.closest('[data-ic]'); if (!b) return; catEd.icono = b.dataset.ic; document.querySelectorAll('#cIconos button').forEach((x) => x.classList.toggle('on', x === b)); };
+$('cLista').onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return; const l = cats();
+  if (b.dataset.ce) formCat(l.find((c) => c.id === b.dataset.ce));
+  try {
+    if (b.dataset.co) { const c = l.find((x) => x.id === b.dataset.co); await guardarCat(c, { oculta: !c.oculta }); }
+    if (b.dataset.cm) { const [i, d] = b.dataset.cm.split(':').map(Number); l.splice(i + d, 0, l.splice(i, 1)[0]);
+      await Promise.all(l.map((c, k) => ({ c, o: (k + 1) * 10 })).filter((x) => x.c.orden !== x.o).map((x) => guardarCat(x.c, { orden: x.o }))); }
+  } catch (er) { avisoReglas(er); }
+};
+$('cGuardar').onclick = async () => {
+  const n = { es: $('cEs').value.trim(), pt: $('cPt').value.trim(), en: $('cEn').value.trim() };
+  if (!n.es) { CV2.toast('Falta el nombre en español.', 'error'); return; }
+  const antes = catEd.id ? cats().find((c) => c.id === catEd.id) : { es: '', pt: '', en: '' };
+  // Si cambió el español y lo demás quedó igual, la traducción vieja ya no sirve: se vacía y la ronda la escribe.
+  if (n.es !== antes.es) for (const l of ['pt', 'en']) if (n[l] === (antes[l] || '')) n[l] = '';
+  const c = { ...catEd, ...n, id: catEd.id || R.idCategoria(n.es, cats()), orden: catEd.id ? catEd.orden : Math.max(...cats().map((x) => x.orden)) + 10 };
+  try { await guardarCat(c); anotarTraduccion('reccat', c.id, { nombre: antes }, { nombre: n }, ['nombre']); $('cForm').hidden = true; CV2.toast('Guardado.', 'ok'); } catch (er) { avisoReglas(er); }
+};
+
+// Desde el editor del sitio se llega con ?id=, ?nuevo=1 o ?categorias=1.
+let pedido = new URLSearchParams(location.search);
+function atenderPedido() {
+  if (!pedido) return; const p = pedido; pedido = null;
+  const d = p.get('id') && docs.find((x) => x.id === p.get('id'));
+  if (d) abrir(d); else if (p.get('nuevo')) abrir(null); else if (p.get('categorias')) $('bCats').click();
+}
+onSnapshot(collection(db, 'recomendados_categorias'), (s) => { catDocs = s.docs.map((d) => ({ ...d.data(), id: d.id })); pintar(); if ($('mc').open) pintarCats(); },
+  (e) => console.warn('categorias', e));
+onSnapshot(collection(db, 'recomendados'), (s) => { docs = s.docs.map((d) => ({ ...d.data(), id: d.id })); pintar(); atenderPedido(); },
   (e) => { console.warn(e); $('lista').innerHTML = '<div class="vacio">Faltan publicar las reglas (<code>interno/firestore.rules</code>).</div>'; });
 pintar();
 </script>

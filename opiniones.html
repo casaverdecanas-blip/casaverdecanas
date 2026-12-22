@@ -319,7 +319,7 @@ function pintarNotas() {
     var c = cabanas[i];
     var a = AIRBNB[c.id] || {};
     if (!a.url && !a.nota) continue;
-    h += '<div class="nota">'
+    h += '<div class="nota"' + (EDITAR ? ' data-panel-ir="opiniones.html"' : '') + '>'
       + (a.nota
           ? '<span class="cifra"><span class="material-icons">star</span>' + esc(a.nota) + '</span>'
           : '')
@@ -357,7 +357,7 @@ function pintarLista() {
     var n = Math.max(0, Math.min(5, Number(o.estrellas) || 5));
     var estr = '';
     for (var k = 0; k < n; k++) estr += '★';
-    h += '<div class="opi-item">'
+    h += '<div class="opi-item"' + (EDITAR ? ' data-panel-ir="opiniones.html"' : '') + '>'
       + '<p class="opi-txt">' + esc(o.texto) + '</p>'
       + '<div class="opi-pie">'
       + '<span class="opi-ini" style="background:' + colorDe(o.autor) + '">'

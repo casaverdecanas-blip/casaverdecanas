@@ -433,6 +433,7 @@
       <button class="atajo" data-ir="espacios#tele"><span class="material-icons">tv</span><b data-t="casa_tv_t">El televisor del Patio común</b><span data-t="casa_at_tv">Cómo prenderlo y transmitir.</span></button>
       <button class="atajo" data-ir="espacios#kayaks"><span class="material-icons">rowing</span><b data-t="casa_kay_t">Kayaks y cosas de playa</b><span data-t="casa_at_kay">Entre dos y con cuidado.</span></button>
       <button class="atajo" data-ir="espacios#lavarropas"><span class="material-icons">local_laundry_service</span><b data-t="casa_lav_t">El lavarropas</b><span data-t="casa_at_lav">Sin cargo, para todos.</span></button>
+      <a class="atajo" href="./recomendados.html" id="atajoReco" hidden style="text-decoration:none"><span class="material-icons">explore</span><b data-t="rec_t">Recomendaciones de la zona</b><span data-t="reco_p">Lugares, sabores y cosas ricas de amigos nuestros para pedir.</span></a>
       <button class="atajo" data-ir="acuerdo"><span class="material-icons">handshake</span><b data-t="casa_tab_acuerdo">Convivencia</b><span data-t="casa_at_acuerdo">Lo que pedimos y por qué.</span></button>
       <button class="atajo" data-ir="casa"><span class="material-icons">home</span><b data-t="casa_tab_casa">La casa</b><span data-t="casa_at_casa">Horarios, qué hay, quién recibe.</span></button>
     </div>
@@ -463,8 +464,8 @@
      Cada espacio es un .grupo con su id (#piscina, #parrillero, #tele,
      #lavarropas): un enlace a la-casa.html#piscina abre esta pestaña en ese
      lugar. Cada renglón es su propia clave de textos-sitio.js (editable en
-     el editor visual y el traductor). La foto del panel del lavarropas es
-     fija: si se cambia la máquina, se cambia acá. -->
+     el editor visual y el traductor). Las fotos con
+     data-foto salen de config/sitio si alguien las cambió en el editor; si no, queda la del HTML. -->
 <div class="panel" data-panel="espacios">
   <section class="wrap">
     <h2 data-t="casa_comunes_t">Los espacios compartidos</h2>
@@ -515,7 +516,7 @@
         <li data-t="casa_tv_5">Cuando terminen, apáguenla con el botón ⏻/I y déjenla apagada. Cualquier cosa nos avisan.</li>
       </ol>
       <figure class="foto-uso" style="max-width:340px">
-        <img src="https://res.cloudinary.com/dnwfu8ffn/image/upload/f_auto,q_auto,w_720/v1797961292/nqsbqbjf5esgsr9gkpst.jpg" alt="Costado del televisor: botones de canal y volumen, AV y el botón de encendido abajo, con el Chromecast enchufado" loading="lazy" width="720" height="1685">
+        <img data-foto="foto_tv" src="https://res.cloudinary.com/dnwfu8ffn/image/upload/f_auto,q_auto,w_720/v1797961292/nqsbqbjf5esgsr9gkpst.jpg" alt="Costado del televisor: botones de canal y volumen, AV y el botón de encendido abajo, con el Chromecast enchufado" loading="lazy" width="720" height="1685">
         <figcaption data-t="casa_tv_foto">El costado de la tele: abajo el botón ⏻/I y arriba las teclas ∧+ y ∨−.</figcaption>
       </figure>
     </div>
@@ -531,7 +532,7 @@
         <li data-t="casa_kay_5">Llévense los remos y en el agua usen el chaleco.</li>
       </ol>
       <figure class="foto-uso" style="max-width:340px">
-        <img src="https://res.cloudinary.com/dnwfu8ffn/image/upload/f_auto,q_auto,w_900/v1797961293/ma7dtvgmkipn2uxhrm73.jpg" alt="Almacén con los kayaks colgados del techo, bicicletas y artículos de playa" loading="lazy" width="900" height="1196">
+        <img data-foto="foto_kayaks" src="https://res.cloudinary.com/dnwfu8ffn/image/upload/f_auto,q_auto,w_900/v1797961293/ma7dtvgmkipn2uxhrm73.jpg" alt="Almacén con los kayaks colgados del techo, bicicletas y artículos de playa" loading="lazy" width="900" height="1196">
         <figcaption data-t="casa_kay_foto">Así están guardados los kayaks, colgados del techo.</figcaption>
       </figure>
     </div>
@@ -546,7 +547,7 @@
         <li data-t="casa_lav_4">Si se llevan algún canasto, después lo dejan otra vez en el área para el que venga.</li>
       </ol>
       <figure class="foto-uso">
-        <img src="https://res.cloudinary.com/dnwfu8ffn/image/upload/f_auto,q_auto,w_1200/v1797961292/hewmlsjznc8onezq02yi.jpg" alt="Panel del lavarropas Electrolux: la perilla de programas con DESL. arriba y Rápido a la derecha" loading="lazy" width="1200" height="900">
+        <img data-foto="foto_lavarropas" src="https://res.cloudinary.com/dnwfu8ffn/image/upload/f_auto,q_auto,w_1200/v1797961292/hewmlsjznc8onezq02yi.jpg" alt="Panel del lavarropas Electrolux: la perilla de programas con DESL. arriba y Rápido a la derecha" loading="lazy" width="1200" height="900">
         <figcaption data-t="casa_lav_foto">Este es el panel: con la perilla grande eligen el programa y «DESL.» es apagado.</figcaption>
       </figure>
     </div>
@@ -753,7 +754,7 @@
 // la-casa-3 (7-dic-2026): suma la reserva del parrillero, que necesita una sesión (anónima, como el libro de
 // visitas) y escribe en un lote. Todo sigue saliendo de firebase-init.js, diferido.
 import {
-  cargarFirebase, db, auth, doc, getDoc, getDocs, collection, query, where, writeBatch, serverTimestamp,
+  cargarFirebase, db, auth, doc, getDoc, getDocs, collection, query, where, limit, writeBatch, serverTimestamp,
   signInAnonymously
 } from './interno/firebase-init.js';
 import { T } from './interno/textos-sitio.js';
@@ -863,8 +864,9 @@ function aplicarIdioma() {
   for (var i = 0; i < els.length; i++) {
     els[i].textContent = t(els[i].dataset.t);
   }
-  aplicarOcultos();
+  pintarFotosCasa();
   pintarMiCabana();
+  aplicarOcultos();
   pintarTurnos();
   var bs = document.querySelectorAll('.idiomas button');
   for (var j = 0; j < bs.length; j++) {
@@ -1000,6 +1002,7 @@ function pintarMiCabana() {
   // Quien ya está alojado tiene a quién escribir en la Bienvenida: el cierre «pedir presupuesto» es para quien todavía no vino.
   $('cierre').hidden = !!MI && !EDITAR;
   var sec = $('tuCasa');
+  if (EDITAR) { pintarGuiasEditor(); return; }
   if (!MI) { sec.hidden = true; sec.innerHTML = ''; return; }
   var d = MI.d, h = '';
   h += '<div class="caja cabina"><h2>' + esc(t('casa_tucab_t')) + '</h2><p class="nombre">' + esc(enIdioma(d.nombre)) + '</p>';
@@ -1031,6 +1034,44 @@ function pintarMiCabana() {
   h += '</div>';
   sec.innerHTML = h;
   sec.hidden = false;
+}
+
+// ── Editando: la guía de cada alojamiento, con todos a la vista ──
+var CABANAS = [];
+function pintarGuiasEditor() {
+  var h = '<p class="cv-nota">Cada huésped ve sólo la guía de su alojamiento, con la clave de su QR. Acá están todas. Una línea en blanco separa párrafos; un renglón que empieza con «# » es un subtítulo.</p>';
+  CABANAS.forEach(function (c) {
+    h += '<div class="caja cabina"><h2 data-t="casa_tucab_t">' + esc(t('casa_tucab_t')) + '</h2><p class="nombre" data-edit="cabanas/' + esc(c.id) + ':nombre.' + lang + '">' + esc(enIdioma(c.d.nombre)) + '</p>'
+      + '<div style="white-space:pre-wrap;min-height:2em" data-multi="1" data-edit="cabanas/' + esc(c.id) + ':guia.' + lang + '">' + esc((c.d.guia || {})[lang] || '') + '</div>'
+      + '<p><button type="button" class="btn" style="font:inherit;padding:9px 14px" data-panel-ir="cabanas.html?editar=' + esc(c.id) + '">📷 Fotos de la guía</button> '
+      + '<button type="button" class="btn" style="font:inherit;padding:9px 14px" data-panel-ir="inventario.html">📦 Inventario</button></p></div>';
+  });
+  $('tuCasa').innerHTML = h; $('tuCasa').hidden = false;
+}
+
+// ── Las fotos de las explicaciones ───────────────────────────
+var FOTOS_CASA = {};
+var FABRICA = {};
+function fotosDeCasa(k) { return Array.isArray(FOTOS_CASA[k]) && FOTOS_CASA[k].length ? FOTOS_CASA[k] : [FABRICA[k].src]; }
+function pintarFotosCasa() {
+  var els = document.querySelectorAll('[data-foto]');
+  for (var i = 0; i < els.length; i++) {
+    var el = els[i], k = el.dataset.foto;
+    if (!FABRICA[k]) FABRICA[k] = { src: el.getAttribute('src'), w: el.getAttribute('width'), h: el.getAttribute('height'), alt: el.alt };
+    var fig = el.parentNode, viejas = fig.querySelectorAll('.foto-mas');
+    for (var v = 0; v < viejas.length; v++) viejas[v].remove();
+    var lista = fotosDeCasa(k), deFabrica = lista[0] === FABRICA[k].src;
+    if (el.getAttribute('src') !== lista[0]) el.src = lista[0];
+    // Las medidas y la descripción son de la foto de fábrica: con otra dirían algo falso.
+    if (deFabrica) { el.setAttribute('width', FABRICA[k].w); el.setAttribute('height', FABRICA[k].h); el.alt = FABRICA[k].alt; }
+    else { el.removeAttribute('width'); el.removeAttribute('height'); el.alt = (fig.querySelector('figcaption') || {}).textContent || ''; }
+    if (EDITAR) el.setAttribute('data-edit-img', 'config/sitio:' + k + '.0');
+    for (var j = lista.length - 1; j > 0; j--) {
+      var im = document.createElement('img'); im.className = 'foto-mas'; im.loading = 'lazy'; im.alt = ''; im.style.marginTop = '8px'; im.src = lista[j];
+      if (EDITAR) im.setAttribute('data-edit-img', 'config/sitio:' + k + '.' + j);
+      el.after(im);
+    }
+  }
 }
 
 // ── El botón de WhatsApp ─────────────────────────────────────
@@ -1269,11 +1310,23 @@ async function cargarTodo() {
       WHATSAPP = (x.whatsapp || '').replace(/[^0-9]/g, '');
       TEXTOS = x.textos || {};
       OCULTOS = Array.isArray(x.ocultos) ? x.ocultos : [];
+      FOTOS_CASA = x;
     }
   } catch (e) {
     // Si Firestore no responde, la página se muestra igual con el
     // diccionario: un reglamento tiene que poder leerse siempre.
     console.warn('config sitio', e);
+  }
+  try {
+    var rs = await getDocs(query(collection(db, 'recomendados'), where('publicado', '==', true), limit(1)));
+    $('atajoReco').hidden = rs.empty && !EDITAR;
+  } catch (e) { console.warn('recomendados', e && e.message); }
+  if (EDITAR) {
+    try {
+      var cs = await getDocs(collection(db, 'cabanas'));
+      CABANAS = []; cs.forEach(function (d) { if (d.data().activa !== false) CABANAS.push({ id: d.id, d: d.data() }); });
+      CABANAS.sort(function (a, b) { return (a.d.orden || 0) - (b.d.orden || 0); });
+    } catch (e) { console.warn('cabanas', e && e.message); }
   }
 }
 
@@ -1292,6 +1345,18 @@ if (EDITAR) {
 try { await cargarFirebase(); } catch (e) { console.warn('Firebase no bajó:', e && e.message); }
 await cargarTodo(); aplicarIdioma(); },
     diccionario: T,
+    // Las fotos de las explicaciones (televisor, almacén, lavarropas): la clave completa dice cuál es.
+    fotosDe: function (ref, clave) {
+      var k = String(clave || '').split(':')[1];
+      if (ref !== 'config/sitio' || !FABRICA[k]) return null;
+      return { nombre: { foto_tv: 'el televisor', foto_kayaks: 'el almacén', foto_lavarropas: 'el lavarropas' }[k] || '', fotos: Array.from(fotosDeCasa(k), String) };
+    },
+    verFotos: function (ref, fotos, clave) {
+      var k = String(clave || '').split(':')[1];
+      if (!FABRICA[k]) return;
+      FOTOS_CASA[k] = Array.from(fotos || [], String); pintarFotosCasa();
+      document.dispatchEvent(new CustomEvent('cv:pintado'));
+    },
     // El editor pregunta qué está oculto y avisa cuando cambia. La lista
     // la guarda ÉL —es quien tiene la sesión y los permisos—; esta página
     // solo la refleja.

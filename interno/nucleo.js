@@ -166,8 +166,8 @@ CV2.PERMISOS = [
     detalle: 'Editar cabañas y espacios comunes.'
   },
   {
-    id: 'recomendados', label: 'Visitas recomendadas', icono: 'explore',
-    detalle: 'Cargar y editar lo que el sitio recomienda visitar (lugares, experiencias, comentarios).'
+    id: 'recomendados', label: 'Recomendaciones', icono: 'explore',
+    detalle: 'Cargar y editar lo que el sitio recomienda: lugares, dónde comer, ofertas de amigos, y sus categorías.'
   },
   {
     id: 'horas', label: 'Horas del equipo', icono: 'insights',
@@ -478,7 +478,7 @@ CV2.NAV = [
   { id: 'editar', label: 'Editar el sitio', href: './editar.html', icono: 'edit_note', permiso: 'contenido', grupo: 'sitio' },
   { id: 'cabanas', label: 'Datos de cabañas', href: './cabanas.html', icono: 'cottage', permiso: 'contenido', grupo: 'sitio' },
   // 22-dic-2026 (recomendados-1): lo que el sitio recomienda visitar; lo carga Esteban (guía). Permiso 'recomendados' o 'contenido'.
-  { id: 'recomendados', label: 'Visitas recomendadas', href: './recomendados.html', icono: 'explore', permiso: ['recomendados', 'contenido'], grupo: 'sitio' },
+  { id: 'recomendados', label: 'Recomendaciones', href: './recomendados.html', icono: 'explore', permiso: ['recomendados', 'contenido'], grupo: 'sitio' },
   { id: 'espacios', label: 'Espacios (alta y orden)', href: './espacios.html', icono: 'deck', permiso: 'contenido', grupo: 'sitio' },
   // 7-dic-2026 (la-casa-3): «Huéspedes» = recuerdos, QR, registro y parrillero; lo atiende 'huespedes', 'reservas' o 'contenido'.
   { id: 'recuerdos', label: 'Huéspedes y recuerdos', href: './recuerdos.html', icono: 'photo_library', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'sitio' },
@@ -2109,6 +2109,25 @@ CV2.subirImagen = async function (file, carpeta) {
   // Se guarda la URL de entrega, no la cruda: quien la muestre recibe la
   // versión liviana sin tener que saber nada de Cloudinary.
   return CV2.urlEntrega((await r.json()).secure_url);
+};
+
+/**
+ * Un video → su URL en Cloudinary. Va tal cual (no se comprime en el teléfono), así que tiene tope: el plan es gratuito
+ * y cada reproducción gasta del mismo cupo que las fotos. Uno más largo va a YouTube y se pega el enlace.
+ */
+CV2.MAX_VIDEO_MB = 40;
+CV2.subirVideo = async function (file, carpeta) {
+  if (!file || !/^video\//.test(file.type || '')) throw new Error('no es un video');
+  if (file.size > CV2.MAX_VIDEO_MB * 1048576) throw new Error('pesa más de ' + CV2.MAX_VIDEO_MB + ' MB: subilo a YouTube y pegá el enlace');
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('upload_preset', CV2.CLOUDINARY.preset);
+  const destino = CV2.carpetaDe(carpeta);
+  if (destino) fd.append('asset_folder', destino);
+  const r = await fetch('https://api.cloudinary.com/v1_1/' + CV2.CLOUDINARY.cloud + '/video/upload', { method: 'POST', body: fd });
+  if (!r.ok) throw new Error('Cloudinary ' + r.status);
+  // f_mp4 con H.264: lo que graba un iPhone (HEVC) no se ve en todos los navegadores.
+  return (await r.json()).secure_url.replace('/video/upload/', '/video/upload/q_auto,vc_h264,w_1280,c_limit/').replace(/\.[a-z0-9]+$/i, '.mp4');
 };
 
 /**

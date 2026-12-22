@@ -1,4 +1,4 @@
-// textos-editables-1 (22-dic-2026): las páginas de texto fijo (cómo llegar, cada alojamiento, recomendados) también se
+// textos-editables-1 (22-dic-2026): las páginas de texto fijo (cómo llegar, cada alojamiento; recomendaciones tiene lo suyo) también se
 // corrigen desde el editor del panel. Lo corregido vive en config/sitio (textos.es.tx_<página>_<huella del original>) y
 // reemplaza al original; vaciarlo lo devuelve. Si el original cambia en el HTML, la corrección vieja deja de aplicar.
 // Lo que viene de la base (fotos, descripción, precios, recomendados) no se toca acá: tiene su pantalla en el panel.
@@ -21,6 +21,8 @@ if (EDITAR) {
   document.documentElement.classList.add('cv-ed');
   const css = document.createElement('style');
   css.textContent = '.cv-ed [data-edit]{outline:1px dashed rgba(184,109,76,.6);outline-offset:2px;border-radius:3px;cursor:text}'
+    + '.cv-ed .slider{aspect-ratio:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:5px;padding:5px}.cv-ed .slider img{display:block;aspect-ratio:4/3;height:auto;border-radius:8px;cursor:pointer}'
+    + '.cv-ed [data-edit-add]{aspect-ratio:4/3;border:2px dashed #b86d4c;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#b86d4c;font-weight:600;cursor:pointer}'
     + '.cv-ed [data-edit].cv-tocado{outline:2px solid #b86d4c;background:#fdf2d9;color:#223327}';
   document.head.appendChild(css);
   for (const x of trozos) {
@@ -42,5 +44,5 @@ async function pintar() {
   }
   if (EDITAR) document.dispatchEvent(new CustomEvent('cv:pintado'));
 }
-if (EDITAR) window.CVSITIO = { lang: 'es', setLang() {}, recargar: pintar };
+if (EDITAR) window.CVSITIO = Object.assign(window.CVSITIO || {}, { lang: 'es', setLang() {}, recargar: pintar });
 try { await cargarFirebase(); await pintar(); } catch (e) { console.warn('textos', e && e.message); }

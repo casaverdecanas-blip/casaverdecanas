@@ -63,7 +63,16 @@ await t("quien tiene 'recomendados' edita lo publicado", assertSucceeds(updateDo
 await t("el admin crea", assertSucceeds(setDoc(doc(db("adm"), "recomendados/n2"), rec())));
 await t("un colaborador común no crea", assertFails(setDoc(doc(db("ana"), "recomendados/n3"), rec())));
 await t("un colaborador común no edita", assertFails(updateDoc(doc(db("ana"), "recomendados/pub"), { orden: 1 })));
-await t("categoría inventada no", assertFails(setDoc(doc(db("est"), "recomendados/n4"), rec({ categoria: "otra" }))));
+await t("una categoría nueva sí; una con forma rara no", assertSucceeds(setDoc(doc(db("est"), "recomendados/n4"), rec({ categoria: "desayunos" }))));
+await t("categoría con signos no", assertFails(setDoc(doc(db("est"), "recomendados/n7"), rec({ categoria: "<b>" }))));
+await t("con video, contacto y pedido", assertSucceeds(setDoc(doc(db("est"), "recomendados/n8"), rec({ videos: ["https://a.com/v.mp4"], whatsapp: "11222233334", pedido: true, pedidoTexto: { es: "un día antes" } }))));
+await t("teléfono con letras no", assertFails(setDoc(doc(db("est"), "recomendados/n9"), rec({ whatsapp: "javascript" }))));
+const cat = { nombre: { es: "Desayunos" }, icono: "local_cafe", orden: 80, oculta: false };
+await t("quien tiene 'recomendados' crea una categoría", assertSucceeds(setDoc(doc(db("est"), "recomendados_categorias/desayunos"), cat)));
+await t("el sitio público lee las categorías", assertSucceeds(getDocs(collection(anon, "recomendados_categorias"))));
+await t("un colaborador común no crea categorías", assertFails(setDoc(doc(db("ana"), "recomendados_categorias/x1"), cat)));
+await t("anota lo suyo para traducir", assertSucceeds(setDoc(doc(db("est"), "traducciones_pendientes/recomendado:n8:titulo"), { es: "x" })));
+await t("no anota textos del sitio", assertFails(setDoc(doc(db("est"), "traducciones_pendientes/sitio:h1"), { es: "x" })));
 await t("más de 12 fotos no", assertFails(setDoc(doc(db("est"), "recomendados/n5"), rec({ fotos: Array(13).fill("https://a.com/1.jpg") }))));
 await t("campos de más no", assertFails(setDoc(doc(db("est"), "recomendados/n6"), rec({ raro: 1 }))));
 await t("quien tiene 'recomendados' borra", assertSucceeds(deleteDoc(doc(db("est"), "recomendados/n1"))));

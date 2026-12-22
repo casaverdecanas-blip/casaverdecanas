@@ -659,13 +659,22 @@
   </svg>
 </div>
 
+<!-- ── Recomendaciones (22-dic-2026) ─────────────────────────
+     Hasta tres, de recomendados/ (sólo lo publicado). Sin ninguna publicada, la sección no aparece. -->
+<section class="wrap" id="secReco" hidden>
+  <div class="titulo"><h2 data-t="reco_t">Lo que recomendamos en la zona</h2></div>
+  <p data-t="reco_p" style="margin:-6px 0 18px">Lugares, sabores y cosas ricas de amigos nuestros para pedir.</p>
+  <div class="espacios" id="recoLista" data-panel-ir="recomendados.html"></div>
+  <p style="text-align:center;margin:18px 0 0;"><a class="ficha-link" href="./recomendados.html"><span data-t="reco_ver">Ver todas las recomendaciones</span> →</a></p>
+</section>
+
 <!-- ── Opiniones ─────────────────────────────────────────────
      Se pinta sola desde config/sitio. Si no hay ninguna cargada, la
      sección entera se esconde: un título "Lo que dicen los huéspedes"
      sobre el vacío dice justo lo contrario de lo que se busca. -->
 <section class="wrap" id="secOpiniones" hidden>
   <div class="titulo"><h2 data-t="opi_t">Lo que dicen quienes ya vinieron</h2></div>
-  <div class="opi-lista" id="opiLista"></div>
+  <div class="opi-lista" id="opiLista" data-panel-ir="opiniones.html"></div>
   <div class="opi-pie-sec" id="opiPie" hidden>
     <button class="opi-mas" id="opiMas"></button>
   </div>
@@ -783,7 +792,7 @@
 // cero backend, y el contacto llega directo.
 // ═══════════════════════════════════════════════════════════
 import {
-  cargarFirebase, db, collection, getDocs, doc, getDoc
+  cargarFirebase, db, collection, getDocs, doc, getDoc, query, where, limit
 } from './interno/firebase-init.js';
 import { T } from './interno/textos-sitio.js';
 // tarifas-2 (30-nov-2026): el precio de cada fecha sale de las tarifas de la cabaña (base, limpieza, temporadas),
@@ -895,7 +904,7 @@ function aplicarIdioma() {
   aplicarOcultos();
   document.querySelectorAll('.idiomas button').forEach((b) =>
     b.classList.toggle('on', b.dataset.i === lang));
-  pintarCabanas(); pintarEspacios(); pintarSelect(); pintarOpiniones();
+  pintarCabanas(); pintarEspacios(); pintarSelect(); pintarOpiniones(); pintarReco();
   if (document.getElementById('calGrid')) pintarCal();
   revisar();
   linkGrupo();
@@ -951,7 +960,6 @@ const FICHAS = {
   c1: './alquiler-cabana-vista-bosque.html', c2: './alquiler-loft-terraza.html',
   c3: './alquiler-departamento-familias.html', c4: './alquiler-studio-tiny-house.html'
 };
-const FICHA_TXT = { es: 'Ver ficha completa', pt: 'Ver detalhes (em espanhol)', en: 'Full details (in Spanish)' };
 
 // ── Cabañas con slider ───────────────────────────────────────
 function pintarCabanas() {
@@ -967,6 +975,7 @@ function pintarCabanas() {
     // 'loading="lazy"' se saca editando: una foto que todavía no se cargó
     // no se puede tocar, y el carrusel desplegado las muestra todas juntas.
     const ed = (campo) => EDITAR ? ' data-edit="cabanas/' + esc(c.id) + ':' + campo + '"' : '';
+    const ir = (a) => EDITAR ? ` data-panel-ir="${esc(a)}"` : '';   // un dato: el editor lleva a la pantalla donde se cambia
     return `
     <article class="cab${PARAMS.get('c') === c.id ? ' elegida' : ''}" id="cab-${esc(c.id)}">
       <div class="slider" data-s="${i}">
@@ -982,10 +991,10 @@ function pintarCabanas() {
       <div class="cuerpo">
         <h3${ed('nombre.' + lang)}>${esc(txt(c.nombre))}</h3>
         <p class="desc"${ed('descripcion.' + lang)}>${esc(txt(c.descripcion))}</p>
-        ${FICHAS[c.id] ? `<a class="ficha-link" href="${FICHAS[c.id]}">${esc(FICHA_TXT[lang] || FICHA_TXT.es)} →</a>` : ''}
+        ${FICHAS[c.id] ? `<a class="ficha-link" href="${FICHAS[c.id]}"><span data-t="verFicha">${esc(t('verFicha'))}</span> →</a>` : ''}
         <div class="datos">
-          ${capTxt ? `<span><b>${esc(capTxt)}</b></span>` : ''}
-          ${noche ? `<span class="precio">${esc(t('desde'))} R$ ${noche} <small>${esc(t('noite'))}</small></span>` : ''}
+          ${capTxt ? `<span${ir('cabanas.html?editar=' + c.id)}><b>${esc(capTxt)}</b></span>` : ''}
+          ${noche ? `<span class="precio"${ir('tarifas.html?c=' + c.id)}>${esc(t('desde'))} R$ ${noche} <small>${esc(t('noite'))}</small></span>` : ''}
         </div>
         ${noche ? `<span class="precio-nota" data-t="precioRef">${esc(t('precioRef'))}</span>` : ''}
         <button class="btn-presu" onclick="irAConsultar('${esc(c.id)}')">
@@ -993,7 +1002,7 @@ function pintarCabanas() {
           <span data-t="pedirPresu">${esc(t('pedirPresu'))}</span>
         </button>
         ${(c.amenities || []).length
-          ? `<div class="amen">${c.amenities.slice(0, 8).map((a) => `<span>${esc(a)}</span>`).join('')}</div>` : ''}
+          ? `<div class="amen"${ir('cabanas.html?editar=' + c.id)}>${c.amenities.slice(0, 8).map((a) => `<span>${esc(a)}</span>`).join('')}</div>` : ''}
         ${tiraAirbnb(c)}
       </div>
     </article>`;
@@ -1017,7 +1026,16 @@ function tiraAirbnb(c) {
   const ver = ab.url
     ? `<a class="ab-ver" href="${esc(ab.url)}" target="_blank" rel="noopener nofollow">
          <span class="material-icons">verified</span>${esc(t('opi_ver'))}</a>` : '';
-  return `<div class="ab-tira">${nota}${cnt}${ver}</div>`;
+  return `<div class="ab-tira"${EDITAR ? ' data-panel-ir="opiniones.html"' : ''}>${nota}${cnt}${ver}</div>`;
+}
+
+// ── Recomendaciones ──────────────────────────────────────────
+let RECO = [];
+function pintarReco() {
+  $('secReco').hidden = OCULTOS.indexOf('reco_t') !== -1 || (!RECO.length && !EDITAR);
+  $('recoLista').innerHTML = RECO.map((r) => `<a class="esp" style="display:block;text-decoration:none;color:inherit" href="./recomendados.html?lang=${lang}#r-${esc(r.id)}">
+      ${(r.fotos || [])[0] ? `<img src="${esc(r.fotos[0])}" loading="lazy" alt="">` : '<div style="aspect-ratio:4/3;background:#eceae3;"></div>'}
+      <p>${esc(txt(r.titulo))}</p></a>`).join('');
 }
 
 // ── Opiniones ────────────────────────────────────────────────
@@ -1429,6 +1447,11 @@ async function cargarTodo() {
       AIRBNB = x.airbnb || {};
     }
   } catch (e) { console.warn('config sitio', e); }
+
+  try {
+    const rs = await getDocs(query(collection(db, 'recomendados'), where('publicado', '==', true), limit(3)));
+    RECO = []; rs.forEach((d) => RECO.push({ ...d.data(), id: d.id }));
+  } catch (e) { console.warn('recomendados', e); }
 
   try {
     const os = await getDocs(collection(db, 'disponibilidad'));
