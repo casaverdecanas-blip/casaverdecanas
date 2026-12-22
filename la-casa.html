@@ -252,7 +252,7 @@
   .grupo > h3 .material-icons{font-size:22px;color:var(--selva)}
   .grupo p{font-size:.95rem;color:var(--tinta)}
   .grupo .gracias{font-family:Fraunces,serif;color:var(--selva-osc);font-size:1rem;margin-top:4px}
-  #piscina,#parrillero,#tele,#lavarropas{scroll-margin-top:calc(var(--alto-barra,0px) + 64px)}
+  #piscina,#parrillero,#tele,#kayaks,#lavarropas{scroll-margin-top:calc(var(--alto-barra,0px) + 64px)}
 
   /* La reserva del parrillero: un renglón por día, un botón por turno. */
   .reserva{background:var(--papel);border:1px solid var(--linea);border-radius:14px;padding:16px;margin-top:16px}
@@ -433,6 +433,7 @@
       <button class="atajo" data-ir="espacios#piscina"><span class="material-icons">pool</span><b data-t="casa_pile_t">La piscina</b><span data-t="casa_at_pile">Una ducha antes de entrar.</span></button>
       <button class="atajo" data-ir="espacios#parrillero"><span class="material-icons">outdoor_grill</span><b data-t="casa_parr_t">El parrillero</b><span data-t="casa_at_parr">De todos; se puede reservar.</span></button>
       <button class="atajo" data-ir="espacios#tele"><span class="material-icons">tv</span><b data-t="casa_tv_t">El televisor del Patio común</b><span data-t="casa_at_tv">Cómo prenderlo y transmitir.</span></button>
+      <button class="atajo" data-ir="espacios#kayaks"><span class="material-icons">rowing</span><b data-t="casa_kay_t">Kayaks y cosas de playa</b><span data-t="casa_at_kay">Se bajan entre dos, con cuidado.</span></button>
       <button class="atajo" data-ir="espacios#lavarropas"><span class="material-icons">local_laundry_service</span><b data-t="casa_lav_t">El lavarropas</b><span data-t="casa_at_lav">Sin cargo, para todos.</span></button>
       <button class="atajo" data-ir="acuerdo"><span class="material-icons">handshake</span><b data-t="casa_tab_acuerdo">Convivencia</b><span data-t="casa_at_acuerdo">Lo que pedimos y por qué.</span></button>
       <button class="atajo" data-ir="casa"><span class="material-icons">home</span><b data-t="casa_tab_casa">La casa</b><span data-t="casa_at_casa">Horarios, qué hay, quién recibe.</span></button>
@@ -518,6 +519,22 @@
       <figure class="foto-uso" style="max-width:340px">
         <img src="https://res.cloudinary.com/dnwfu8ffn/image/upload/f_auto,q_auto,w_720/v1797950117/sitio/an3utkw6tcpilqjelldm.jpg" alt="Costado del televisor: botones de canal y volumen, AV y el botón de encendido abajo, con el Chromecast enchufado" loading="lazy" width="720" height="1685">
         <figcaption data-t="casa_tv_foto">El costado del televisor: abajo el botón ⏻/I, arriba las teclas ∧+ y ∨−.</figcaption>
+      </figure>
+    </div>
+
+    <div class="grupo" id="kayaks">
+      <h3><span class="material-icons">rowing</span><span data-t="casa_kay_t">Kayaks y cosas de playa</span></h3>
+      <p data-t="casa_kay_p">En el almacén que está al lado del Patio común están los kayaks, los remos, los chalecos salvavidas y algunos artículos de playa. Están a disposición de los huéspedes.</p>
+      <ol class="pasos">
+        <li data-t="casa_kay_1">Los kayaks cuelgan del techo: atrás están enganchados y la punta apoya sobre una madera contra la pared.</li>
+        <li data-t="casa_kay_2">Para desenganchar la parte de atrás usen una silla o pidan ayuda a alguien bien alto.</li>
+        <li data-t="casa_kay_3">No hace falta bajarlos de golpe: carguen el kayak, desengánchenlo atrás y tráiganlo hacia atrás hasta que la punta salga de la madera. Entre dos es un trabajo fácil.</li>
+        <li data-t="casa_kay_4">Manéjenlos con atención para no golpearlos.</li>
+        <li data-t="casa_kay_5">Lleven los remos y usen el chaleco salvavidas en el agua.</li>
+      </ol>
+      <figure class="foto-uso" style="max-width:340px">
+        <img src="https://res.cloudinary.com/dnwfu8ffn/image/upload/f_auto,q_auto,w_900/v1797950201/Espacios/mtpyirenwhk83bfdqxjh.jpg" alt="Almacén con los kayaks colgados del techo, bicicletas y artículos de playa" loading="lazy" width="900" height="1196">
+        <figcaption data-t="casa_kay_foto">El almacén: los kayaks colgados del techo.</figcaption>
       </figure>
     </div>
 
@@ -1066,7 +1083,7 @@ function telLegible(n) {
 // ella) queda en la dirección: la-casa.html#parrillero abre Espacios comunes
 // en el parrillero, y se puede mandar por WhatsApp. En el editor se ve todo.
 var PANELES = ['inicio', 'alojamiento', 'espacios', 'acuerdo', 'casa'];
-var ANCLAS = { piscina: 'espacios', parrillero: 'espacios', tele: 'espacios', lavarropas: 'espacios', libro: 'inicio' };
+var ANCLAS = { piscina: 'espacios', parrillero: 'espacios', tele: 'espacios', kayaks: 'espacios', lavarropas: 'espacios', libro: 'inicio' };
 var PANEL = 'inicio';
 
 function verPanel(cual, ancla, sinSubir) {
