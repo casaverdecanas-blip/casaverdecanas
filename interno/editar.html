@@ -56,6 +56,7 @@
 
   .paginas { display: flex; gap: 3px; flex: 0 1 auto; min-width: 0; overflow-x: auto; }
   .paginas button { white-space: nowrap; }
+  .chip-trad { flex: none; border: 1px solid #b86d4c; background: #fdf2d9; color: #7a3f24; border-radius: 999px; padding: 5px 10px; font: 600 .82rem inherit; cursor: pointer; }
   .paginas button { border: 1px solid var(--linea); background: #fff;
     border-radius: 999px; min-height: 34px; padding: 0 12px; font: inherit;
     font-size: .78rem; cursor: pointer; color: var(--gris); white-space: nowrap; }
@@ -204,6 +205,7 @@
     <button data-p="como-llegar.html">Cómo llegar</button>
   </div>
   <div style="flex:1"></div>
+  <button class="chip-trad" id="chipTrad" hidden></button>
   <div class="langs" id="langs">
     <button data-l="pt">PT</button>
     <button data-l="es">ES</button>
@@ -301,7 +303,7 @@
 // ═══════════════════════════════════════════════════════════════
 import { CV2 } from './nucleo.js';
 import {
-  db, doc, setDoc, updateDoc, deleteField, serverTimestamp
+  db, doc, setDoc, updateDoc, deleteField, serverTimestamp, collection, getDocs
 } from './firebase-init.js';
 
 // ── Arranque: sesión y permiso antes que nada ────────────────
@@ -497,8 +499,40 @@ function enganchar() {
   recolectarEnUso();
   reaplicar();
   aplicarModo();
+  marcarBanderas();
   contar();
 }
+
+/* ── La bandera de «modificado, sin traducir todavía» ─────────
+   Lo anotado en traducciones_pendientes se cuenta arriba y cada texto lleva su 🚩 hasta que la ronda lo traduce. */
+let banderas = new Set();
+async function cargarBanderas() {
+  try {
+    const s = await getDocs(collection(db, 'traducciones_pendientes'));
+    const nuevas = new Set();
+    s.forEach((d) => nuevas.add(d.id));
+    banderas = nuevas;
+  } catch (e) { console.warn('banderas', e); return; }
+  $('chipTrad').hidden = !banderas.size;
+  $('chipTrad').textContent = '🚩 ' + banderas.size;
+  $('chipTrad').setAttribute('aria-label', banderas.size + ' textos modificados esperan traducción');
+  marcarBanderas();
+}
+function marcarBanderas() {
+  const d = documento();
+  if (!d) return;
+  d.querySelectorAll('[data-edit]').forEach((el) => {
+    const ref = el.getAttribute('data-edit');
+    const i = ref.indexOf(':');
+    const campo = ref.slice(i + 1);
+    // La bandera es de la pieza, se la mire en el idioma que se la mire.
+    const p = piezaDe(ref.slice(0, i), campo);
+    el.classList.toggle('cv-bandera', !!p && banderas.has(p.pieza));
+  });
+}
+$('chipTrad').addEventListener('click', () => CV2.toast(banderas.size + (banderas.size === 1 ? ' texto modificado espera' : ' textos modificados esperan')
+  + ' traducción. Se hace solo en la ronda: 7:47, 13:47 y 19:47.', 'info'));
+cargarBanderas();
 
 /** Pone el sitio del marco como lo ve un visitante, o listo para escribir encima. */
 function aplicarModo() {
@@ -509,7 +543,8 @@ function aplicarModo() {
   if (!d.getElementById('cv-modo-css')) {
     const s = d.createElement('style');
     s.id = 'cv-modo-css';
-    s.textContent = 'html:not(.cv-ed) [data-edit-add], html:not(.cv-ed) .cv-nfotos{display:none!important}';
+    s.textContent = 'html:not(.cv-ed) [data-edit-add], html:not(.cv-ed) .cv-nfotos{display:none!important}'
+      + '.cv-ed [data-edit].cv-bandera::after{content:" 🚩";font-size:.75em}';
     d.head.appendChild(s);
   }
   d.querySelectorAll('[data-edit]').forEach((el) => {
@@ -1248,6 +1283,7 @@ async function guardar() {
   }
 
   const anotado = await anotarTraducciones(porDoc);
+  cargarBanderas();
 
   pendientes.clear();
   origenes.clear();
