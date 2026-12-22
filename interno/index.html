@@ -701,6 +701,19 @@ $('cuerpo').innerHTML = bloques.length
       <span style="font-size:.88rem;">No hay nada urgente ni mensajes sin leer.</span>
     </div>`;
 
+// Sólo dentro de la APK (CasaNativa existe): botón para buscar una versión nueva de la app. En el navegador no aparece.
+try {
+  if (window.CasaNativa && typeof window.CasaNativa.buscarActualizacion === 'function') {
+    const n = (typeof window.CasaNativa.compilacion === 'function') ? window.CasaNativa.compilacion() : '';
+    const caja = document.createElement('div');
+    caja.style.cssText = 'text-align:center;margin:24px 0 8px;font-size:.82rem;color:#666;';
+    caja.innerHTML = '<button type="button" id="btnActApp" style="padding:10px 16px;border-radius:10px;border:1px solid #cfd8cf;background:#fff;font:inherit;">Buscar actualización de la app</button>'
+      + (n ? '<div style="margin-top:6px;">Compilación ' + esc(String(n)) + '</div>' : '');
+    $('cuerpo').after(caja);
+    $('btnActApp').addEventListener('click', () => window.CasaNativa.buscarActualizacion());
+  }
+} catch (e) { console.warn('botón de actualizar', e); }
+
 // Se marca la visita DESPUÉS de pintar: lo que se acaba de mostrar como
 // "nuevo" ya se vio, y la próxima vez solo aparecerá lo que llegue después.
 try {
