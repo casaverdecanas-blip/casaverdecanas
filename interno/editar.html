@@ -84,6 +84,14 @@
   .btn { border: 0; border-radius: 999px; padding: 12px 20px; font: inherit;
     font-size: .9rem; font-weight: 600; cursor: pointer; min-height: 44px; }
   .btn.guardar { background: var(--verde); color: #fff; }
+  .btn.abrir { background: #fff; border: 1.5px solid var(--verde); color: var(--verde); padding: 12px 14px; white-space: nowrap; }
+  #btnModo { white-space: nowrap; }
+  @media (max-width: 520px) {
+    .techo { flex-wrap: wrap; }
+    .techo .paginas { order: 3; flex: 1 0 100%; }
+    .piso { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .piso .cuenta { flex: 1 0 100%; }
+  }
   .btn.guardar:disabled { background: #cdd6cb; color: #fff; cursor: default; }
   .btn.tirar { background: #fff; border: 1px solid var(--linea); color: var(--gris);
     padding: 12px 14px; }
@@ -217,6 +225,7 @@
 
 <div class="piso">
   <div class="cuenta" id="cuenta">Cargando el sitio…</div>
+  <button class="btn abrir" id="btnAbrir" hidden>Abrir →</button>
   <button class="btn tirar" id="btnModo">👆 Navegar</button>
   <button class="btn tirar" id="btnTirar" hidden aria-label="Descartar cambios">
     <span class="material-icons" style="font-size:20px;vertical-align:-4px;">undo</span>
@@ -435,7 +444,12 @@ function enganchar() {
       const a = ev.target.closest('a');
       if (!a) return;
       ev.preventDefault();               // el marco nunca navega solo: se perdería el modo y lo sin guardar
-      if (modo !== 'navegar') return;
+      // Corrigiendo, tocar el texto de un enlace es para escribirlo: el enlace se ofrece aparte. Lo que no es
+      // texto (la flecha, el borde del botón) lo abre directo.
+      if (modo !== 'navegar' && (ev.target.closest('[data-edit]') || a.querySelector('img'))) { ofrecerAbrir(a); return; }
+      seguirEnlace(a);
+    }, true);
+    const seguirEnlace = (a) => {
       const u = new URL(a.getAttribute('href') || '', d.baseURI);
       const aqui = new URL(d.baseURI);
       const raiz = new URL('../', location.href).pathname;
@@ -447,8 +461,11 @@ function enganchar() {
       if (u.pathname === aqui.pathname && u.hash && u.search === '') { d.defaultView.location.hash = u.hash; return; }
       u.searchParams.delete('edit');
       irAPagina(nombre, u.searchParams.toString(), u.hash.slice(1));
-    }, true);
+    };
+    const ofrecerAbrir = (a) => { if (!a.getAttribute('href')) return; enlaceTocado = () => seguirEnlace(a); $('btnAbrir').hidden = false; };
+    d.addEventListener('focusin', (ev) => { if (!ev.target.closest('a')) $('btnAbrir').hidden = true; });
   }
+  $('btnAbrir').hidden = true;
 
   // Textos
   d.querySelectorAll('[data-edit]').forEach((el) => {
@@ -502,6 +519,9 @@ function enganchar() {
   marcarBanderas();
   contar();
 }
+
+let enlaceTocado = null;
+$('btnAbrir').addEventListener('click', () => { $('btnAbrir').hidden = true; if (enlaceTocado) enlaceTocado(); });
 
 /* ── La bandera de «modificado, sin traducir todavía» ─────────
    Lo anotado en traducciones_pendientes se cuenta arriba y cada texto lleva su 🚩 hasta que la ronda lo traduce. */
