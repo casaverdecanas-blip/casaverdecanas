@@ -23,6 +23,7 @@ no usa Actions). Ese Netlify es todavía parte del servidor del ecosistema (IA, 
 | `FCM_CUENTA` | JSON de la cuenta de servicio `despertar-pizarras` (`avisos-23b6a`): despierta a las Pizarras (`despertar`) | Netlify; la crea y pega Mauro |
 | `TURN_URLS` / `TURN_USUARIO` / `TURN_CLAVE` | TURN para llamadas (`hielo`); opcionales; **cupo fijo sin tarjeta** | Netlify; las pega Mauro |
 | `CALLMEBOT_PHONE` / `CALLMEBOT_APIKEY` | aviso por WhatsApp | ver la ficha de titularidad |
+| `FIRMA_JKS` / `FIRMA_STORE_PASS` / `FIRMA_KEY_PASS` | firma de la APK de Casa Verde (repo privado `maurogasta-crypto/casaverde-apk`, alias `casaverde`); sin la llave no se instalan actualizaciones | GitHub Secrets de ese repo; el valor, en la bóveda del panel (`claves/acceso-casaverde-firma_*`); lo carga Mauro |
 
 **De quién son las cuentas: `fichas/` del panel, no acá.** La bóveda (`claves/`) es sólo lo que abre algo. Sin GitHub Secrets (no hay Actions).
 
