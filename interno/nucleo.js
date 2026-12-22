@@ -429,87 +429,98 @@ CV2.PASOS_FISCALES = [
      + 'La mora es 1% mensual (tope 20%) más SELIC.' }
 ];
 
+// 22-dic-2026 (menú en secciones, Mauro): «agrupar por secciones… o unir funcionalidades para que trabajen dentro de un mismo acceso».
+// El orden es por lo que se quiere hacer, y la portada (index.html) pinta sus bloques en este mismo orden.
+//   grupo     la sección del menú (CV2.GRUPOS); 'directo' = barra de abajo; 'cuenta' = la hoja de la persona.
+//   puerta    varias pantallas parecidas que comparten UN acceso; adentro se cambia con pestañas (CV2.PUERTAS).
+//   dentroDe  no aparece en el menú: se llega desde esa otra pantalla, que queda marcada.
 CV2.NAV = [
+  // ── La barra de abajo: lo de todos los días. ──
   { id: 'inicio', label: 'Inicio', corto: 'Inicio', href: './index.html', icono: 'home', permiso: null, grupo: 'directo' },
   { id: 'actividades', label: 'Actividades', corto: 'Tareas', href: './actividades.html', icono: 'checklist', permiso: null, grupo: 'directo' },
   { id: 'calendario', label: 'Calendario', corto: 'Ocupación', href: './calendario.html', icono: 'calendar_month', permiso: null, grupo: 'directo' },
-  // Agenda y Calendario se parecen en la forma y no tienen nada que ver en el
-  // contenido: el Calendario muestra la OCUPACIÓN de las cabañas —quién entra,
-  // quién sale— y sale de las reservas; la Agenda muestra el TRABAJO de cada
-  // uno y sale de las actividades. Por eso el Calendario pasa a decir
-  // "Ocupación" en la barra: dos cosas con el mismo nombre no se distinguen.
+  // Calendario muestra la OCUPACIÓN de las cabañas (sale de las reservas) y Agenda el TRABAJO de cada uno (sale de las
+  // actividades): por eso el primero dice «Ocupación» en la barra. Dos cosas con el mismo nombre no se distinguen.
   { id: 'agenda', label: 'Agenda', corto: 'Agenda', href: './agenda.html', icono: 'event_note', permiso: null, grupo: 'directo' },
 
-  { id: 'reservas', label: 'Reservas', href: './reservas.html', icono: 'king_bed', permiso: 'reservas', grupo: 'alojamiento' },
-  // 26-nov-2026 (Mauro): el inventario de cada cabaña —ítems, fotos, cantidades y secciones— en su propia pantalla.
-  // Lo escribe quien edita cabañas (`contenido`); la lista simple que lee el control se deriva sola.
-  { id: 'tarifas', label: 'Tarifas', href: './tarifas.html', icono: 'sell', permiso: 'reservas', grupo: 'alojamiento' },
-  { id: 'inventario', label: 'Inventario', href: './inventario.html', icono: 'inventory_2', permiso: 'contenido', grupo: 'alojamiento' },
-  { id: 'clientes', label: 'Clientes', href: './clientes.html', icono: 'contacts', permiso: 'reservas', grupo: 'alojamiento' },
-  // 18-oct-2026: los pedidos de alquiler de los grupos de Facebook, para todo
-  // el equipo con sesión activa (Mauro: «para que Florencia y otro usuario
-  // logueado llegue a ver»). Los carga el agente.
-  { id: 'pedidos-alquiler', label: 'Pedidos de alquiler', href: './pedidos-alquiler.html', icono: 'campaign', permiso: null, grupo: 'alojamiento' },
-  // 20-dic-2026 (respuestas-1): las consultas de huéspedes con la respuesta ya preparada, para Flor y Mauro.
-  { id: 'seguimiento', label: 'Seguimiento', href: './seguimiento.html', icono: 'follow_the_signs', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'alojamiento' },
-  { id: 'respuestas', label: 'Respuestas', href: './respuestas.html', icono: 'forum', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'alojamiento' },
+  // ── Hoy ── avisos fijos con hora y pedidos entre personas; llegan al teléfono desde la APK.
+  { id: 'recorridos', label: 'Recorridos y pedidos', href: './recorridos.html', icono: 'directions_walk', permiso: null, grupo: 'hoy' },
 
-  { id: 'dinero', label: 'Dinero', href: './dinero.html', icono: 'savings', permiso: ['dinero', 'finanzas'], grupo: 'plata' },
-  { id: 'honorarios', label: 'Cobros', href: './honorarios.html', icono: 'payments', permiso: null, grupo: 'plata' },
-  // 2-nov-2026: todo lo que el negocio tiene que pagar, en una lista (IPTU,
-  // impuestos, devoluciones, honorarios). Con 'finanzas': es plata del negocio.
-  { id: 'informes-airbnb', label: 'Informes de Airbnb', href: './informes-airbnb.html', icono: 'receipt_long', permiso: 'finanzas', grupo: 'plata' },
-  // 21-dic-2026 (ingresos-1): los ingresos por cabaña y franja de fechas, de lo guardado en las reservas. Con 'finanzas'.
-  { id: 'ingresos', label: 'Ingresos por cabaña', href: './ingresos.html', icono: 'query_stats', permiso: 'finanzas', grupo: 'plata' },
-  { id: 'por-pagar', label: 'Por pagar', href: './por-pagar.html', icono: 'event_busy', permiso: 'finanzas', grupo: 'plata' },
-  { id: 'sesiones', label: 'Sesiones', href: './gestion-sesiones.html', icono: 'schedule', permiso: null, grupo: 'plata' },
-  { id: 'horas', label: 'Horas', href: './horas-stats.html', icono: 'insights', permiso: 'horas', grupo: 'plata' },
-  // Impuestos va con 'finanzas' y no con 'dinero': 'dinero' carga gastos y ve
-  // solo los suyos; lo que se debe declarar es del libro del negocio entero.
-  { id: 'fiscal', label: 'Impuestos', href: './fiscal.html', icono: 'account_balance', permiso: 'finanzas', grupo: 'plata' },
-  // 30-nov-2026 (mei-1): los depósitos de la cuenta de Esteban (MEI) contra el límite del año. Con 'mei' o con 'finanzas'.
-  { id: 'mei', label: 'Control del MEI', href: './mei.html', icono: 'speed', permiso: ['mei', 'finanzas'], grupo: 'plata' },
-  // 13-dic-2026 (obras-1): los falsos muros de aislación acústica (guía, 3D, materiales, pedidos, stock, gastos).
-  { id: 'obras', label: 'Obras', href: './obras.html', icono: 'construction', permiso: ['obras', 'finanzas'], grupo: 'plata' },
+  // ── Consultas ── UNA puerta con tres pestañas (CV2.PUERTAS): lo que alguien preguntó, venga de donde venga.
+  // Pedidos de Facebook es para todo el equipo con sesión activa (Mauro); las otras dos, para quien atiende huéspedes.
+  { id: 'respuestas', label: 'Respuestas', href: './respuestas.html', icono: 'forum', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'consultas', puerta: 'consultas' },
+  { id: 'seguimiento', label: 'Seguimiento', href: './seguimiento.html', icono: 'follow_the_signs', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'consultas', puerta: 'consultas' },
+  { id: 'pedidos-alquiler', label: 'Pedidos de Facebook', href: './pedidos-alquiler.html', icono: 'campaign', permiso: null, grupo: 'consultas', puerta: 'consultas' },
 
-  // 24-nov-2026: «Editar el sitio» es EL editor de lo que se lee en la web (textos, nombres, descripciones
-  // y fotos); va primero. Cabañas y Espacios quedan para los DATOS: cuántos entran, lo que cuesta, el
-  // inventario, la guía, el alta y el orden. Dos editores del mismo texto se pisaban.
+  // ── Huéspedes ── recuerdos, QR, registro, sugerencias y parrillero; lo atiende 'huespedes', 'reservas' o 'contenido'.
+  { id: 'recuerdos', label: 'Huéspedes y recuerdos', href: './recuerdos.html', icono: 'photo_library', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'huespedes' },
+
+  // ── Reservas ── la Ocupación está en la barra. Tarifas es el ÚNICO lugar de los precios.
+  { id: 'reservas', label: 'Reservas', href: './reservas.html', icono: 'king_bed', permiso: 'reservas', grupo: 'reservas' },
+  { id: 'clientes', label: 'Clientes', href: './clientes.html', icono: 'contacts', permiso: 'reservas', grupo: 'reservas' },
+  { id: 'tarifas', label: 'Tarifas', href: './tarifas.html', icono: 'sell', permiso: 'reservas', grupo: 'reservas' },
+
+  // ── El sitio ── «Editar el sitio» es EL editor de lo que se lee en la web y va primero; lo demás son DATOS.
+  // Opiniones ≠ Recuerdos: las opiniones son palabra ajena que se lee ANTES de decidir; los recuerdos, fotos de DESPUÉS.
   { id: 'editar', label: 'Editar el sitio', href: './editar.html', icono: 'edit_note', permiso: 'contenido', grupo: 'sitio' },
-  { id: 'cabanas', label: 'Datos de cabañas', href: './cabanas.html', icono: 'cottage', permiso: 'contenido', grupo: 'sitio' },
-  // 22-dic-2026 (recomendados-1): lo que el sitio recomienda visitar; lo carga Esteban (guía). Permiso 'recomendados' o 'contenido'.
   { id: 'recomendados', label: 'Recomendaciones', href: './recomendados.html', icono: 'explore', permiso: ['recomendados', 'contenido'], grupo: 'sitio' },
-  { id: 'espacios', label: 'Espacios (alta y orden)', href: './espacios.html', icono: 'deck', permiso: 'contenido', grupo: 'sitio' },
-  // 7-dic-2026 (la-casa-3): «Huéspedes» = recuerdos, QR, registro y parrillero; lo atiende 'huespedes', 'reservas' o 'contenido'.
-  { id: 'recuerdos', label: 'Huéspedes y recuerdos', href: './recuerdos.html', icono: 'photo_library', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'sitio' },
-  // Opiniones ≠ Recuerdos, y por eso son dos pantallas: los recuerdos son
-  // fotos que suben los huéspedes DESPUÉS de la estadía; las opiniones son
-  // palabra ajena que se lee ANTES de decidir. Juntarlas mezclaría dos
-  // cosas que ni se cargan igual ni se muestran en el mismo lugar.
   { id: 'opiniones', label: 'Opiniones', href: './opiniones.html', icono: 'reviews', permiso: 'contenido', grupo: 'sitio' },
-  // Editar y Traducir trabajan sobre el MISMO contenido y desde acá se llega
-  // a los dos. Hasta la T11.46 el editor solo se alcanzaba desde Cabañas: una
-  // pantalla a la que no lleva ningún camino visible es una pantalla que no
-  // existe para quien no la escribió.
-  { id: 'traducir', label: 'Revisar y traducir', href: './traducir.html', icono: 'translate', permiso: 'contenido', grupo: 'sitio' },
-  { id: 'fotos', label: 'Revisar las fotos', href: './fotos.html', icono: 'photo_camera_back', permiso: 'contenido', grupo: 'sitio' },
+  { id: 'cabanas', label: 'Datos de cabañas', href: './cabanas.html', icono: 'cottage', permiso: 'contenido', grupo: 'sitio' },
+  { id: 'inventario', label: 'Inventario', href: './inventario.html', icono: 'inventory_2', permiso: 'contenido', grupo: 'sitio' },
+  { id: 'espacios', label: 'Espacios comunes', href: './espacios.html', icono: 'deck', permiso: 'contenido', grupo: 'sitio' },
+  // Herramientas del editor: no ocupan lugar en el menú, se abren desde la lista de páginas de «Editar el sitio».
+  { id: 'traducir', label: 'Revisar y traducir', href: './traducir.html', icono: 'translate', permiso: 'contenido', grupo: 'sitio', dentroDe: 'editar' },
+  { id: 'fotos', label: 'Revisar las fotos', href: './fotos.html', icono: 'photo_camera_back', permiso: 'contenido', grupo: 'sitio', dentroDe: 'editar' },
 
-  // Grupo 'cuenta' → hoja de la persona (el botón redondo de la cabecera).
-  // "Mis avisos" es la PRIMERA pantalla del 2.0 donde alguien configura algo
-  // suyo, así que va sin permiso: cada uno decide por dónde le llegan las
-  // cosas. 'Usuarios' sigue siendo del administrador.
-  // 22-dic-2026 (recorridos-1): avisos fijos con hora y pedidos entre personas; llegan al teléfono desde la APK.
-  { id: 'recorridos', label: 'Recorridos y pedidos', href: './recorridos.html', icono: 'directions_walk', permiso: null, grupo: 'cuenta' },
-  { id: 'avisos', label: 'Mis avisos', href: './avisos.html', icono: 'notifications', permiso: null, grupo: 'cuenta' },
-  { id: 'usuarios', label: 'Usuarios', href: './usuarios.html', icono: 'group', permiso: null, soloAdmin: true, grupo: 'cuenta' }
+  // ── Plata ── Impuestos, Ingresos, Informes y Por pagar van con 'finanzas' y no con 'dinero': 'dinero' carga gastos y ve sólo los suyos.
+  { id: 'dinero', label: 'Dinero', href: './dinero.html', icono: 'savings', permiso: ['dinero', 'finanzas'], grupo: 'plata' },
+  { id: 'por-pagar', label: 'Por pagar', href: './por-pagar.html', icono: 'event_busy', permiso: 'finanzas', grupo: 'plata' },
+  { id: 'honorarios', label: 'Cobros', href: './honorarios.html', icono: 'payments', permiso: null, grupo: 'plata' },
+  { id: 'ingresos', label: 'Ingresos por cabaña', href: './ingresos.html', icono: 'query_stats', permiso: 'finanzas', grupo: 'plata' },
+  { id: 'informes-airbnb', label: 'Informes de Airbnb', href: './informes-airbnb.html', icono: 'receipt_long', permiso: 'finanzas', grupo: 'plata' },
+  { id: 'fiscal', label: 'Impuestos', href: './fiscal.html', icono: 'account_balance', permiso: 'finanzas', grupo: 'plata' },
+  { id: 'mei', label: 'Control del MEI', href: './mei.html', icono: 'speed', permiso: ['mei', 'finanzas'], grupo: 'plata' },
+  { id: 'horas', label: 'Horas', href: './horas-stats.html', icono: 'insights', permiso: 'horas', grupo: 'plata' },
+  { id: 'sesiones', label: 'Sesiones', href: './gestion-sesiones.html', icono: 'schedule', permiso: null, grupo: 'plata' },
+
+  // ── Administración ──
+  { id: 'obras', label: 'Obras', href: './obras.html', icono: 'construction', permiso: ['obras', 'finanzas'], grupo: 'admin' },
+  { id: 'usuarios', label: 'Usuarios', href: './usuarios.html', icono: 'group', permiso: null, soloAdmin: true, grupo: 'admin' },
+  { id: 'diagnostico', label: 'Diagnóstico', href: './diagnostico.html', icono: 'troubleshoot', permiso: null, soloAdmin: true, grupo: 'admin' },
+
+  // Grupo 'cuenta' → la hoja de la persona (el botón redondo de la cabecera): sólo lo que cada uno configura de sí mismo.
+  { id: 'avisos', label: 'Mis avisos', href: './avisos.html', icono: 'notifications', permiso: null, grupo: 'cuenta' }
 ];
 
-// Títulos de los grupos en la hoja de "Más". El orden manda.
+// Las secciones de la hoja de «Más». El orden manda; la que no tiene nada para esa persona no aparece.
 CV2.GRUPOS = [
-  { id: 'alojamiento', label: 'Alojamiento' },
+  { id: 'hoy', label: 'Hoy' },
+  { id: 'consultas', label: 'Consultas' },
+  { id: 'huespedes', label: 'Huéspedes' },
+  { id: 'reservas', label: 'Reservas' },
+  { id: 'sitio', label: 'El sitio' },
   { id: 'plata', label: 'Plata' },
-  { id: 'sitio', label: 'Sitio' }
+  { id: 'admin', label: 'Administración' }
 ];
+
+// Pantallas que se abren por un mismo acceso. Las pestañas son las del NAV con esa `puerta`, en su orden y con su permiso.
+CV2.PUERTAS = {
+  consultas: { label: 'Consultas', icono: 'forum' }
+};
+CV2.pestanasDe = function (puerta) {
+  return CV2.NAV.filter((it) => it.puerta === puerta && CV2.verItem(it));
+};
+/** Lo que muestra el menú: cada puerta es UN acceso; con una sola pestaña visible, el acceso es esa pantalla. */
+CV2.accesos = function () {
+  const vistas = new Set();
+  return CV2.NAV.filter((it) => CV2.verItem(it) && !it.dentroDe).map((it) => {
+    if (!it.puerta) return it;
+    if (vistas.has(it.puerta)) return null;
+    vistas.add(it.puerta);
+    const suyas = CV2.pestanasDe(it.puerta);
+    return suyas.length > 1 ? { ...it, ...CV2.PUERTAS[it.puerta], ids: suyas.map((x) => x.id) } : it;
+  }).filter(Boolean);
+};
 
 CV2.verItem = function (it) {
   if (it.soloAdmin) return CV2.esAdmin();
@@ -777,14 +788,17 @@ CV2.renderNav = function (activo) {
   CV2.dialogosConAtras();          // el Atrás cierra modales, no la app
   document.body.classList.add('cv-conbarra');
 
-  const visibles = CV2.NAV.filter(CV2.verItem);
+  const visibles = CV2.accesos();
   const directos = visibles.filter((it) => it.grupo === 'directo');
   const enHoja = visibles.filter((it) => it.grupo !== 'directo' && it.grupo !== 'cuenta');
   const deCuenta = visibles.filter((it) => it.grupo === 'cuenta');
-  const activoEnHoja = enHoja.some((it) => it.id === activo);
-
   const itemActual = CV2.NAV.find((it) => it.id === activo);
-  const titulo = (itemActual && itemActual.label)
+  const marcado = (itemActual && itemActual.dentroDe) || activo;
+  const esActivo = (it) => it.id === marcado || (it.ids || []).includes(marcado);
+  const activoEnHoja = enHoja.some(esActivo);
+
+  const pestanas = itemActual && itemActual.puerta ? CV2.pestanasDe(itemActual.puerta) : [];
+  const titulo = (pestanas.length > 1 && CV2.PUERTAS[itemActual.puerta].label) || (itemActual && itemActual.label)
     || document.title.replace(/^CasaVerde 2\.0\s*·\s*/, '');
 
   const nombre = CV2.usuario?.nombre ?? '';
@@ -803,13 +817,15 @@ CV2.renderNav = function (activo) {
     + '</a>';
 
   const enlaceHoja = (it) =>
-    '<a href="' + it.href + '" class="' + (it.id === activo ? 'activo' : '') + '">'
-    + '<span class="material-icons">' + it.icono + '</span>' + CV2.esc(it.label) + '</a>';
+    '<a href="' + it.href + '" class="' + (esActivo(it) ? 'activo' : '') + '">'
+    + '<span class="material-icons">' + it.icono + '</span><span>' + CV2.esc(it.label) + '</span></a>';
 
   const grupos = CV2.GRUPOS.map((g) => {
     const items = enHoja.filter((it) => it.grupo === g.id);
     if (!items.length) return '';
-    return '<h4>' + CV2.esc(g.label) + '</h4>' + items.map(enlaceHoja).join('');
+    // Una sección con un solo acceso ocupa un tercio: varias entran en el mismo renglón.
+    return '<section class="cv-sec" style="--n:' + Math.min(items.length, 3) + '"><h4>' + CV2.esc(g.label) + '</h4><div>'
+      + items.map(enlaceHoja).join('') + '</div></section>';
   }).join('');
 
   cont.innerHTML =
@@ -832,7 +848,7 @@ CV2.renderNav = function (activo) {
     + '<div class="cv-tapa" id="cv-tapa"></div>'
 
     + '<div class="cv-hoja" id="cv-hoja-mas"><div class="cv-agarre"></div>'
-    + (grupos || '<h4>Nada más por acá</h4>')
+    + (grupos ? '<div class="cv-secs">' + grupos + '</div>' : '<h4>Nada más por acá</h4>')
     + '</div>'
 
     + '<div class="cv-hoja" id="cv-hoja-yo"><div class="cv-agarre"></div>'
@@ -850,6 +866,14 @@ CV2.renderNav = function (activo) {
     + '<button id="cv-btn-reparar"><span class="material-icons">healing</span>Reparar la app</button>'
     + '<button id="cv-btn-salir"><span class="material-icons">logout</span>Cerrar sesión</button>'
     + '</div>';
+
+  // ── Pestañas de la puerta ──────────────────────────────────
+  const donde = document.querySelector('.contenedor');
+  if (pestanas.length > 1 && donde && !donde.querySelector('.cv-pestanas')) {
+    donde.insertAdjacentHTML('afterbegin', '<nav class="cv-pestanas" aria-label="' + CV2.esc(titulo) + '">' + pestanas.map((it) =>
+      '<a href="' + it.href + '"' + (it.id === activo ? ' class="activo" aria-current="page"' : '') + '>'
+      + '<span class="material-icons">' + it.icono + '</span>' + CV2.esc(it.label) + '</a>').join('') + '</nav>');
+  }
 
   // ── Hojas ──────────────────────────────────────────────────
   const tapa = document.getElementById('cv-tapa');
@@ -1544,7 +1568,7 @@ CV2.estadoDelPago = estadoDelPago;
 CV2.pagosPorHacer = pagosPorHacer;
 CV2.totalesPorMoneda = totalesPorMoneda;
 
-CV2.VERSION = 'nucleo-avisos-34';   // 21-dic-2026: el menú «Ingresos por cabaña» (ingresos-1)
+CV2.VERSION = 'nucleo-avisos-35';   // 22-dic-2026: menú en siete secciones y «Consultas» con pestañas
 
 // El Netlify PROPIO de Casa Verde: lo que es sólo de este sitio (las fotos del
 // editor, los calendarios de Airbnb).

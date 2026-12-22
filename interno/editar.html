@@ -220,6 +220,10 @@
       <option value="alquiler-departamento-familias.html">Departamento para familias</option>
       <option value="alquiler-studio-tiny-house.html">Tiny house</option>
     </optgroup>
+    <optgroup label="Herramientas">
+      <option value="panel:traducir.html">Revisar y traducir →</option>
+      <option value="panel:fotos.html">Revisar las fotos →</option>
+    </optgroup>
   </select>
   <div style="flex:1"></div>
   <button class="chip-trad" id="chipTrad" hidden></button>
@@ -399,7 +403,12 @@ function irAPagina(p, consulta, ancla) {
 }
 
 $('paginas').value = paginaActual;
-$('paginas').addEventListener('change', () => irAPagina($('paginas').value));
+$('paginas').addEventListener('change', () => {
+  const v = $('paginas').value;
+  if (v.indexOf('panel:') !== 0) { irAPagina(v); return; }
+  $('paginas').value = paginaActual;
+  irAlPanel(v.slice(6));
+});
 
 // Desde «Editar esta página» se llega con #parte: se baja hasta ahí cuando el sitio termina de pintar.
 let parte = location.hash.replace(/[^A-Za-z0-9_-]/g, '');
