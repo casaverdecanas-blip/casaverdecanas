@@ -5,7 +5,7 @@
 // navegador ajeno no, y la cuenta de servicio firma bien su JWT.
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import { manejar, mensajeFCM, jwtDeCuenta, temaDe, QUE, BASES_PIZARRA, olvidarAcceso } from "../functions/despertar.mjs";
+import { manejar, mensajeFCM, jwtDeCuenta, temaDe, QUE, BASES_PIZARRA, olvidarAcceso, AGENTE, huellaAgente } from "../functions/despertar.mjs";
 
 let pasadas = 0, fallidas = 0;
 const prueba = async (n, f) => { try { await f(); pasadas++; console.log("  ✓ " + n); }
@@ -61,6 +61,19 @@ await prueba("sin ficha activa, con token de otra base o sesión anónima: no de
   assert.equal((await manejar(ev("casaverde", "tareas", token("tiempos-71d42")), deps())).statusCode, 401);
   assert.equal((await manejar(ev("casaverde", "tareas", token("casaverde-20", { firebase: { sign_in_provider: "anonymous" } })), deps())).statusCode, 401);
   assert.equal(avisos().length, 0);
+});
+await prueba("el agente, sin ficha, despierta en SU base; no llama, no vale en otra base y otro sin ficha sigue afuera", async () => {
+  llamadas = []; olvidarAcceso();
+  const agente = { tiempos: huellaAgente("tiempos", "uid-del-agente") };
+  const t = token("tiempos-71d42", { sub: "uid-del-agente" }), d = () => ({ ...deps(null), agente });
+  assert.equal((await manejar(ev("tiempos", "avisos", t), d())).statusCode, 200);
+  assert.equal(avisos().length, 1);
+  assert.equal((await manejar(ev("tiempos", "llamadas", t), d())).statusCode, 403);
+  assert.equal((await manejar(ev("casaverde", "avisos", token("casaverde-20", { sub: "uid-del-agente" })), d())).statusCode, 403);
+  assert.equal((await manejar(ev("tiempos", "avisos", token("tiempos-71d42", { sub: "otro" })), d())).statusCode, 403);
+  assert.equal(avisos().length, 1);
+  assert.deepEqual(Object.keys(AGENTE).sort(), [...BASES_PIZARRA].sort());
+  for (const h of Object.values(AGENTE)) assert.match(h, /^[0-9a-f]{64}$/);
 });
 await prueba("base o «qué» desconocidos, o el panel: no", async () => {
   llamadas = [];

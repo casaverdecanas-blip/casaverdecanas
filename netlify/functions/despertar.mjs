@@ -27,6 +27,13 @@
 //   FCM_CUENTA   el JSON entero de la clave de la cuenta de servicio
 //                `despertar-pizarras` (lo pega Mauro; nunca un chat)
 //
+// ── EL AGENTE TAMBIÉN (23-dic-2026) ───────────────────────────────
+// Mauro: «Haz las modificaciones para que el chat pueda despertar cualquiera
+// de los teléfonos». El agente no es una persona y no tiene ficha: se lo
+// reconoce por su uid, que Google firma en el token, comparado con la HUELLA
+// de AGENTE (sha256 de «agente:<base>:<uid>»: el uid no se escribe en ningún
+// repositorio). No puede despertar con «llamadas»: no llama a nadie.
+//
 // ── QUIÉN LLAMA ───────────────────────────────────────────────────
 //   La Pizarra (Android) no manda cabecera Origin: no es un navegador. Un
 //   navegador sí, y tiene que ser de la lista. La garantía no es el origen
@@ -41,6 +48,15 @@ export const PROYECTO_AVISOS = "avisos-23b6a";
 export const QUE = ["mensajes", "tareas", "agenda", "alertas", "avisos", "reservas", "pedidos", "plata", "llamadas", "todo"];
 // El panel no tiene Pizarras: sus invitados no despiertan a nadie.
 export const BASES_PIZARRA = Object.keys(BASES).filter((b) => b !== "panel");
+// El usuario del agente en cada base, por su huella. Si se da de alta de nuevo, cambia acá.
+export const AGENTE = {
+  tiempos: "d56c742ea0f8209daca6cfe524971eaed84a97c0912dc78f1ff92376224a588a",
+  casaverde: "ac960b3c111b44bd9d6a09ba84599891dc85dd05823064eeeb68cd26b6742b52",
+  casayourte: "46db4c165104fcfc4d9f66f29092ec14d7af9473b75fa5d88038a45ad77dc09a",
+  remate: "fdd998a40ed33273f6e58101261c2fa8bb2a9b5d0518ebd61632022764cfe2ba",
+};
+export const huellaAgente = (base, uid) => crypto.createHash("sha256").update(`agente:${base}:${uid}`).digest("hex");
+export const esAgente = (base, uid, lista = AGENTE) => !!uid && !!lista[base] && lista[base] === huellaAgente(base, uid);
 export const temaDe = (base) => `pizarra-${base}`;
 
 /** El aviso, sin contenido: qué cambió, de qué base y quién (para que su propio teléfono no se avise a sí mismo). */
@@ -120,7 +136,9 @@ export async function manejar(event, deps = {}) {
   let quien;
   try { quien = await verificarToken(token, BASES[base].proyecto, deps); }
   catch (e) { anotar(`${base}/${que}: token rechazado (${e.message})`); return respuesta(401, origen, { error: e.message }); }
-  const ficha = await fichaActiva(base, quien.uid, token, deps);
+  const agente = esAgente(base, quien.uid, deps.agente);
+  if (agente && que === "llamadas") return respuesta(403, origen, { error: "el agente no llama" });
+  const ficha = agente ? { ok: true } : await fichaActiva(base, quien.uid, token, deps);
   if (!ficha.ok) { anotar(`${base}/${que}: sin ficha activa`); return respuesta(403, origen, { error: "sin ficha activa en " + BASES[base].nombre }); }
   if (frenar(`${quien.uid}|${base}|${que}`, deps.ahora)) return respuesta(202, origen, { ok: true, frenado: true });
 
