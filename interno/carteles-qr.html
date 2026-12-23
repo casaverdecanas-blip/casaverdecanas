@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CasaVerde 2.0 · Carteles QR de la heladera</title>
+<title>CasaVerde 2.0 · Carteles para imprimir</title>
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="design-system.css">
@@ -13,7 +13,7 @@
      Si el CDN no responde, la página sigue y avisa que no se pudo dibujar el código. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
-  /* ═══ Carteles QR de la heladera (carteles-qr-1, 15-dic-2026) ═══
+  /* ═══ Carteles QR de la heladera (carteles-qr-2, 23-dic-2026: portugués primero) ═══
      Un cartel por alojamiento, apaisado, de media hoja A4 (dos por hoja). Se mide en el ancho de la propia tarjeta (cqw),
      así se ve igual en la pantalla y en el papel. LA CLAVE DEL QR NUNCA SE ESCRIBE EN EL CARTEL: va sólo dentro del código. */
   .barra-acciones { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:14px 0; }
@@ -32,7 +32,10 @@
   .carta .logo { height:8cqw; width:auto; align-self:flex-start; }
   .carta h2 { font-family:Fraunces,Georgia,serif; font-weight:700; color:#225b38; font-size:5.6cqw; line-height:1.05; margin:1.4cqw 0 .2cqw; }
   .carta .nombre { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:3.6cqw; line-height:1.1; color:#b86d4c; margin:0; }
-  .carta .otros { font-size:1.9cqw; color:#6f7a68; margin:.6cqw 0 1.5cqw; }
+  .carta .otros { font-size:1.9cqw; line-height:1.2; color:#6f7a68; margin:.3cqw 0 .9cqw; }
+  .carta .nombre + .otros { margin-bottom:1.5cqw; }
+  .carta .nombre.largo { font-size:2.75cqw; }
+  .carta .nombre.largo + .otros { font-size:1.6cqw; }
   .carta ul { list-style:none; margin:0; padding:0; display:grid; gap:1.2cqw; }
   .carta li { display:grid; grid-template-columns:4.2cqw 1fr; gap:1.6cqw; align-items:start; }
   .carta li .material-icons { font-size:3.8cqw; color:#225b38; line-height:1; margin-top:.1cqw; }
@@ -49,7 +52,27 @@
   .carta .interior { bottom:4.3cqw; }
   .carta .sinqr { font-size:1.5cqw; color:#a8503c; }
 
+  /* El cartel de la piscina: A4 entera, acostada. Mismo criterio: todo en cqw. */
+  .pisc { container-type:inline-size; width:100%; max-width:281mm; aspect-ratio:281/193; margin:0 auto; position:relative; overflow:hidden; background:#faf4e6;
+          border-radius:4mm; color:#2b3327; font-family:Figtree,system-ui,sans-serif; -webkit-print-color-adjust:exact; print-color-adjust:exact; box-shadow:0 2px 14px rgba(34,91,56,.12); }
+  .pisc .tapa { position:absolute; inset:0 0 auto; height:27cqw; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#c0432f; color:#fff; text-align:center; }
+  .pisc h2 { font-family:Fraunces,Georgia,serif; font-weight:700; font-size:11.6cqw; line-height:1; margin:0; color:#fff; }
+  .pisc .tapa p { font-size:3.6cqw; font-weight:600; line-height:1.2; margin:1.2cqw 0 0; }
+  .pisc .hoyo { position:absolute; top:2cqw; width:3cqw; height:3cqw; border:.14cqw dashed #fff; border-radius:50%; }
+  .pisc .medio { position:absolute; top:27cqw; bottom:7.6cqw; left:3.6cqw; right:3.6cqw; display:grid; grid-template-columns:28cqw 1fr; gap:3.6cqw; align-items:center; }
+  .pisc .medio svg { width:100%; height:auto; display:block; }
+  .pisc h3 { font-family:Fraunces,Georgia,serif; font-weight:700; color:#225b38; font-size:3.9cqw; line-height:1.1; margin:0; }
+  .pisc .pt { font-size:2.05cqw; font-weight:600; line-height:1.28; margin:1.1cqw 0 0; }
+  .pisc .ot { font-size:1.45cqw; line-height:1.3; color:#59644f; margin:.35cqw 0 0; }
+  .pisc .reabre { display:grid; grid-template-columns:auto 1fr; gap:2cqw; align-items:end; margin-top:1.6cqw; background:#fff; border:.3cqw solid #225b38; border-radius:1.2cqw; padding:1cqw 1.6cqw 1.3cqw; }
+  .pisc .reabre b { display:block; font-family:Fraunces,Georgia,serif; font-size:3cqw; line-height:1.1; color:#225b38; }
+  .pisc .reabre i { border-bottom:.22cqw solid #225b38; height:4.4cqw; }
+  .pisc .pie { position:absolute; inset:auto 0 0; height:7.6cqw; background:#225b38; color:#f4e8cb; display:flex; justify-content:space-between; align-items:center; padding:0 3.6cqw; font-size:2cqw; font-weight:600; }
+  .pisc .pie small { display:block; font-size:1.4cqw; font-weight:400; }
+  .pisc .pie b { font-family:Fraunces,Georgia,serif; font-size:2.2cqw; }
+
   @page { size:A4 portrait; margin:8mm; }
+  @page piscina { size:A4 landscape; margin:8mm; }
   @media print {
     body { background:#fff; }
     body > *:not(.contenedor), #nav, .noimprimir, .item .ctl, .falta, h1, .ayuda-top { display:none !important; }
@@ -58,6 +81,10 @@
     .item.fuera { display:none !important; }
     .item { break-inside:avoid; page-break-inside:avoid; margin:0 0 8mm; }
     .carta { box-shadow:none; width:194mm; max-width:none; }
+    .item:last-child { margin:0; }
+    html, body { height:auto; min-height:0 !important; padding:0 !important; margin:0 !important; }
+    .item.apaisado { page:piscina; margin:0; break-after:page; }
+    .pisc { box-shadow:none; width:281mm; max-width:none; }
   }
 </style>
 </head>
@@ -68,11 +95,11 @@
 <div class="contenedor">
   <div class="ayuda-top">
     <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
-      <h1 style="margin:0;flex:1;">Carteles QR de la heladera</h1>
+      <h1 style="margin:0;flex:1;">Carteles para imprimir</h1>
       <a class="btn" href="recuerdos.html"><span class="material-icons">arrow_back</span> Huéspedes y recuerdos</a>
     </div>
     <p class="ayuda" style="margin-top:6px;">
-      Un cartel por alojamiento, de media hoja A4 (dos por hoja), en español, portugués e inglés. El código lleva la clave de ESE alojamiento: abre su guía, el parrillero y el libro de visitas.
+      El de la <b>piscina en decantación</b>, en una hoja A4 acostada (plastificado, en «Reabre» se escribe con marcador borrable), y uno con QR por alojamiento, de media hoja A4 (dos por hoja), con el portugués primero y el español y el inglés debajo de cada línea. El código lleva la clave de ESE alojamiento: abre su guía, el parrillero y el libro de visitas.
       La clave se arma acá cada vez, con tu sesión: no está escrita en el cartel ni en ningún archivo.</p>
     <div class="barra-acciones">
       <button class="btn btn-primario" id="btnImprimir"><span class="material-icons">print</span> Imprimir o guardar en PDF</button>
@@ -141,7 +168,7 @@ const vivas = (cabanaId) => claves
 async function cargar() {
   cabanas = [];
   const cs = await getDocs(collection(db, 'cabanas'));
-  cs.forEach((d) => { const x = d.data(); if (x.activa !== false) cabanas.push({ id: d.id, nombre: nombreCabana(x, d.id), orden: x.orden ?? 0 }); });
+  cs.forEach((d) => { const x = d.data(); if (x.activa !== false) cabanas.push({ id: d.id, nombre: nombreCabana(x, d.id), pt: (x.nombre && x.nombre.pt) || '', en: (x.nombre && x.nombre.en) || '', orden: x.orden ?? 0 }); });
   cabanas.sort((a, b) => a.orden - b.orden || a.id.localeCompare(b.id));
   claves = [];
   const ks = await getDocs(collection(db, 'claves_recuerdos'));
@@ -153,11 +180,12 @@ async function cargar() {
 }
 
 const LI = [
-  ['home', 'Tu alojamiento y cómo funciona todo', 'Seu alojamento e como tudo funciona · Your stay and how everything works'],
-  ['outdoor_grill', 'Reservar el parrillero', 'Reservar a churrasqueira · Book the barbecue'],
-  ['pool', 'Piscina, sala de juegos y lavarropas', 'Piscina, sala de jogos e lavadora · Pool, game room and laundry'],
-  ['chat', '¿Necesitás algo? Escribinos por WhatsApp', 'Precisa de algo? Fale conosco · Need anything? Message us'],
-  ['favorite', 'Dejá tu recuerdo en el libro de visitas', 'Deixe sua lembrança no livro de visitas · Leave a memory in the guestbook']
+  // El portugués primero (estamos en Brasil); el español y el inglés, debajo de cada línea (Mauro, 23-dic-2026).
+  ['home', 'Seu alojamento e como tudo funciona', 'Tu alojamiento y cómo funciona todo · Your stay and how it all works'],
+  ['outdoor_grill', 'Reservar a churrasqueira', 'Reservar el parrillero · Book the barbecue'],
+  ['pool', 'Piscina, sala de jogos e lavadora', 'Piscina, sala de juegos y lavarropas · Pool, game room and laundry'],
+  ['chat', 'Precisa de algo? Fale com a gente pelo WhatsApp', '¿Necesitás algo? Escribinos · Need anything? Message us'],
+  ['favorite', 'Deixe sua lembrança no livro de visitas', 'Dejá tu recuerdo en el libro de visitas · Leave a memory in the guestbook']
 ];
 
 // El número de WhatsApp de contacto es el de Flor, en Brasil (config/sitio.whatsapp). Brasil: +55 DD 9XXXX-XXXX; otro formato, tal cual.
@@ -172,25 +200,54 @@ function carta(cab, clave) {
     <div class="interior">
       <div class="izq">
         <img class="logo" src="../logo-sitio.png" alt="Casa Verde Canas">
-        <h2>¡Bienvenidos!</h2>
-        <p class="nombre">${esc(cab.nombre)}</p>
-        <p class="otros">Bem-vindos · Welcome</p>
-        <ul>${LI.map(([ic, es, otros]) => `<li><span class="material-icons">${ic}</span><div><b>${esc(ic === 'chat' && wa ? '¿Necesitás algo? WhatsApp ' + wa : es)}</b><span class="t">${esc(otros)}</span></div></li>`).join('')}</ul>
+        <h2>Bem-vindos!</h2>
+        <p class="otros">¡Bienvenidos! · Welcome!</p>
+        <p class="nombre${(cab.pt || cab.nombre).length > 31 ? ' largo' : ''}">${esc(cab.pt || cab.nombre)}</p>
+        <p class="otros">${esc([cab.pt && cab.pt !== cab.nombre ? cab.nombre : '', cab.en && cab.en !== cab.nombre ? cab.en : ''].filter(Boolean).join(' · '))}</p>
+        <ul>${LI.map(([ic, pt, otros]) => `<li><span class="material-icons">${ic}</span><div><b>${esc(ic === 'chat' && wa ? 'Precisa de algo? WhatsApp ' + wa : pt)}</b><span class="t">${esc(otros)}</span></div></li>`).join('')}</ul>
       </div>
       <div class="der">
         <div class="caja"><div class="qr" data-clave="${esc(clave)}"></div></div>
-        <div class="scan">Escaneá · Escaneie · Scan</div>
-        <div class="scan2">🌿 la guía de tu alojamiento</div>
+        <div class="scan">Escaneie o código</div>
+        <div class="scan2">Escaneá · Scan</div>
+        <div class="scan2">🌿 o guia do seu alojamento</div>
       </div>
     </div>
     <div class="pie"><span>Casa Verde Canas · Canasvieiras, Florianópolis</span><span>casaverdecanas.com.br</span></div>
   </div>`;
 }
 
+function piscina() {
+  return `<div class="item apaisado">
+    <div class="ctl"><label><input type="checkbox" checked data-imp="piscina"> Imprimir el de la piscina en decantación</label></div>
+    <div class="pisc">
+      <div class="tapa"><h2>Piscina fechada</h2><p>Piscina cerrada · Pool closed</p></div>
+      <span class="hoyo" style="left:2.4cqw"></span><span class="hoyo" style="right:2.4cqw"></span>
+      <div class="medio">
+        <svg viewBox="0 0 400 400" role="img" aria-label="La piscina durmiendo"><defs><clipPath id="pc"><circle cx="200" cy="200" r="184"/></clipPath></defs>
+        <circle cx="200" cy="200" r="184" fill="#e4f3f8"/><g clip-path="url(#pc)">
+        <path d="M0 176q33 -26 67 0t67 0t67 0t67 0t67 0t67 0V400H0z" fill="#4fb6d8"/><path d="M0 330q33 -20 67 0t67 0t67 0t67 0t67 0t67 0V400H0z" fill="#3a9fc3"/></g>
+        <g fill="none" stroke="#225b38" stroke-width="12" stroke-linecap="round"><path d="M268 232V118a20 20 0 0 1 40 0M318 232V118a20 20 0 0 1 40 0" transform="translate(-10 0)"/><path d="M258 160h50M258 196h50"/></g>
+        <g fill="none" stroke="#12435c" stroke-width="12" stroke-linecap="round"><path d="M92 254q21 20 42 0"/><path d="M190 254q21 20 42 0"/><path d="M143 286q19 16 38 0"/></g>
+        <g fill="#f59aa8" opacity=".85"><ellipse cx="84" cy="290" rx="17" ry="10"/><ellipse cx="240" cy="290" rx="17" ry="10"/></g>
+        <g fill="none" stroke="#b86d4c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M88 128h24l-24 28h24"/><path d="M128 86h32l-32 38h32"/><path d="M178 40h40l-40 46h40"/></g>
+        <circle cx="200" cy="200" r="184" fill="none" stroke="#225b38" stroke-width="12"/></svg>
+        <div>
+          <h3>Hoje a água está em decantação</h3>
+          <p class="ot">Hoy el agua está en decantación · Today the water is settling</p>
+          <p class="pt">A sujeira está descendo para o fundo. Se alguém entra, tudo se mistura e a gente precisa começar de novo.</p>
+          <p class="ot">La suciedad está bajando al fondo. Si alguien entra, se mezcla todo y hay que empezar de nuevo.<br>The dirt is sinking to the bottom. If anyone gets in, it all mixes and we have to start again.</p>
+          <div class="reabre"><div><b>Reabre:</b><span class="ot">Reapertura · Reopens</span></div><i></i></div>
+        </div>
+      </div>
+      <div class="pie"><div>Por favor, não passe da corda. Obrigada!<small>Por favor, no pasen la cuerda. ¡Gracias! · Please stay behind the rope. Thank you!</small></div><b>Casa Verde Canas</b></div>
+    </div></div>`;
+}
+
 function pintar() {
   if (!cabanas.length) { $('carteles').innerHTML = '<div class="vacio">No hay alojamientos activos.</div>'; return; }
   let con = 0;
-  $('carteles').innerHTML = cabanas.map((cab) => {
+  $('carteles').innerHTML = piscina() + cabanas.map((cab) => {
     const k = vivas(cab.id)[0];
     if (!k) {
       return `<div class="item"><div class="falta"><b>${esc(cab.nombre)}</b>: todavía no tiene una clave activa, así que no se puede armar su cartel.

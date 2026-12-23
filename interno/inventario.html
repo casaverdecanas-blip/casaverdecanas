@@ -262,6 +262,9 @@
       <label class="campo">¿En qué estado está?</label>
       <div class="chips" id="iEstados"></div>
 
+      <label class="revisado" id="iControlFila" style="margin-top:12px;cursor:pointer"><input type="checkbox" id="iControl" style="width:24px;height:24px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--verde,#2d5a27)">
+        <span>Se controla al entrar y al salir <small>(lo ve también el huésped). Sin tildar queda sólo en este inventario: heladera, camas, muebles…</small></span></label>
+
       <label class="campo" for="iDesc">Descripción <span style="font-weight:400">(opcional)</span></label>
       <textarea id="iDesc" class="corta" maxlength="400" placeholder="Marca, medidas, color, dónde se guarda, cómo se usa…"></textarea>
 
@@ -342,7 +345,7 @@ import { db, collection, onSnapshot, doc, writeBatch, serverTimestamp } from './
 import { CV2 } from './nucleo.js';
 import { detallador } from './detalle-vista.js';
 import { datosDeInventario } from './detalle-core.js';
-import { SECCIONES, ESTADOS, estadoDe, leerInventario, paraGuardar, agrupar, parsearLineas, faltantesDe, repetido, sugerirSeccion,
+import { seControla, SECCIONES, ESTADOS, estadoDe, leerInventario, paraGuardar, agrupar, parsearLineas, faltantesDe, repetido, sugerirSeccion,
   sugeridosFaltantes, miniatura, resumen, idNuevo, seccionCanonica, clave, filtrar, pendientes, necesitaAtencion,
   anotarMantenimiento, resolverMantenimiento, claveLugar, paraRepararEn } from './inventario-core.js';
 
@@ -512,7 +515,7 @@ function pintar() {
       <div class="filas">${g.items.map((x) => `
         <div class="fila e-${x.estado} ${necesitaAtencion(x) && x.estado !== 'reparar' ? 'e-reparar' : ''} ${x.cantidad === 0 ? 'cero' : ''}" data-id="${esc(x.id)}" data-con-detalle>
           ${pintarFoto(x)}
-          <div class="nombre" data-editar="${esc(x.id)}"><b>${esc(x.item)}</b>${pintarEstado(x)}${x.cantidad === 0 ? '<small>cantidad 0: tocá el + o editá</small>' : ''}</div>
+          <div class="nombre" data-editar="${esc(x.id)}"><b>${esc(x.item)}</b>${pintarEstado(x)}${x.control === false ? '<small>no va al control</small>' : ''}${x.cantidad === 0 ? '<small>cantidad 0: tocá el + o editá</small>' : ''}</div>
           <div class="cant">
             <button data-menos="${esc(x.id)}" aria-label="Menos"><span class="material-icons">remove</span></button>
             <input type="text" inputmode="numeric" maxlength="4" value="${x.cantidad}" data-cant="${esc(x.id)}" aria-label="Cantidad de ${esc(x.item)}">
@@ -655,12 +658,15 @@ function avisoRepetido() {
   $('iRepetido').hidden = !r;
   if (r) $('iRepetido').innerHTML = `Ya hay «${esc(r.item)}» en ${esc(formSec)} (${r.cantidad}). Podés guardarlo igual, o <b>editar el que ya está</b>.`;
 }
+let controlAMano = false;
+$('iControl').addEventListener('change', () => { controlAMano = true; });
 function abrirItem(x, nombreInicial) {
   editando = x || null;
   $('iTit').textContent = x ? 'Editar ítem' : 'Agregar ítem';
   $('iNombre').value = x ? x.item : (nombreInicial || '');
   $('iDesc').value = x ? (x.descripcion || '') : '';
   $('iMantTxt').value = '';
+  controlAMano = !!x; $('iControl').checked = x ? x.control !== false : seControla(nombreInicial || '');
   formSec = x ? x.seccion : (nombreInicial ? sugerirSeccion(nombreInicial) : (ultimaSeccion || (lug && lug.tipo === 'espacio' ? 'Parrilla y quincho' : 'Cocina')));
   formCant = x ? x.cantidad : 1; formFoto = x ? (x.foto || '') : ''; secElegidaAMano = !!x;
   formEstado = x ? x.estado : 'bien'; formMant = x ? (x.mantenimiento || []).map((m) => ({ ...m })) : []; formRev = x ? (x.revisado || '') : '';
@@ -671,12 +677,13 @@ function abrirItem(x, nombreInicial) {
   if (!x) setTimeout(() => $('iNombre').focus(), 60);
 }
 $('iNombre').addEventListener('input', () => {
+  if (!controlAMano) $('iControl').checked = seControla($('iNombre').value);
   // Mientras escribe, la sección se sugiere sola (hasta que la elija a mano).
   if (!editando && !secElegidaAMano) { const s = sugerirSeccion($('iNombre').value); if (s !== 'Otros' || !$('iNombre').value) { if (s !== formSec) { formSec = s; pintarForm(); } } }
   avisoRepetido();
 });
 $('iNombre').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); guardarItem(false); } });
-$('iSug').addEventListener('click', (ev) => { const b = ev.target.closest('[data-sug]'); if (b) { $('iNombre').value = b.dataset.sug; avisoRepetido(); $('iNombre').focus(); } });
+$('iSug').addEventListener('click', (ev) => { const b = ev.target.closest('[data-sug]'); if (b) { $('iNombre').value = b.dataset.sug; if (!controlAMano) $('iControl').checked = seControla(b.dataset.sug); avisoRepetido(); $('iNombre').focus(); } });
 const nCant = (v) => Math.max(0, Math.min(9999, Math.round(Number(String(v).replace(/[^\d]/g, '')) || 0)));
 $('iMenos').addEventListener('click', () => { formCant = Math.max(0, nCant($('iCant').value) - 1); $('iCant').value = formCant; });
 $('iMas').addEventListener('click', () => { formCant = nCant($('iCant').value) + 1; $('iCant').value = formCant; });
@@ -715,7 +722,7 @@ function guardarItem(seguir) {
   const nombre = $('iNombre').value.replace(/\s+/g, ' ').trim();
   if (!nombre) { CV2.toast('Escribí qué es el ítem', 'error'); $('iNombre').focus(); return; }
   anotar();   // lo que quedó escrito en «Anotar» sin tocar el botón, no se pierde
-  const dato = { item: nombre.slice(0, 80), cantidad: nCant($('iCant').value), seccion: formSec || 'Otros', estado: formEstado,
+  const dato = { item: nombre.slice(0, 80), cantidad: nCant($('iCant').value), seccion: formSec || 'Otros', estado: formEstado, ...($('iControl').checked ? {} : { control: false }),
     ...(formFoto ? { foto: formFoto } : {}), ...($('iDesc').value.trim() ? { descripcion: $('iDesc').value.trim().slice(0, 400) } : {}),
     ...(formRev ? { revisado: formRev } : {}), ...(formMant.length ? { mantenimiento: formMant } : {}) };
   if (editando) {
@@ -727,6 +734,7 @@ function guardarItem(seguir) {
   if (seguir && !editando) {
     CV2.toast('✓ ' + dato.item + ' agregado', 'success');
     $('iNombre').value = ''; $('iDesc').value = ''; formCant = 1; formFoto = ''; formEstado = 'bien'; formMant = []; formRev = '';
+    controlAMano = false; $('iControl').checked = true;
     secElegidaAMano = true; pintarForm(); avisoRepetido(); $('iNombre').focus();
   } else $('dItem').close();
 }
@@ -758,7 +766,7 @@ function abrirVarios() { $('vTexto').value = ''; varSec = ultimaSeccion || (lug 
 $('vTexto').addEventListener('input', pintarVarios);
 $('vAgregar').addEventListener('click', () => {
   const filas = parsearLineas($('vTexto').value); if (!filas.length) return;
-  for (const f of filas) items.push({ id: idNuevo(), item: f.item, cantidad: f.cantidad, seccion: varSec || sugerirSeccion(f.item), estado: 'bien' });
+  for (const f of filas) items.push({ id: idNuevo(), item: f.item, cantidad: f.cantidad, seccion: varSec || sugerirSeccion(f.item), estado: 'bien', ...(seControla(f.item) ? {} : { control: false }) });
   ultimaSeccion = varSec; cambio(); $('dVarios').close();
   CV2.toast(`✓ ${plural(filas.length, 'ítem agregado', 'ítems agregados')}`, 'success');
 });

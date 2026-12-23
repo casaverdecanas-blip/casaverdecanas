@@ -8,8 +8,9 @@
 
 import {
   db, doc, getDoc, setDoc, deleteDoc, updateDoc, addDoc, collection,
-  serverTimestamp, Timestamp
+  serverTimestamp, Timestamp, getDocs, query, where
 } from './firebase-init.js';
+import { planRecambios } from './recambio-core.js';
 
 export const RCore = {};
 
@@ -381,6 +382,8 @@ async function espejarDisponibilidad(r) {
  */
 RCore.materializarPendientes = async (reservas, cabanas, u) => {
   const hoy = hoyISO();
+  // Los recambios son de quien YA está en casa también: van antes del filtro de las que vienen.
+  await RCore.sincronizarRecambios(reservas.filter((r) => r.estado === 'confirmada' && String(r.checkOut) > hoy), cabanas, u);
   const porVenir = reservas.filter((r) =>
     r.estado === 'confirmada'
     && typeof r.checkIn === 'string'
@@ -462,5 +465,24 @@ RCore.sincronizarLimpiezas = async (reservas, cabanas, u) => {
       if (sl.exists() && !sl.data().hecho) { await deleteDoc(doc(db, 'actividades', 'limp-' + r.id)); borradas++; }
     }
   }
+  await RCore.sincronizarRecambios(reservas, cabanas, u);
   return { creadas, actualizadas, borradas };
+};
+
+/**
+ * El recambio de ropa blanca durante la estadía (recambio-1, 23-dic-2026): un
+ * recordatorio cada tantos días, que queda pendiente hasta que alguien contesta.
+ * La cuenta es de recambio-core.js. Nunca hace fracasar la reserva.
+ */
+RCore.sincronizarRecambios = async (reservas, cabanas, u) => {
+  if (!reservas.length) return;
+  try {
+    const s = await getDocs(query(collection(db, 'actividades'), where('alcance', '==', 'equipo'), where('fase', '==', 'recambio')));
+    const p = planRecambios(reservas, s.docs.map((d) => ({ id: d.id, ...d.data() })), cabanas, (id) => nomCab(cabanas, id), hoyISO());
+    if (p.crear.length) await asegurarProyecto(u);
+    for (const x of p.crear) await setDoc(doc(db, 'actividades', x.id), baseActividad(u, { ...x.datos, actualizadoEn: serverTimestamp() }));
+    for (const x of p.corregir) await setDoc(doc(db, 'actividades', x.id), { ...x.datos, actualizadoEn: serverTimestamp() }, { merge: true });
+    // Borrar es de quien la creó o de un administrador: si no se puede, lo hace la ronda.
+    for (const id of p.borrar) await deleteDoc(doc(db, 'actividades', id)).catch((e) => console.warn('recambio', id, e));
+  } catch (e) { console.warn('recambios:', e); }
 };

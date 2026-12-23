@@ -48,6 +48,7 @@ import { Core } from './actividades-core.js';
 import * as H from './hoy-core.js';
 import { sincronizar } from './avisos-app.js';
 import { detallador } from './detalle-vista.js';
+import { LO_LAVA } from './recambio-core.js';
 
 CV2.registrarSW();
 window.__cvArranco = true;
@@ -77,6 +78,7 @@ function tarjeta(t) {
       : `<div class="resp">
         ${control ? `<a class="si" href="./actividades.html?a=${encodeURIComponent(t.id)}">Está hecha: contar el inventario</a>`
           : '<button type="button" class="si" data-r="yo">La hice yo</button><button type="button" data-r="otra">La hizo otra persona</button>'}
+        ${t.fase === 'recambio' ? '<button type="button" data-r="lo-lava">Lo lava el huésped</button>' : ''}
         <button type="button" data-r="no-hace-falta">No hace falta</button>
         ${H.puedeEsperar(t, hoy()) ? '<button type="button" data-r="manana">Queda para mañana</button>' : ''}</div>`}
   </article>`;
@@ -115,6 +117,7 @@ $('lista').addEventListener('click', (e) => {
   else if (b.dataset.quien) { const q = equipo.find((x) => x.uid === b.dataset.quien); responder(id, { estado: 'hecha', quien: { uid: q.uid, nombre: q.nombre } }, b); }
   else if (b.dataset.r === 'otra') { eligiendo = id; pintar(); }
   else if (b.dataset.r === 'yo') responder(id, { estado: 'hecha' }, b);
+  else if (b.dataset.r === 'lo-lava') { notas[id] = [LO_LAVA, notas[id]].filter(Boolean).join('. '); responder(id, { estado: 'no-hace-falta' }, b); }
   else if (b.dataset.r) responder(id, { estado: b.dataset.r }, b);
 });
 

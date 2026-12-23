@@ -4,7 +4,7 @@
 // de entrada y de salida y «La casa» se DERIVA de él (nadie la escribe a mano); lo viejo se lee igual.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { leerInventario, paraGuardar, simplificar, agrupar, ordenar, parsearLineas, faltantesDe, repetido,
+import { seControla, leerInventario, paraGuardar, simplificar, agrupar, ordenar, parsearLineas, faltantesDe, repetido,
   sugerirSeccion, seccionCanonica, sugeridosFaltantes, miniatura, resumen, SECCIONES, clave, ESTADOS, pendientes,
   necesitaAtencion, filtrar, anotarMantenimiento, resolverMantenimiento, claveLugar, paraRepararEn } from "../../interno/inventario-core.js";
 
@@ -103,6 +103,13 @@ prueba("lo dado de baja no va a la lista que ve el control ni el huésped; el re
   const g = paraGuardar([{ id: "1", item: "Kayak", cantidad: 1, seccion: "Recreación", estado: "baja" }, { id: "2", item: "Remo", cantidad: 2, seccion: "Recreación", estado: "reparar" }]);
   assert.deepEqual(g.inventarioBase, [{ item: "Remo", cantidad: 2, categoria: "Recreación" }]);
   assert.equal(g.items.length, 2, "pero en la rica sigue estando");
+});
+prueba("lo marcado «no se controla» queda en el inventario pero no en el control ni en lo que ve el huésped", () => {
+  const g = paraGuardar([{ id: "1", item: "Heladera", cantidad: 1, seccion: "Electrodomésticos", control: false }, { id: "2", item: "Olla", cantidad: 2, seccion: "Cocina", control: true }]);
+  assert.deepEqual(g.inventarioBase, [{ item: "Olla", cantidad: 2, categoria: "Cocina" }]);
+  assert.equal(g.items.find((x) => x.id === "1").control, false); assert.ok(!("control" in g.items.find((x) => x.id === "2")));
+  for (const n of ["Heladera con freezer", "cama doble", "Cama-sofá del living", "Sillas plásticas", "mesa de luz verde", "Banquetas de la barra", "sillón"]) assert.equal(seControla(n), false, n);
+  for (const n of ["Cuchillos de mesa", "Olla", "Ventilador chico", "Licuadora", "Sábanas 2p", "Toallas", "Bandeja con azulejos"]) assert.equal(seControla(n), true, n);
 });
 prueba("anotar una reparación pasa el ítem a «Hay que repararlo»; resolver todo lo devuelve a «Bien»", () => {
   let x = { id: "1", item: "Parrilla", cantidad: 1, seccion: "Parrilla y quincho", estado: "bien" };

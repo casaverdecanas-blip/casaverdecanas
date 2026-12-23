@@ -335,6 +335,7 @@ function marca(it) {
   if (it.faltantesData) return '🛒 ';
   if (it.reservaId && it.fase === 'salida') return '📤 ';
   if (it.reservaId && it.fase === 'entrada') return '🧹 ';
+  if (it.reservaId && it.fase === 'recambio') return '🧺 ';
   return '';
 }
 function esMia(it) {
@@ -807,7 +808,7 @@ document.addEventListener('pointerup', async (ev) => {
     // semana. Soltar en 'Actividades' la saca.
     if (tab.dataset.tab === 'semana') return;
     if (esLimpieza(it)) {
-      CV2.toast('Las limpiezas no se sacan: tienen una llegada detrás', 'error');
+      CV2.toast('Esto no se saca: depende de una reserva', 'error');
       return;
     }
     if (!(id in mia)) return;

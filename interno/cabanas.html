@@ -90,6 +90,10 @@
     <div><label>Capacidad máxima</label><input id="fCapMax" type="number" min="1" step="1" inputmode="numeric"></div>
     <div><label>Orden en el sitio</label><input id="fOrden" type="number" min="1" step="1" inputmode="numeric"></div>
   </div>
+  <!-- 23-dic-2026 (recambio-1), Mauro: cada cuántos días se le recuerda al equipo llevar sábanas y toallas limpias. -->
+  <label for="fRecambio">Recambio de ropa blanca: cada cuántos días</label>
+  <input id="fRecambio" type="number" min="0" max="60" step="1" inputmode="numeric">
+  <p class="texto-gris" style="margin:2px 0 8px;font-size:.78rem;">Durante la estadía se crea un recordatorio que queda pendiente hasta que alguien responde. Con 0 no se recuerda.</p>
   <!-- 2-dic-2026 (calendario-1), Flor y Mauro: el color de cada cabaña en el calendario de ocupación y el RENGLÓN que ocupa en la
        casilla de cada día (siempre el mismo, esté ocupada o no). Se guardan juntos en `calendario` de la cabaña. -->
   <div class="fila2c">
@@ -139,6 +143,7 @@
 // Regla del 2.0: definiciones primero, suscripción AL FINAL.
 import { db, collection, query, where, getDocs, onSnapshot, doc, getDoc, updateDoc, setDoc, serverTimestamp } from './firebase-init.js';
 import { lugaresDelCalendario, colorValido, PALETA } from './calendario-core.js';
+import { cadaCuanto } from './recambio-core.js';
 import { CV2 } from './nucleo.js';
 import { detallador } from './detalle-vista.js';
 import { fechaDicha } from './detalle-core.js';
@@ -285,7 +290,7 @@ $('btnAgregar').addEventListener('click', () => {
   ['nEs','nPt','nEn','gEs','gPt','gEn','fCapCond','fAmenities','fCalendar'].forEach((i) => { $(i).value = ''; });
   $('bloqueNombre').hidden = false;
   $('avisoEditor').textContent = 'Después de crearla, sus fotos y su descripción se cargan en «Editar el sitio».';
-  $('fCapBase').value = 2; $('fCapMax').value = 2;
+  $('fCapBase').value = 2; $('fCapMax').value = 2; $('fRecambio').value = cadaCuanto();
   $('fOrden').value = cabanas.reduce((m, c) => Math.max(m, Number(c.orden) || 0), 0) + 1;
   // La cabaña nueva toma el primer renglón libre y el color que le toca en la paleta.
   const usadas = new Set(Object.values(lugaresDelCalendario(cabanas)).map((l) => l.fila));
@@ -301,6 +306,7 @@ $('btnAgregar').addEventListener('click', () => {
 window.editar = (id) => {
   const c = cabanas.find((x) => x.id === id);
   editId = id;
+  $('fRecambio').value = cadaCuanto(c);
   $('mTit').textContent = 'Datos · ' + nom(c);
   $('bloqueNombre').hidden = true;
   $('avisoEditor').innerHTML = 'El nombre, la descripción y las fotos de esta cabaña se editan en <a href="./editar.html?c=' + encodeURIComponent(c.id) + '">Editar el sitio</a>.';
@@ -349,6 +355,7 @@ $('mGuardar').addEventListener('click', async () => {
         condicionMax: $('fCapCond').value.trim().slice(0, 160)
       },
       orden: Math.max(1, parseInt($('fOrden').value) || 1),
+      recambioDias: cadaCuanto({ recambioDias: $('fRecambio').value }),
       // Las TARIFAS no se escriben acá (30-nov-2026, tarifas-2): las edita sólo «Tarifas». Si esta pantalla las
       // volviera a escribir, pisaría las temporadas.
       amenities: $('fAmenities').value.split(',').map((x) => x.trim()).filter(Boolean),

@@ -2,7 +2,8 @@
 //  CASAVERDE 2.0 — inventario-core.js
 //  Lo que sabe la pantalla «Inventario» (inventario.html), sin Firebase ni
 //  DOM: así lo prueba `node netlify/pruebas/inventario.mjs`.
-//  Sello: inventario-2 (26-nov-2026: espacios comunes, descripción, estado y mantenimiento)
+//  Sello: inventario-3 (23-dic-2026: `control: false`, lo que no se controla al entrar y al salir)
+//  inventario-2 (26-nov-2026: espacios comunes, descripción, estado y mantenimiento)
 //  inventario-1 (26-nov-2026)
 //
 //  Mauro, 26-nov-2026: «una pestaña dentro de casaverde para la gestión del
@@ -17,7 +18,9 @@
 //
 //  DÓNDE VIVE: `inventarios/{lugar}` (privada, permiso `contenido`), con el id «cabana-c1» o
 //  «espacio-piscina»: { tipo, lugar, items: [...], actualizadoEn, actualizadoPor }. Cada ítem:
-//    { id, item, cantidad, seccion, foto?, descripcion?, estado, revisado?, mantenimiento? }
+//    { id, item, cantidad, seccion, foto?, descripcion?, estado, control?, revisado?, mantenimiento? }
+//    · control        `false` = está en el inventario pero NO en la lista del control ni en la del huésped (heladera, camas,
+//                     muebles: Mauro, 23-dic-2026). Sin el campo, se controla.
 //    · estado         'bien' | 'desgaste' | 'reparar' | 'baja'
 //    · revisado       aaaa-mm-dd de la última vez que alguien lo miró
 //    · mantenimiento  [{ id, fecha, texto, hecho, hechoEn? }]: reparaciones y arreglos anotados
@@ -25,12 +28,12 @@
 //
 //  LA SIMPLE, DERIVADA: de una CABAÑA además se escribe `cabanas/{id}.inventarioBase` =
 //  [{ item, cantidad, categoria }] —lo que leen el control de entrada y de salida (actividades.html)
-//  y «La casa» del huésped—, sin fotos, sin estado y sin lo dado de baja. Nadie la escribe a mano
+//  y «La casa» del huésped—, sin fotos, sin estado, sin lo dado de baja y sin lo marcado `control: false`. Nadie la escribe a mano
 //  (`paraGuardar`), así que no se desincroniza. Una cabaña que todavía sólo tiene la simple (todas,
 //  hasta hoy) se lee igual: sus ítems se acomodan en secciones por su categoría o por su nombre.
 // ════════════════════════════════════════════════════════════
 
-export const SELLO_INVENTARIO = 'inventario-2';
+export const SELLO_INVENTARIO = 'inventario-3';
 
 // Las secciones, en el orden en que se muestran. Las que una cabaña suma por su
 // cuenta («Quincho», «Cuarto de juegos»…) van después, por orden alfabético.
@@ -96,6 +99,11 @@ const PISTAS = [
   ['Living y comedor', /sill[aó]n|silla|mesa\b|almohad[oó]n|mantel|juego de mesa|sof[aá]/],
   ['Dormitorio', /colch[oó]n|perchas|mesa de luz|velador|cortina|mosquitero|placard/],
 ];
+// Lo grande y fijo: nadie se lo lleva ni hace falta contarlo en cada entrada y salida (Mauro, 23-dic-2026).
+const FIJOS = /^(heladera|freezer|cocina (de|a) |campana|aire acond|ventilador de techo|cama\b|camas\b|cucheta|cama-sof|sof[aá]|sill[oó]n|sillas?\b|banquetas?\b|banco\b|mesas?\b|mueble|cajonera|placard|ropero|estanter[ií]a|caj[oó]n-asiento)/;
+/** ¿Un ítem con este nombre va, de entrada, a la lista del control? Es una sugerencia: se cambia en cada ítem. */
+export const seControla = (nombre) => !FIJOS.test(clave(nombre));
+
 /** La sección que mejor le va a un nombre; «Otros» si ninguna pista alcanza. */
 export function sugerirSeccion(nombre) {
   const k = clave(nombre);
@@ -157,7 +165,7 @@ export function leerInventario(fuente, nuevoId = idNuevo) {
     const revisado = fechaOk(x.revisado);
     const mantenimiento = leerMantenimiento(x.mantenimiento, nuevoId);
     out.push({ id, item, cantidad: entero(x.cantidad != null ? x.cantidad : x.cantidadBase), seccion: sec || sugerirSeccion(item),
-      ...(foto ? { foto } : {}), ...(descripcion ? { descripcion } : {}), estado, ...(revisado ? { revisado } : {}),
+      ...(foto ? { foto } : {}), ...(descripcion ? { descripcion } : {}), estado, ...(x.control === false ? { control: false } : {}), ...(revisado ? { revisado } : {}),
       ...(mantenimiento.length ? { mantenimiento } : {}) });
   }
   return out;
@@ -183,9 +191,9 @@ export function agrupar(items) {
   return out;
 }
 
-/** La lista SIMPLE que leen el control y «La casa»: sin fotos, ids ni estado, con la sección como categoría; lo dado de baja no está. */
+/** La lista SIMPLE que leen el control y «La casa»: sin fotos, ids ni estado, con la sección como categoría; lo dado de baja y lo que no se controla no están. */
 export function simplificar(items) {
-  return ordenar(items).filter((x) => x.item && x.estado !== 'baja').map((x) => ({ item: x.item, cantidad: entero(x.cantidad), categoria: x.seccion || 'Otros' }));
+  return ordenar(items).filter((x) => x.item && x.estado !== 'baja' && x.control !== false).map((x) => ({ item: x.item, cantidad: entero(x.cantidad), categoria: x.seccion || 'Otros' }));
 }
 
 /** Lo que se escribe en inventarios/{lugar} (`items`) y, DERIVADA de eso, la simple de una cabaña (`inventarioBase`). */

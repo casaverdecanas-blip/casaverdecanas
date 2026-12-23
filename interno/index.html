@@ -262,7 +262,7 @@ tocanAhora.sort((x, y) => y.atraso - x.atraso);
 const aActividad = (a) => CV2.hrefDe('actividad', a.id, { volver: true });
 
 const limpiezas = acts
-  .filter((a) => !a.hecho && a.reservaId && (a.fase === 'entrada' || a.fase === 'salida')
+  .filter((a) => !a.hecho && a.reservaId && (a.fase === 'entrada' || a.fase === 'salida' || a.fase === 'recambio')
     && !Core.limpiezaLatente(a))
   .sort((x, y) => String(x.fechaVencimiento ?? x.fechaInicio ?? '')
     .localeCompare(String(y.fechaVencimiento ?? y.fechaInicio ?? '')));
@@ -275,10 +275,11 @@ agregar('actividades', 'Limpiezas y controles', 'cleaning_services', './activida
     const cuando = a.fechaVencimiento || a.fechaInicio || '';
     const faltan = cuando ? diasEntre(hoy, cuando) : null;
     return {
-      icono: a.fase === 'salida' ? 'logout' : 'cleaning_services',
+      icono: a.fase === 'salida' ? 'logout' : a.fase === 'recambio' ? 'local_laundry_service' : 'cleaning_services',
       titulo: a.titulo || '(sin título)',
       detalle: a.fase === 'salida'
         ? 'Control de salida — inventario y faltantes'
+        : a.fase === 'recambio' ? (faltan > 0 ? 'Sábanas y toallas limpias · faltan ' + faltan + ' día(s)' : 'Sábanas y toallas limpias · ' + (faltan < 0 ? 'sin responder' : 'es HOY'))
         : (faltan === null ? 'Sin fecha'
           : faltan > 1 ? 'Entra el ' + CV2.fmtFecha(cuando) + ' · faltan ' + faltan + ' días'
           : faltan === 1 ? 'Entra MAÑANA · ' + CV2.fmtFecha(cuando)
