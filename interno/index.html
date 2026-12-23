@@ -21,6 +21,9 @@
   .nov { display:flex; align-items:center; gap:10px; background:#fff;
     border:1px solid var(--linea); border-radius:var(--radio); padding:11px 13px;
     margin:6px 0; box-shadow:var(--sombra); text-decoration:none; color:inherit; }
+  .nov-ren { display:flex; flex-wrap:wrap; align-items:center; background:#fff; border:1px solid var(--linea); border-radius:var(--radio); margin:6px 0; box-shadow:var(--sombra); }
+  .nov-ren > .nov { flex:1; min-width:0; margin:0; border:0; box-shadow:none; padding-right:4px; } .nov-ren > .cv-flecha { margin:0 4px 0 0; }
+  .nov-ren > .cv-pliegue { flex:1 0 100%; padding:2px 14px 14px; }
   .nov:hover { border-color:var(--verde); }
   .nov .ic { flex:none; width:34px; height:34px; border-radius:9px; display:flex;
     align-items:center; justify-content:center; }
@@ -104,6 +107,7 @@ import {
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
 import { Core } from './actividades-core.js';
+import { detallador } from './detalle-vista.js';
 
 CV2.registrarSW();
 // Se apaga el reloj de guardia de arriba apenas se sabe que el módulo corre.
@@ -174,7 +178,10 @@ const agregar = (id, titulo, icono, href, items) => {
   if (items && items.length) bloques.push({ id, titulo, icono, href, items });
 };
 
-const fila = (o) => `
+// La flechita de las tareas: qué está pasando con cada una, sin salir del Inicio (detalle-vista.js, 23-dic-2026). El Inicio se dibuja una vez: se despliega en el lugar.
+const D = detallador({ actividades: () => acts });
+const fila = (o) => (o.act ? `<div class="nov-ren" data-con-detalle>${filaSola(o)}${D.flecha('a:' + o.act, o.titulo)}</div>` : filaSola(o));
+const filaSola = (o) => `
   <a class="nov ${o.tono || 'neutro'}" href="${esc(o.href)}">
     <span class="ic"><span class="material-icons">${esc(o.icono)}</span></span>
     <span class="txt"><b>${esc(o.titulo)}</b>
@@ -279,7 +286,7 @@ agregar('actividades', 'Limpiezas y controles', 'cleaning_services', './activida
       // Urgente desde el día anterior. Antes, con dos o tres días por delante,
       // todavía se puede repartir el trabajo con calma.
       tono: (faltan !== null && faltan <= 1) ? 'urgente' : 'aviso',
-      href: aActividad(a),
+      href: aActividad(a), act: a.id,
       atraso: (faltan !== null && faltan < 0) ? '+' + (-faltan) + ' d' : '',
       nuevo: esNuevo(a.creadoEn), cuando: haceCuanto(a.creadoEn)
     };
@@ -289,7 +296,7 @@ agregar('actividades', 'Faltantes por reponer', 'shopping_cart', './actividades.
   faltantes.map((a) => ({
     icono: 'shopping_cart', titulo: a.titulo || '(sin título)',
     detalle: a.gastoMovimientoId ? 'Gasto ya registrado en Dinero' : 'Falta registrar el gasto',
-    tono: a.gastoMovimientoId ? 'neutro' : 'aviso', href: aActividad(a)
+    tono: a.gastoMovimientoId ? 'neutro' : 'aviso', href: aActividad(a), act: a.id
   })));
 
 agregar('actividades', 'Atrasadas hace rato', 'history', './actividades.html',
@@ -301,7 +308,7 @@ agregar('actividades', 'Atrasadas hace rato', 'history', './actividades.html',
         ? 'última vez ' + CV2.fmtFecha(x.a.ultimaRealizacion) +
           (x.a.ultimaRealizacionNombre ? ' (' + x.a.ultimaRealizacionNombre + ')' : '')
         : 'nunca se hizo'),
-    tono: 'urgente', href: aActividad(x.a),
+    tono: 'urgente', href: aActividad(x.a), act: x.a.id,
     atraso: '+' + x.atraso + ' d'
   })), 6, './actividades.html'));
 
@@ -318,14 +325,14 @@ const hoyItems = vencidas.map((a) => ({
   icono: a.reservaId ? 'cleaning_services' : 'priority_high',
   titulo: a.titulo || '(sin título)',
   detalle: a.fechaVencimiento < hoy ? 'Vencida el ' + CV2.fmtFecha(a.fechaVencimiento) : 'Vence hoy',
-  tono: 'urgente', href: aActividad(a),
+  tono: 'urgente', href: aActividad(a), act: a.id,
   nuevo: esNuevo(a.creadoEn), cuando: ''
 })).concat(tocanAhora.map((x) => ({
   icono: 'autorenew',
   titulo: x.a.titulo || '(sin título)',
   detalle: (x.atraso === 0 ? 'Toca hacerla hoy' : 'Atrasada ' + x.atraso + ' día(s)') +
     ' · cada ' + x.ciclo + ' días',
-  tono: x.atraso === 0 ? 'aviso' : 'urgente', href: aActividad(x.a)
+  tono: x.atraso === 0 ? 'aviso' : 'urgente', href: aActividad(x.a), act: x.a.id
 })));
 
 agregar('actividades', 'Necesitan atención hoy', 'checklist', './actividades.html',
@@ -354,7 +361,7 @@ agregar('actividades', 'Pendientes del equipo', 'assignment', './actividades.htm
       icono: mia ? 'person' : (nadie ? 'person_add' : 'groups'),
       titulo: a.titulo || '(sin título)',
       detalle: (madre ? madre + ' · ' : '') + (mia ? 'La tenés vos' : nadie ? 'Sin responsable: ¿te encargás?' : 'Con responsable'),
-      tono: mia ? 'ok' : (a.prioridad === 'rojo' ? 'urgente' : 'neutro'), href: aActividad(a)
+      tono: mia ? 'ok' : (a.prioridad === 'rojo' ? 'urgente' : 'neutro'), href: aActividad(a), act: a.id
     };
   }), 12, './actividades.html'));
 
@@ -383,7 +390,7 @@ try {
       detalle: (Number(a.recurrenciaDias) > 0
         ? 'Cada ' + a.recurrenciaDias + ' días'
         : (a.fechaVencimiento ? 'Vence el ' + CV2.fmtFecha(a.fechaVencimiento) : 'Sin fecha')),
-      tono: 'neutro', href: aActividad(a)
+      tono: 'neutro', href: aActividad(a), act: a.id
     })), 6, './actividades.html'));
 } catch (e) { console.warn('destacadas', e); }
 
@@ -700,6 +707,7 @@ $('cuerpo').innerHTML = bloques.length
       <b>Todo al día.</b><br>
       <span style="font-size:.88rem;">No hay nada urgente ni mensajes sin leer.</span>
     </div>`;
+D.enganchar($('cuerpo'));
 
 // Pedidos para mí + (dentro de la APK) agenda de avisos del teléfono. Si las reglas aún no están publicadas, no rompe nada.
 try {

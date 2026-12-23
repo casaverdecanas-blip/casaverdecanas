@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CasaVerde 2.0 · Tareas de hoy</title>
-<!-- hoy.html — qué se esperaba hacer hoy y qué pasó con cada cosa. Sello: hoy-1 (23-dic-2026).
+<!-- hoy.html — qué se esperaba hacer hoy y qué pasó con cada cosa. Sello: hoy-2 (23-dic-2026): la flechita con el detalle. hoy-1 (23-dic-2026).
      Los avisos del teléfono (9:00 y 18:00, avisos-app.js) abren acá. La cuenta vive en hoy-core.js; lo que se escribe, en Core.responderDia. -->
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 <link rel="stylesheet" href="design-system.css">
@@ -13,7 +13,9 @@
 <meta name="theme-color" content="#2d5a27">
 <style>
   .tarea { background:#fff; border:1px solid var(--linea); border-radius:var(--radio); padding:14px; margin:10px 0; box-shadow:var(--sombra); }
-  .tarea h3 { margin:0; font-size:1.02rem; }
+  .tarea h3 { margin:0; font-size:1.02rem; flex:1; min-width:0; }
+  .tarea .cab, .dicho .cab { display:flex; align-items:center; gap:8px; }
+  .dicho .cab > div { flex:1; min-width:0; }
   .tarea .de { color:var(--gris); font-size:.82rem; margin:3px 0 0; }
   .tarea .tarde { color:#8a4b00; font-weight:600; }
   .resp { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
@@ -45,6 +47,7 @@ import { CV2 } from './nucleo.js';
 import { Core } from './actividades-core.js';
 import * as H from './hoy-core.js';
 import { sincronizar } from './avisos-app.js';
+import { detallador } from './detalle-vista.js';
 
 CV2.registrarSW();
 window.__cvArranco = true;
@@ -57,14 +60,16 @@ const alTelefono = () => { if (window.CasaNativa) sincronizar(u, hoy(), acts).th
 const notas = {};   // id → comentario a medio escribir
 
 const hoy = () => CV2.hoyISO();
+const D = detallador({ actividades: () => acts, nombres: () => Object.fromEntries(equipo.map((x) => [x.uid, x.nombre])) });
 const rutaDe = (it) => { const r = []; let p = acts.find((x) => x.id === it.parentId); for (let g = 0; p && g < 6; g++) { r.unshift(p.titulo); p = acts.find((x) => x.id === p.parentId); } return r.join(' › '); };
 
 function tarjeta(t) {
   const cuando = t.atraso === 0 ? 'Para hoy' : t.atraso === 1 ? 'Sin respuesta desde ayer' : 'Sin respuesta desde el ' + CV2.fmtFecha(t.dia);
   // La limpieza de entrada pide antes el control del inventario: se termina en Actividades, como siempre.
   const control = Core.esLimpiezaEntrada(t) && !t.controlEntradaHecho;
-  return `<article class="tarea" data-id="${esc(t.id)}"><h3>${esc(t.titulo || 'Sin título')}</h3>
+  return `<article class="tarea" data-id="${esc(t.id)}"><div class="cab"><h3>${esc(t.titulo || 'Sin título')}</h3>${D.flecha('a:' + t.id, t.titulo)}</div>
     <p class="de">${[rutaDe(t), t.hora && 'a las ' + t.hora].filter(Boolean).map((x) => esc(x) + ' · ').join('')}<span class="${t.atraso ? 'tarde' : ''}">${esc(cuando)}</span></p>
+    ${D.pliegue('a:' + t.id)}
     <input type="text" maxlength="200" placeholder="Comentario (si hace falta)" aria-label="Comentario" value="${esc(notas[t.id] || '')}">
     ${eligiendo === t.id
       ? `<p style="margin:12px 0 0;"><b>¿Quién la hizo?</b></p><div class="quien">${equipo.filter((x) => x.uid !== u.uid).map((x) => `<button type="button" data-quien="${esc(x.uid)}">${esc(x.nombre)}</button>`).join('')}
@@ -80,14 +85,14 @@ function tarjeta(t) {
 function pintar() {
   if (!cargado || guardando) return;
   const foco = document.activeElement;
-  if (foco && foco.matches && foco.matches('.tarea input')) return;   // no se le borra a quien escribe
+  if (D.escribiendo() || (foco && foco.matches && foco.matches('.tarea input'))) return;   // no se le borra a quien escribe
   const faltan = H.sinResponder(acts, u.uid, hoy()), dichas = H.respondidas(acts, u.uid, hoy());
   $('sub').textContent = faltan.length
     ? (faltan.length === 1 ? 'Queda 1 sin responder. ' : 'Quedan ' + faltan.length + ' sin responder. ') + 'Con que conteste una persona alcanza.'
     : 'Todo respondido por hoy.';
   $('lista').innerHTML = faltan.map(tarjeta).join('') || '<div class="vacio"><span class="material-icons">task_alt</span><br>No falta ninguna respuesta.</div>';
   $('tDichas').hidden = !dichas.length;
-  $('dichas').innerHTML = dichas.map((a) => `<div class="dicho">${esc(a.titulo)}<small>${esc(H.textoRespuesta(a.respuestaDia))}</small></div>`).join('');
+  $('dichas').innerHTML = dichas.map((a) => `<div class="dicho"><div class="cab"><div>${esc(a.titulo)}<small>${esc(H.textoRespuesta(a.respuestaDia))}</small></div>${D.flecha('a:' + a.id, a.titulo)}</div>${D.pliegue('a:' + a.id)}</div>`).join('');
 }
 
 async function responder(id, r, boton) {
@@ -100,7 +105,8 @@ async function responder(id, r, boton) {
   guardando = false; pintar(); setTimeout(alTelefono, 1500);
 }
 
-$('lista').addEventListener('input', (e) => { const t = e.target.closest('.tarea'); if (t) notas[t.dataset.id] = e.target.value; });
+D.enganchar(document.querySelector('.contenedor'), pintar);
+$('lista').addEventListener('input', (e) => { const t = e.target.closest('.tarea'); if (t && !e.target.closest('.cv-pliegue')) notas[t.dataset.id] = e.target.value; });
 $('lista').addEventListener('focusout', () => setTimeout(pintar, 500));
 $('lista').addEventListener('click', (e) => {
   const b = e.target.closest('button'), t = e.target.closest('.tarea'); if (!b || !t) return;

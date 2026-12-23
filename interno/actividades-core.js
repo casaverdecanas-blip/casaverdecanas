@@ -4,7 +4,9 @@
 //  ciclo con reprogramación de recurrentes y HONORARIOS
 //  PROPORCIONALES. Diseño heredado del v5.2 del sistema viejo,
 //  reescrito limpio. Fuente única: /sesiones/ y /honorarios/.
-//  Sello: core-5 (23-dic-2026) — responderDia: hecha (por mí o por otra
+//  Sello: core-6 (23-dic-2026) — anotarCompra y anotarDetalle: lo que se
+//  escribe en la flechita de cada ítem, desde acá o desde Timón.
+//  core-5 (23-dic-2026) — responderDia: hecha (por mí o por otra
 //  persona), no hace falta, o queda para mañana (la pantalla hoy.html).
 //  core-4 (23-dic-2026) — cobra honorarios sólo la actividad que lo
 //  tiene marcado (`cobraHonorario`).
@@ -16,7 +18,7 @@ import {
   db, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
   collection, query, where, limit, or, and,
   getAggregateFromServer, sum,
-  serverTimestamp, Timestamp, arrayUnion, arrayRemove, runTransaction
+  serverTimestamp, Timestamp, arrayUnion, arrayRemove, runTransaction, deleteField
 } from './firebase-init.js';
 
 export const Core = {};
@@ -64,6 +66,20 @@ Core.tildarCompra = (actId, txt, tildado) => updateDoc(doc(db, 'actividades', ac
   comprados: tildado ? arrayUnion(txt) : arrayRemove(txt),
   actualizadoEn: serverTimestamp()
 });
+
+// Lo que se aclara de una cosa para comprar (core-6): qué marca, qué medida, para qué. Vive en `notasCompra`, un MAPA por el texto de la cosa,
+// como `comprados`: dos personas anotando cosas distintas no se pisan. Con `merge`, un punto en el texto no parte la clave.
+Core.anotarCompra = (actId, txt, nota) => {
+  const v = String(nota || '').trim().slice(0, 2000);
+  return setDoc(doc(db, 'actividades', actId), { notasCompra: { [txt]: v || deleteField() }, actualizadoEn: serverTimestamp() }, { merge: true });
+};
+// El detalle de una actividad. En una compra la descripción es la LISTA: por acá no se toca.
+Core.anotarDetalle = async (actId, texto) => {
+  const ref = doc(db, 'actividades', actId), s = await getDoc(ref);
+  if (!s.exists()) throw new Error('esa actividad ya no está');
+  if (s.data().esCompra) throw new Error('en una compra, la descripción es la lista');
+  return updateDoc(ref, { detalle: String(texto || '').trim().slice(0, 2000), actualizadoEn: serverTimestamp() });
+};
 
 // «Quitar las realizadas» (core-5, Mauro, 23-dic-2026): saca de la lista lo ya
 // comprado y lo guarda en `compradosAntes` (no se pierde el registro). Si no

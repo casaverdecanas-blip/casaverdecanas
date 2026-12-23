@@ -1,11 +1,16 @@
-// pendientes.js — Lo que en Casa Verde espera a alguien, para mostrarlo en Timón. Sello: pendientes-1 (23-dic-2026).
+// pendientes.js — Lo que en Casa Verde espera a alguien, para mostrarlo en Timón. Sello: pendientes-2 (23-dic-2026): `lista`, cuáles son.
+// pendientes-1 (23-dic-2026).
 // Mauro, 23-dic-2026: «Timón tiene que coordinar y levantar todas las informaciones de Casa Verde también. Para el caso de los que tenemos la
 // aplicación de Timón, la aplicación de Casa Verde es un accesorio».
 //
-// Se entrega por conector-1.js (Dia.pendientes). Cada renglón es { id, titulo, detalle, href, urgente } y se resuelve en SU pantalla: acá no se
+// Se entrega por conector-1.js (Dia.pendientes). Cada renglón es { id, titulo, detalle, href, urgente, lista } (`lista`: cuáles son,
+// para la flechita) y se resuelve en SU pantalla: acá no se
 // escribe nada. Sólo se pregunta lo que la persona puede leer (las mismas llaves que el menú) y si una lectura falla, las demás salen igual.
-// Las cuentas no se copian: el hueco libre es CV2.huecoDelPedido y el vencimiento, CV2.estadoDelPago. Sin montos ni datos de huéspedes.
+// Las cuentas no se copian: el hueco libre es CV2.huecoDelPedido y el vencimiento, CV2.estadoDelPago. Sin montos, teléfonos ni correos.
 
+const corto = (t, n = 110) => { const s = String(t || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+const dm = (iso) => (/^\d{4}-\d{2}-\d{2}/.test(String(iso ?? '')) ? Number(iso.slice(8, 10)) + '/' + Number(iso.slice(5, 7)) : '');
+const CAMPO = { checkIn: 'la entrada', checkOut: 'la salida', cabanaId: 'la cabaña', estado: 'el estado', adultos: 'cuántos son', ninos: 'los chicos', bebes: 'los bebés', horaEntrada: 'la hora de entrada', horaSalida: 'la hora de salida', llegadaEstimada: 'a qué hora llegan' };
 const cuantas = (n, una, varias) => (n === 1 ? '1 ' + una : n + ' ' + varias);
 
 export async function pendientes({ mod, CV2 }, quien, hoy) {
@@ -27,26 +32,26 @@ export async function pendientes({ mod, CV2 }, quien, hoy) {
     plata ? leer('honorarios', 'estado', 'pendiente') : leer('honorarios', 'uid', quien.uid),
     plata ? leer('liquidaciones') : nada,
   ]);
-  const out = [], poner = (id, titulo, href, detalle = '', urgente = false) => out.push({ id, titulo, detalle, href, urgente });
+  const out = [], poner = (id, titulo, href, detalle = '', urgente = false, lista = []) => out.push({ id, titulo, detalle, href, urgente, lista: lista.filter(Boolean).slice(0, 8) });
 
   const vence = pagar.filter((p) => p.estado !== 'pagado').map((p) => ({ p, est: CV2 ? CV2.estadoDelPago(p.vence, hoy) : '' })).filter((x) => x.est === 'vencido' || x.est === 'pronto')
     .sort((a, b) => String(a.p.vence).localeCompare(String(b.p.vence)));
-  for (const { p, est } of vence) poner('pagar:' + p.id, 'Pagar ' + (p.concepto || 'una cuenta'), 'por-pagar.html', (est === 'vencido' ? 'Venció el ' : 'Vence el ') + Number(p.vence.slice(8)) + '/' + Number(p.vence.slice(5, 7)), est === 'vencido');
+  for (const { p, est } of vence) poner('pagar:' + p.id, 'Pagar ' + (p.concepto || 'una cuenta'), 'por-pagar.html', (est === 'vencido' ? 'Venció el ' : 'Vence el ') + Number(p.vence.slice(8)) + '/' + Number(p.vence.slice(5, 7)), est === 'vencido', [corto(p.nota || p.detalle)]);
   const darf = liq.filter((l) => !l.darf?.pagado);
-  if (darf.length) poner('darf', cuantas(darf.length, 'impuesto de Airbnb sin pagar', 'impuestos de Airbnb sin pagar'), 'fiscal.html', '', darf.some((l) => (l.fecha ?? '') < hoy));
-  if (resp.length) poner('respuestas', cuantas(resp.length, 'consulta por contestar', 'consultas por contestar'), 'respuestas.html', 'Con la respuesta ya escrita', true);
-  if (suger.length) poner('sugerencias', cuantas(suger.length, 'sugerencia de un huésped sin leer', 'sugerencias de huéspedes sin leer'), 'recuerdos.html');
-  if (cambios.length) poner('cambios', cuantas(cambios.length, 'cambio de reserva por confirmar', 'cambios de reservas por confirmar'), 'reservas.html');
+  if (darf.length) poner('darf', cuantas(darf.length, 'impuesto de Airbnb sin pagar', 'impuestos de Airbnb sin pagar'), 'fiscal.html', '', darf.some((l) => (l.fecha ?? '') < hoy), darf.map((l) => (l.fecha ? 'Pago del ' + dm(l.fecha) : '')));
+  if (resp.length) poner('respuestas', cuantas(resp.length, 'consulta por contestar', 'consultas por contestar'), 'respuestas.html', 'Con la respuesta ya escrita', true, resp.map((r) => corto([r.para, r.consulta].filter(Boolean).join(': '))));
+  if (suger.length) poner('sugerencias', cuantas(suger.length, 'sugerencia de un huésped sin leer', 'sugerencias de huéspedes sin leer'), 'recuerdos.html', '', false, suger.map((s) => corto([s.nombre, s.texto].filter(Boolean).join(': '))));
+  if (cambios.length) poner('cambios', cuantas(cambios.length, 'cambio de reserva por confirmar', 'cambios de reservas por confirmar'), 'reservas.html', '', false, cambios.map((c) => corto([[c.clienteNombre, dm(c.checkIn)].filter(Boolean).join(', '), 'cambia ' + (Object.keys(c.cambios || {}).map((k) => CAMPO[k] || k).join(', ') || 'algo') + (c.motivo ? ' (' + c.motivo + ')' : '')].filter(Boolean).join(': '), 200)));
   const acuerdos = new Set(presup.map((r) => r.grupoId || r.id)).size;   // un acuerdo con tres cabañas es UN presupuesto
-  if (acuerdos) poner('presupuestos', cuantas(acuerdos, 'presupuesto sin confirmar', 'presupuestos sin confirmar'), 'reservas.html');
+  if (acuerdos) poner('presupuestos', cuantas(acuerdos, 'presupuesto sin confirmar', 'presupuestos sin confirmar'), 'reservas.html', '', false, [...new Map(presup.map((r) => [r.grupoId || r.id, r])).values()].map((r) => corto([r.clienteNombre, r.checkIn ? 'del ' + dm(r.checkIn) + ' al ' + dm(r.checkOut) : ''].filter(Boolean).join(', '))));
   if (pedidos.length && CV2) {
     const [ocup, cabs] = await Promise.all([leer('disponibilidad'), leer('cabanas')]);
     const con = pedidos.filter((p) => CV2.huecoDelPedido(p, ocup, cabs, hoy));
-    if (con.length) poner('alquiler', cuantas(con.length, 'pedido de alquiler con lugar libre', 'pedidos de alquiler con lugar libre'), 'pedidos-alquiler.html', 'De Facebook');
+    if (con.length) poner('alquiler', cuantas(con.length, 'pedido de alquiler con lugar libre', 'pedidos de alquiler con lugar libre'), 'pedidos-alquiler.html', 'De Facebook', false, con.map((p) => corto(p.texto, 160)));
   }
-  if (recuerdos.length) poner('recuerdos', cuantas(recuerdos.length, 'recuerdo por revisar', 'recuerdos por revisar'), 'recuerdos.html');
+  if (recuerdos.length) poner('recuerdos', cuantas(recuerdos.length, 'recuerdo por revisar', 'recuerdos por revisar'), 'recuerdos.html', '', false, recuerdos.map((r) => corto([r.nombre, r.texto].filter(Boolean).join(': '))));
   const deben = hon.filter((h) => h.estado !== 'pagado');
-  if (deben.length) poner('honorarios', plata ? cuantas(deben.length, 'cobro del equipo por pagar', 'cobros del equipo por pagar') : cuantas(deben.length, 'cobro tuyo pendiente', 'cobros tuyos pendientes'), 'honorarios.html');
+  if (deben.length) poner('honorarios', plata ? cuantas(deben.length, 'cobro del equipo por pagar', 'cobros del equipo por pagar') : cuantas(deben.length, 'cobro tuyo pendiente', 'cobros tuyos pendientes'), 'honorarios.html', '', false, deben.map((h) => corto([plata ? h.nombre : '', h.concepto].filter(Boolean).join(': '))));
   return out;
 }
 

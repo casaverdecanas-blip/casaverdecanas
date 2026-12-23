@@ -509,3 +509,19 @@ dialog::backdrop { background: rgba(20, 30, 18, .45); }
 .cv-rep-seg button.activo { background: var(--verde); border-color: var(--verde); color: #fff; font-weight: 600; }
 
 @media print { .cv-pestanas { display: none; } }
+
+/* La flechita que despliega el detalle debajo del renglón (detalle-vista.js, 23-dic-2026): la misma en todas las listas. */
+.cv-flecha { flex: none; width: 44px; min-height: 44px; margin: 0 -8px 0 0; padding: 0; border: 0; background: transparent; color: var(--gris); display: grid; place-items: center; cursor: pointer; }
+.cv-flecha .material-icons { font-size: 24px; transition: transform .15s; }
+.cv-flecha[aria-expanded="true"] .material-icons { transform: rotate(180deg); }
+.cv-flecha:focus-visible { outline: 3px solid #7fb37a; outline-offset: -2px; border-radius: 10px; }
+.cv-pliegue { padding: 2px 2px 12px; font-size: .9rem; line-height: 1.45; overflow-wrap: anywhere; }
+.cv-pliegue p { margin: 5px 0; }
+.cv-pliegue p > span { color: var(--gris); }
+.cv-pliegue ul { margin: 6px 0; padding-left: 20px; }
+.cv-pliegue-texto { white-space: pre-line; margin: 4px 0 8px; }
+.cv-pliegue label { display: block; font-size: .85rem; color: var(--gris); }
+.cv-pliegue textarea { display: block; width: 100%; margin: 5px 0 8px; font: inherit; font-size: 1rem; }
+.cv-pliegue .btn { margin-bottom: 6px; }
+.cv-pliegue > a:last-child { display: flex; width: fit-content; align-items: center; min-height: 44px; color: var(--verde); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .cv-flecha .material-icons { transition: none; } }

@@ -19,7 +19,7 @@ const ofreceCore = lista("Core"), ofreceCV2 = lista("CV2");
 prueba("dice su contrato: conector-1", () => assert.match(con, /export const CONTRATO = 'conector-1';/));
 prueba("ofrece lo que usa Tiempos hoy", () => {
   for (const n of ["consultaActividades", "limpiezaLatente", "iniciar", "finalizar", "tildar",
-    "itemsDeCompra", "compradosDe", "tildarCompra", "quitarComprados", "responderDia"]) assert.ok(ofreceCore.includes(n), n);
+    "itemsDeCompra", "compradosDe", "tildarCompra", "quitarComprados", "responderDia", "anotarCompra", "anotarDetalle"]) assert.ok(ofreceCore.includes(n), n);
   for (const n of ["subirImagen", "comprimirImagen", "NETLIFY"]) assert.ok(ofreceCV2.includes(n), n);
 });
 prueba("cada cosa del motor que ofrece existe en actividades-core.js", () => {
@@ -42,11 +42,13 @@ prueba("cada cosa de Dia existe", () => { for (const n of lista("Dia")) assert.o
   prueba("  quien no tiene permisos sólo pide los pedidos y lo suyo", () => assert.deepEqual([...new Set(pedidas)].sort(), ["cabanas", "disponibilidad", "honorarios", "pedidos_alquiler"]));
   prueba("  avisa Timón mientras su fecha no pasó; sin fecha, avisa Casa Verde", () => { assert.ok(Dia.avisaTimon({ timon: { hasta: "2026-12-29" } }, "2026-12-23")); assert.ok(!Dia.avisaTimon({ timon: { hasta: "2026-12-22" } }, "2026-12-23")); assert.ok(!Dia.avisaTimon({}, "2026-12-23")); assert.ok(!Dia.avisaTimon(null, "2026-12-23")); });
 }
+const Det = await import("../../interno/detalle-core.js");
+prueba("cada cosa de Detalle existe", () => { for (const n of lista("Detalle")) assert.equal(typeof Det[n], "function", "falta Detalle." + n); });
 prueba("la app de Casa Verde se calla ANTES de programar nada cuando avisa Timón", () => { const a = leer("avisos-app.js"); assert.ok(a.indexOf("avisaTimon(eu.data()") > 0 && a.indexOf("avisaTimon(eu.data()") < a.indexOf("agendaDelDia(actividades, u.uid")); });
 prueba("sólo importa archivos de Casa Verde, y en diferido", () => {
   assert.doesNotMatch(con, /^import /m);
   const imps = [...con.matchAll(/import\('([^']+)'\)/g)].map((m) => m[1]).sort();
-  assert.deepEqual(imps, ["./actividades-core.js", "./firebase-init.js", "./hoy-core.js", "./nucleo.js", "./pendientes.js", "./recorridos-core.js"]);
+  assert.deepEqual(imps, ["./actividades-core.js", "./detalle-core.js", "./firebase-init.js", "./hoy-core.js", "./nucleo.js", "./pendientes.js", "./recorridos-core.js"]);
 });
 
 prueba("compras (core-3): una por línea; sin líneas, el título es la cosa; lo que no es compra, nada", () => {

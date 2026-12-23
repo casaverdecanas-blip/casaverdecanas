@@ -110,6 +110,9 @@
   .compra-lista { margin-top: 8px; border-top: 1px dashed var(--linea); padding-top: 6px; }
   .compra-it { display: flex; align-items: center; gap: 9px; min-height: 40px;
     font-size: .87rem; cursor: pointer; }
+  .compra-cab { display: flex; align-items: center; gap: 6px; }
+  .compra-cab .compra-it { flex: 1; min-width: 0; min-height: 44px; }
+  .compra-ren .cv-pliegue { padding-left: 29px; }
   .compra-it input { width: 20px; height: 20px; flex: none; margin: 0; }
   .compra-it.ya span { text-decoration: line-through; color: var(--gris); }
 
@@ -466,6 +469,8 @@ import {
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
 import { Core } from './actividades-core.js';
+import { datosDe, textoDe } from './detalle-core.js';
+import { detallador } from './detalle-vista.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -689,6 +694,12 @@ function rutaDe(it) {
   return partes;
 }
 
+// Un renglón de compra, igual en las dos listas: la casilla marca comprado y la flechita despliega de qué se trata (detalle-vista.js, 23-dic-2026).
+const D = detallador({ actividades: () => Object.values(byId), abrirCon: (id) => (detalleAbierto === id ? '' : '<a href="./actividades.html?a=' + encodeURIComponent(id) + '" onclick="event.preventDefault();abrirDetalle(\'' + esc(id) + '\')">Abrir la compra entera</a>') });
+const compraHTML = (it, t, cp) => '<div class="compra-ren"><div class="compra-cab"><label class="compra-it' + (cp.has(t) ? ' ya' : '') + '">'
+  + '<input type="checkbox" data-item="' + esc(it.id) + '" data-txt="' + esc(t) + '"' + (cp.has(t) ? ' checked' : '') + '>'
+  + '<span>' + esc(t) + '</span></label>' + D.flecha('c:' + it.id + '|' + t, t) + '</div>' + D.pliegue('c:' + it.id + '|' + t) + '</div>';
+
 function renderCompras(cont) {
   const compras = Object.values(byId).filter((it) => it.esCompra && !it.hecho);
   const porLugar = {};
@@ -725,10 +736,7 @@ function renderCompras(cont) {
       const cp = compradosDe(it);
       if (!its.length) return;
       h += '<div class="cmp-act">'
-        + its.map((t) => '<label class="compra-it' + (cp.has(t) ? ' ya' : '') + '">'
-          + '<input type="checkbox" data-item="' + esc(it.id) + '" data-txt="' + esc(t) + '"'
-          + (cp.has(t) ? ' checked' : '') + '>'
-          + '<span>' + esc(t) + '</span></label>').join('')
+        + its.map((t) => compraHTML(it, t, cp)).join('')
         // De dónde viene, con la ruta entera: proyecto › … › lista. Sin esto,
         // una lista consolidada es un montón de palabras sin contexto y no se
         // sabe a quién preguntarle.
@@ -765,6 +773,7 @@ function renderCompras(cont) {
 }
 
 function render() {
+  if (D.escribiendo()) return;   // no se le borra a quien está escribiendo un detalle: se redibuja al salir del cuadro
   renderBanner();
   // La papelera se repinta con todo lo demás: si otro elimina o habilita algo
   // mientras la ventana está abierta, la lista lo muestra sin cerrar nada.
@@ -844,10 +853,7 @@ function listaCompraHTML(it) {
   }
   const cp = compradosDe(it);
   return '<div class="compra-lista">'
-    + its.map((t) => '<label class="compra-it' + (cp.has(t) ? ' ya' : '') + '">'
-      + '<input type="checkbox" data-item="' + esc(it.id) + '" data-txt="' + esc(t) + '"'
-      + (cp.has(t) ? ' checked' : '') + '>'
-      + '<span>' + esc(t) + '</span></label>').join('')
+    + its.map((t) => compraHTML(it, t, cp)).join('')
     + '</div>'
     + (!it.hecho && its.some((t) => cp.has(t)) ? '<button type="button" class="btn" style="margin-top:8px;" onclick="quitarRealizadas(\'' + esc(it.id) + '\')">Quitar las realizadas</button>' : '');
 }
@@ -1065,18 +1071,11 @@ window.abrirDetalle = (id) => {
         + (i === 0 ? '📁 ' : '') + esc(a.titulo || a.id) + '</span><span class="sep">›</span>').join('')
     : '<span class="proy">📁 Proyecto</span>';
 
-  const partes = [s.t];
-  if (it.detalle && !it.esCompra) partes.push(esc(it.detalle));
-  if (it.ultimaRealizacion) partes.push('última vez ' + CV2.fmtFecha(it.ultimaRealizacion)
-    + (it.ultimaRealizacionNombre ? ' (' + esc(it.ultimaRealizacionNombre) + ')' : ''));
-  if (!(it.recurrenciaDias > 0) && it.fechaVencimiento && !s.t.startsWith('Vence') && s.t !== 'Vencida') {
-    partes.push('vence ' + CV2.fmtFecha(it.fechaVencimiento));
-  }
-  if (it.hora) partes.push('a las ' + esc(it.hora)
-    + (it.duracionHoras ? ' · ' + CV2.fmtHM(it.duracionHoras) : ''));
-  partes.push('<span id="hrs-' + id + '">'
-    + (horasCache[id] != null ? CV2.fmtHM(horasCache[id]) + ' registradas' : '…') + '</span>');
-  $('dResumen').innerHTML = partes.join(' · ');
+  // Lo mismo que despliega la flechita en las demás listas, armado en un solo lugar (detalle-core.js); la ruta ya está arriba.
+  const partes = [esc(s.t), '<span id="hrs-' + id + '">' + (horasCache[id] != null ? CV2.fmtHM(horasCache[id]) + ' registradas' : '…') + '</span>'];
+  $('dResumen').innerHTML = partes.join(' · ')
+    + '<div class="cv-pliegue">' + (textoDe(it) ? '<div class="cv-pliegue-texto">' + esc(textoDe(it)) + '</div>' : '')
+    + datosDe(it, { porId: byId, hoy: CV2.hoyISO() }).filter((d) => d.k !== 'Es parte de').map((d) => '<p><span>' + esc(d.k) + '</span> ' + esc(d.v) + '</p>').join('') + '</div>';
 
   const chips = [];
   if ((it.recurrenciaDias ?? 0) > 0) chips.push('<span class="cv-mini">↻ cada ' + it.recurrenciaDias + ' días</span>');
@@ -1636,7 +1635,10 @@ async function tildarItem(actId, txt, tildado) {
 // El MISMO oyente en los dos lugares donde aparece la lista: la vista de
 // compras y el detalle. Ponerlo solo en el árbol dejaba las casillas del
 // modal sin hacer nada — se tildaban en pantalla y no se guardaba.
+D.enganchar($('arbol'), render);
+D.enganchar($('mDetalle'), render);
 ['arbol', 'mDetalle'].forEach((cont) => {
+  $(cont).addEventListener('focusout', (ev) => { if (ev.target.matches('[data-pliegue-texto]')) setTimeout(render, 400); });
   $(cont).addEventListener('change', (ev) => {
     const c = ev.target.closest('[data-item]');
     if (!c) return;
