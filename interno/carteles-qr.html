@@ -70,6 +70,15 @@
   .pisc .pie small { display:block; font-size:1.4cqw; font-weight:400; }
   .pisc .pie b { font-family:Fraunces,Georgia,serif; font-size:2.2cqw; }
 
+  /* El de la cámara: media hoja, como los de la heladera. */
+  .carta.cam .cuerpo { position:absolute; inset:0 0 4.3cqw; display:grid; grid-template-columns:33cqw 1fr; gap:4cqw; align-items:center; padding:3cqw 4.5cqw; }
+  .carta.cam svg { width:100%; height:auto; display:block; }
+  .carta.cam h2 { font-size:13cqw; line-height:1; margin:0; }
+  .carta.cam .sub { font-family:Fraunces,Georgia,serif; font-weight:600; font-size:4.6cqw; line-height:1.12; color:#b86d4c; margin:1cqw 0 0; }
+  .carta.cam .ot { font-size:2.5cqw; line-height:1.3; color:#59644f; margin:1cqw 0 0; }
+  .carta.cam .dato { border-top:.25cqw solid #e0d5b8; margin-top:2.4cqw; padding-top:2.2cqw; font-size:2.6cqw; font-weight:700; line-height:1.25; }
+  .carta.cam .dato + .ot { font-size:2cqw; margin-top:.6cqw; }
+
   @page { size:A4 portrait; margin:8mm; }
   @page piscina { size:A4 landscape; margin:8mm; }
   @media print {
@@ -98,7 +107,7 @@
       <a class="btn" href="recuerdos.html"><span class="material-icons">arrow_back</span> Huéspedes y recuerdos</a>
     </div>
     <p class="ayuda" style="margin-top:6px;">
-      El de la <b>piscina en decantación</b>, en una hoja A4 acostada, y uno con QR por alojamiento, de media hoja A4 (dos por hoja), con el portugués primero y el español y el inglés debajo de cada línea. El código lleva la clave de ESE alojamiento: abre su guía, el parrillero y el libro de visitas.
+      El de la <b>piscina en decantación</b>, en una hoja A4 acostada; uno con QR por alojamiento, de media hoja A4 (dos por hoja), y el de la <b>cámara de la entrada</b>, también de media hoja. Todos con el portugués primero y el español y el inglés debajo. El código lleva la clave de ESE alojamiento: abre su guía, el parrillero y el libro de visitas.
       La clave se arma acá cada vez, con tu sesión: no está escrita en el cartel ni en ningún archivo.</p>
     <div class="barra-acciones">
       <button class="btn btn-primario" id="btnImprimir"><span class="material-icons">print</span> Imprimir o guardar en PDF</button>
@@ -243,6 +252,30 @@ function piscina() {
     </div></div>`;
 }
 
+function camara() {
+  return `<div class="item">
+    <div class="ctl"><label><input type="checkbox" checked data-imp="camara"> Imprimir el de la cámara de la entrada</label></div>
+    <div class="carta cam">
+      <div class="cuerpo">
+        <svg viewBox="0 0 300 300" role="img" aria-label="Una cámara que sonríe"><circle cx="150" cy="150" r="140" fill="#e4f3f8" stroke="#225b38" stroke-width="10"/>
+        <path d="M112 92l14 -24h48l14 24" fill="#f3c14b" stroke="#225b38" stroke-width="9" stroke-linejoin="round"/>
+        <rect x="56" y="90" width="188" height="132" rx="28" fill="#fffaf0" stroke="#225b38" stroke-width="9"/>
+        <g fill="#4fb6d8" stroke="#225b38" stroke-width="7"><circle cx="112" cy="142" r="22"/><circle cx="188" cy="142" r="22"/></g>
+        <g fill="#12435c"><circle cx="112" cy="142" r="9"/><circle cx="188" cy="142" r="9"/></g><g fill="#fff"><circle cx="116" cy="137" r="3.5"/><circle cx="192" cy="137" r="3.5"/></g>
+        <path d="M118 180q32 30 64 0" fill="none" stroke="#12435c" stroke-width="9" stroke-linecap="round"/>
+        <g fill="#f59aa8" opacity=".85"><ellipse cx="84" cy="178" rx="13" ry="8"/><ellipse cx="216" cy="178" rx="13" ry="8"/></g><circle cx="222" cy="112" r="7" fill="#c0432f"/></svg>
+        <div>
+          <h2>Sorria!</h2>
+          <p class="sub">Você está sendo filmado</p>
+          <p class="ot">¡Sonría! Lo estamos filmando<br>Smile! You are on camera</p>
+          <p class="dato">Registramos as entradas. A câmera filma somente a entrada.</p>
+          <p class="ot">Registramos las entradas. La cámara filma sólo la entrada.<br>We keep a record of arrivals. The camera only films the entrance.</p>
+        </div>
+      </div>
+      <div class="pie"><span>Casa Verde Canas · Canasvieiras, Florianópolis</span><span>casaverdecanas.com.br</span></div>
+    </div></div>`;
+}
+
 function pintar() {
   if (!cabanas.length) { $('carteles').innerHTML = '<div class="vacio">No hay alojamientos activos.</div>'; return; }
   let con = 0;
@@ -258,7 +291,7 @@ function pintar() {
         <span class="ayuda">clave activa: «${esc(k.etiqueta || cab.nombre)}»${vivas(cab.id).length > 1 ? ' (hay ' + vivas(cab.id).length + ' activas; se usa la más nueva)' : ''}</span></div>
       ${carta(cab, k.id)}
     </div>`;
-  }).join('');
+  }).join('') + camara();
   $('resumen').textContent = con + ' de ' + cabanas.length + ' alojamientos con cartel listo.';
   dibujarQR();
 }
