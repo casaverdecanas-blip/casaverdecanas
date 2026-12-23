@@ -146,6 +146,14 @@ await t("sin permisos no lee mensajes", assertFails(getDoc(doc(db("comun"), "con
 await t("huespedes edita una respuesta rápida", assertSucceeds(setDoc(doc(db("hue"), "respuestas_rapidas/llegada"), { atajo: "llegada", texto: "Dale" })));
 await t("sin permisos NO edita respuestas rápidas", assertFails(setDoc(doc(db("comun"), "respuestas_rapidas/x"), { atajo: "x", texto: "y" })));
 
+console.log("La sonda (qué versión está publicada)");
+const sello = (reglas.match(/v == "(v[^"]+)"/) || [])[1];
+await t("cualquiera pregunta por el sello de estas reglas", assertSucceeds(getDoc(doc(anon, "_reglas/" + sello))));
+await t("otro sello, no", assertFails(getDoc(doc(anon, "_reglas/v0-00000000"))));
+await t("«agente» sólo contesta al agente", assertFails(getDoc(doc(db("hue"), "_reglas/agente"))));
+await t("el agente pregunta por sí mismo", assertSucceeds(getDoc(doc(db(AGENTE), "_reglas/agente"))));
+await t("no se lista", assertFails(getDocs(collection(anon, "_reglas"))));
+
 await env.cleanup();
 console.log(`\n${ok} pasan, ${mal} fallan`);
 process.exit(mal ? 1 : 0);

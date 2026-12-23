@@ -14,6 +14,14 @@ rules_version = '2';
 //  nunca por fragmentos, y los casos especiales (config/integraciones)
 //  se excluyen a mano del bloque general.
 //
+//  CAMBIO 23-dic-2026 · VERSIÓN v1 Y LA SONDA  [SONDA]
+//  Desde acá este archivo tiene versión. /_reglas/{v} no tiene documentos: deja
+//  preguntarle a la base si ESTE texto está publicado (reglas-sonda.js del
+//  panel). Cada cambio se vuelve a sellar, desde datos-taller:
+//    node herramientas/sonda-reglas.mjs sellar ../casaverdecanas/interno/firestore.rules vN
+//  El UID del agente pasó a MARCADOR (este repositorio es público): el texto
+//  para la consola sale del panel, «Copiar para publicar», nunca de este archivo.
+//
 //  CAMBIO 7-dic-2026 · LOS HUÉSPEDES Y EL PARRILLERO  [HUESPEDES]  (la-casa-3)
 //  Mauro: que quien recibe a la gente pueda atender lo de los huéspedes sin
 //  abrirle el contenido del sitio, que con Reservas también se pueda, que el
@@ -179,6 +187,9 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
+    match /_reglas/{v} { allow get: if v == "v1-09649d85" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+
 
     // ── Ayudantes ──────────────────────────────────────────────
     function logueado() {
@@ -332,7 +343,7 @@ service cloud.firestore {
     // asigna Firebase, no se puede elegir, y es distinto en cada proyecto.
     function esAgente() {
       return request.auth != null
-        && request.auth.uid == 'i6vXJ79aujb4sng8n70VFXcbqwy2';
+        && request.auth.uid == 'UID-DEL-AGENTE';
     }
 
     match /{coleccion}/{resto=**} {
