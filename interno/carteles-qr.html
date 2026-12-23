@@ -106,12 +106,13 @@
     </div>
     <p class="ayuda" style="margin-top:6px;">
       El de la <b>piscina en decantación</b>, el de la <b>cámara de la entrada</b> y uno con QR por alojamiento. Todos de media hoja A4 (salen dos por hoja) y con el portugués primero y el español y el inglés debajo. El código lleva la clave de ESE alojamiento: abre su guía, el parrillero y el libro de visitas.
-      La clave se arma acá cada vez, con tu sesión: no está escrita en el cartel ni en ningún archivo.</p>
+      La clave se arma acá cada vez, con tu sesión: no está escrita en el cartel ni guardada en el sitio.</p>
     <div class="barra-acciones">
-      <button class="btn btn-primario" id="btnImprimir"><span class="material-icons">print</span> Imprimir o guardar en PDF</button>
+      <button class="btn btn-primario" id="btnBajar"><span class="material-icons">download</span> Descargar PDF</button>
+      <button class="btn" id="btnImprimir"><span class="material-icons">print</span> Imprimir</button>
       <span class="ayuda" id="resumen"></span>
     </div>
-    <p class="ayuda">Al imprimir: tamaño A4, escala 100 % y activá «Gráficos de fondo» (si no, el fondo crema y la franja verde salen en blanco). Se imprimen los carteles tildados.
+    <p class="ayuda">Salen los carteles tildados, dos por hoja. Al imprimir: tamaño A4 y escala 100 % («Tamaño real»); con «Imprimir» directo, activá también «Gráficos de fondo». El PDF lleva las claves: guardalo como una llave.
       Si un código se pierde o se filtra, se da de baja en «Claves y QR» y se imprime el nuevo: los demás siguen funcionando.</p>
   </div>
   <div class="carteles" id="carteles"><div class="vacio">Cargando…</div></div>
@@ -132,7 +133,7 @@ CV2.renderNav('recuerdos');
 // Las claves del QR abren el libro de visitas y el parrillero: sólo 'contenido' o 'huespedes' (igual que la solapa «Claves y QR»).
 if (!CV2.puedeAlguno(['contenido', 'huespedes'])) {
   $('carteles').innerHTML = '<div class="vacio">Esta sección es para quien maneja las claves del QR (permiso Huéspedes o Contenido).</div>';
-  $('btnImprimir').remove();
+  $('btnImprimir').remove(); $('btnBajar').remove();
   throw new Error('sin-permiso');
 }
 
@@ -326,6 +327,107 @@ $('carteles').addEventListener('click', async (e) => {
   }
 });
 $('btnImprimir').addEventListener('click', () => window.print());
+
+// ── Descargar PDF (23-dic-2026) ─────────────────────────────────────────────────────────────────────────────────────
+// El PDF se arma ACÁ, en el navegador de quien tiene el permiso: la clave no sale de su equipo. Cada cartel se dibuja tal
+// cual se ve (SVG con foreignObject, con las letras adentro) y van dos por hoja A4, con los márgenes de la impresión.
+const PX = 300 / 25.4, HOJA = [2480, 3508], MARGEN = 8.25, CARTA = [193.5, 132], MEDIA = 148.5;
+const aDatos = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+const traer = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error('no se pudo traer ' + url.split('/').pop()); return r; };
+
+let estiloListo = null;
+async function estiloConLetras() {
+  let css = await (await traer('design-system.css')).text();
+  css += [...document.querySelectorAll('style')].map((x) => x.textContent).join('\n').split('@page')[0];
+  let letras = '';
+  for (const l of document.querySelectorAll('link[href*="fonts.googleapis.com"]')) letras += await (await traer(l.href)).text() + '\n';
+  // De cada familia alcanza el juego latino (cubre portugués, español e inglés); los íconos vienen en un bloque solo.
+  let caras = letras.match(/@font-face\s*{[^}]*}/g) || [];
+  caras = caras.filter((c) => !/unicode-range/.test(c) || /U\+0000-00FF/i.test(c));
+  const vistas = new Map();
+  for (let i = 0; i < caras.length; i++) {
+    const m = /url\(([^)]+)\)/.exec(caras[i]); if (!m) continue;
+    const url = m[1].replace(/["']/g, '');
+    if (!vistas.has(url)) vistas.set(url, await aDatos(await (await traer(url)).blob()));
+    caras[i] = caras[i].replace(m[0], 'url(' + vistas.get(url) + ')');
+  }
+  const clases = (letras.match(/\.material-icons\s*{[^}]*}/) || [''])[0];
+  return caras.join('\n') + clases + css;
+}
+
+async function dibujarCartel(el, estilo) {
+  const w = CARTA[0] * 96 / 25.4, h = CARTA[1] * 96 / 25.4;
+  const copia = el.cloneNode(true);
+  copia.style.cssText = `width:${w}px;height:${h}px;max-width:none;aspect-ratio:auto;margin:0;box-shadow:none`;
+  // El borde se mide en cqw de afuera de la tarjeta, que acá es toda la imagen: se fija en la medida del papel.
+  if (el.classList.contains('carta')) { copia.style.borderWidth = '.7mm'; copia.style.borderRadius = '4.3mm'; }
+  copia.querySelectorAll('canvas').forEach((c) => c.remove());
+  const originales = [...el.querySelectorAll('img')];
+  for (const [i, img] of [...copia.querySelectorAll('img')].entries()) {
+    if (!img.src.startsWith('data:')) img.src = await aDatos(await (await traer(originales[i].src)).blob());
+  }
+  const qr = el.querySelector('.qr canvas'), qrCopia = copia.querySelector('.qr');
+  if (qr && qrCopia) { const im = document.createElement('img'); im.src = qr.toDataURL('image/png'); im.style.imageRendering = 'pixelated'; qrCopia.replaceChildren(im); }
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('width', Math.round(CARTA[0] * PX)); svg.setAttribute('height', Math.round(CARTA[1] * PX)); svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const fo = document.createElementNS(NS, 'foreignObject'); fo.setAttribute('width', w); fo.setAttribute('height', h);
+  const caja = document.createElement('div'), st = document.createElement('style');
+  st.textContent = estilo; caja.append(st, copia); fo.append(caja); svg.append(fo);
+  const im = new Image();
+  im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  await im.decode();
+  await new Promise((ok) => setTimeout(ok, 150));   // las letras de adentro del SVG terminan de cargar un instante después
+  return im;
+}
+
+/** Un PDF mínimo: una foto JPEG por hoja A4, a página completa. */
+function pdfDeHojas(jpgs) {
+  const enc = new TextEncoder(), partes = [], pos = []; let largo = 0;
+  const pone = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; partes.push(b); largo += b.length; };
+  const obj = (n, cuerpo, datos) => { pos[n] = largo; pone(`${n} 0 obj\n${cuerpo}\n`); if (datos) { pone('stream\n'); pone(datos); pone('\nendstream\n'); } pone('endobj\n'); };
+  pone('%PDF-1.4\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Count ${jpgs.length} /Kids [${jpgs.map((_, i) => (3 + i * 3) + ' 0 R').join(' ')}] >>`);
+  jpgs.forEach((j, i) => {
+    const n = 3 + i * 3, c = enc.encode('q 595.276 0 0 841.89 0 0 cm /F Do Q');
+    obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.276 841.89] /Resources << /XObject << /F ${n + 2} 0 R >> >> /Contents ${n + 1} 0 R >>`);
+    obj(n + 1, `<< /Length ${c.length} >>`, c);
+    obj(n + 2, `<< /Type /XObject /Subtype /Image /Width ${HOJA[0]} /Height ${HOJA[1]} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.length} >>`, j);
+  });
+  const total = 3 + jpgs.length * 3, inicio = largo;
+  pone(`xref\n0 ${total}\n0000000000 65535 f \n` + pos.slice(1).map((p) => String(p).padStart(10, '0') + ' 00000 n \n').join(''));
+  pone(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${inicio}\n%%EOF`);
+  return new Blob(partes, { type: 'application/pdf' });
+}
+
+$('btnBajar').addEventListener('click', async () => {
+  const b = $('btnBajar'), antes = b.innerHTML;
+  const items = [...document.querySelectorAll('#carteles .item:not(.fuera) :is(.carta, .pisc)')];
+  if (!items.length) { CV2.toast('Tildá al menos un cartel.', 'error'); return; }
+  if (items.some((x) => x.querySelector('.qr') && !x.querySelector('.qr canvas'))) { CV2.toast('Falta dibujar un código: recargá la página.', 'error'); return; }
+  b.disabled = true; b.textContent = 'Armando el PDF…';
+  try {
+    const estilo = await (estiloListo ||= estiloConLetras().catch((e) => { estiloListo = null; throw e; }));
+    const jpgs = [];
+    for (let i = 0; i < items.length; i += 2) {
+      const c = document.createElement('canvas'); c.width = HOJA[0]; c.height = HOJA[1];
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      for (const [k, el] of items.slice(i, i + 2).entries()) {
+        x.drawImage(await dibujarCartel(el, estilo), MARGEN * PX, (k * MEDIA + MARGEN) * PX, CARTA[0] * PX, CARTA[1] * PX);
+      }
+      const hoja = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.94));
+      jpgs.push(new Uint8Array(await hoja.arrayBuffer()));
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(pdfDeHojas(jpgs)); a.download = 'carteles-casa-verde.pdf';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    CV2.toast('PDF descargado: ' + jpgs.length + (jpgs.length === 1 ? ' hoja' : ' hojas'), 'success');
+  } catch (e) {
+    CV2.toast('No se pudo armar el PDF (' + (e.message || e) + '). Probá con «Imprimir» y «Guardar como PDF».', 'error');
+  } finally { b.disabled = false; b.innerHTML = antes; }
+});
 
 try { await cargar(); pintar(); }
 catch (e) { $('carteles').innerHTML = `<div class="vacio">No se pudo leer (${esc(e.code ?? e.message)}).</div>`; }
