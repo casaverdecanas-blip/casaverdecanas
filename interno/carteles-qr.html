@@ -52,8 +52,8 @@
   .carta .interior { bottom:4.3cqw; }
   .carta .sinqr { font-size:1.5cqw; color:#a8503c; }
 
-  /* El cartel de la piscina: A4 entera, acostada. Mismo criterio: todo en cqw. */
-  .pisc { container-type:inline-size; width:100%; max-width:281mm; aspect-ratio:281/193; margin:0 auto; position:relative; overflow:hidden; background:#faf4e6;
+  /* El cartel de la piscina: media hoja A4, como los demás. Todo en cqw. */
+  .pisc { container-type:inline-size; width:100%; max-width:194mm; aspect-ratio:194/132; margin:0 auto; position:relative; overflow:hidden; background:#faf4e6;
           border-radius:4mm; color:#2b3327; font-family:Figtree,system-ui,sans-serif; -webkit-print-color-adjust:exact; print-color-adjust:exact; box-shadow:0 2px 14px rgba(34,91,56,.12); }
   .pisc .tapa { position:absolute; inset:0 0 auto; height:27cqw; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#c0432f; color:#fff; text-align:center; }
   .pisc h2 { font-family:Fraunces,Georgia,serif; font-weight:700; font-size:11.6cqw; line-height:1; margin:0; color:#fff; }
@@ -80,7 +80,6 @@
   .carta.cam .dato + .ot { font-size:2cqw; margin-top:.6cqw; }
 
   @page { size:A4 portrait; margin:8mm; }
-  @page piscina { size:A4 landscape; margin:8mm; }
   @media print {
     body { background:#fff; }
     body > *:not(.contenedor), #nav, .noimprimir, .item .ctl, .falta, h1, .ayuda-top { display:none !important; }
@@ -91,8 +90,7 @@
     .carta { box-shadow:none; width:194mm; max-width:none; }
     .item:last-child { margin:0; }
     html, body { height:auto; min-height:0 !important; padding:0 !important; margin:0 !important; }
-    .item.apaisado { page:piscina; margin:0; break-after:page; }
-    .pisc { box-shadow:none; width:281mm; max-width:none; }
+    .pisc { box-shadow:none; width:194mm; max-width:none; }
   }
 </style>
 </head>
@@ -107,7 +105,7 @@
       <a class="btn" href="recuerdos.html"><span class="material-icons">arrow_back</span> Huéspedes y recuerdos</a>
     </div>
     <p class="ayuda" style="margin-top:6px;">
-      El de la <b>piscina en decantación</b>, en una hoja A4 acostada; uno con QR por alojamiento, de media hoja A4 (dos por hoja), y el de la <b>cámara de la entrada</b>, también de media hoja. Todos con el portugués primero y el español y el inglés debajo. El código lleva la clave de ESE alojamiento: abre su guía, el parrillero y el libro de visitas.
+      El de la <b>piscina en decantación</b>, el de la <b>cámara de la entrada</b> y uno con QR por alojamiento. Todos de media hoja A4 (salen dos por hoja) y con el portugués primero y el español y el inglés debajo. El código lleva la clave de ESE alojamiento: abre su guía, el parrillero y el libro de visitas.
       La clave se arma acá cada vez, con tu sesión: no está escrita en el cartel ni en ningún archivo.</p>
     <div class="barra-acciones">
       <button class="btn btn-primario" id="btnImprimir"><span class="material-icons">print</span> Imprimir o guardar en PDF</button>
@@ -218,7 +216,6 @@ function carta(cab, clave) {
         <div class="caja"><div class="qr" data-clave="${esc(clave)}"></div></div>
         <div class="scan">Escaneie o código</div>
         <div class="scan2">Escaneá · Scan</div>
-        <div class="scan2">🌿 o guia do seu alojamento</div>
       </div>
     </div>
     <div class="pie"><span>Casa Verde Canas · Canasvieiras, Florianópolis</span><span>casaverdecanas.com.br</span></div>
@@ -226,7 +223,7 @@ function carta(cab, clave) {
 }
 
 function piscina() {
-  return `<div class="item apaisado">
+  return `<div class="item">
     <div class="ctl"><label><input type="checkbox" checked data-imp="piscina"> Imprimir el de la piscina en decantación</label></div>
     <div class="pisc">
       <div class="tapa"><h2>Piscina fechada</h2><p>Piscina cerrada · Pool closed</p></div>
@@ -278,7 +275,7 @@ function camara() {
 function pintar() {
   if (!cabanas.length) { $('carteles').innerHTML = '<div class="vacio">No hay alojamientos activos.</div>'; return; }
   let con = 0;
-  $('carteles').innerHTML = piscina() + cabanas.map((cab) => {
+  $('carteles').innerHTML = piscina() + camara() + cabanas.map((cab) => {
     const k = vivas(cab.id)[0];
     if (!k) {
       return `<div class="item"><div class="falta"><b>${esc(cab.nombre)}</b>: todavía no tiene una clave activa, así que no se puede armar su cartel.
@@ -290,7 +287,7 @@ function pintar() {
         <span class="ayuda">clave activa: «${esc(k.etiqueta || cab.nombre)}»${vivas(cab.id).length > 1 ? ' (hay ' + vivas(cab.id).length + ' activas; se usa la más nueva)' : ''}</span></div>
       ${carta(cab, k.id)}
     </div>`;
-  }).join('') + camara();
+  }).join('');
   $('resumen').textContent = con + ' de ' + cabanas.length + ' alojamientos con cartel listo.';
   dibujarQR();
 }
