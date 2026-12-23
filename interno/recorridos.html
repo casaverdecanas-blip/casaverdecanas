@@ -97,7 +97,7 @@ const $ = (id) => document.getElementById(id);
 const esc = CV2.esc;
 const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const soyAdmin = CV2.esAdmin();
-const RUTAS = [['', 'Ninguna (el Inicio)'], ['actividades.html', 'Tareas'], ['calendario.html', 'Ocupación'], ['agenda.html', 'Agenda'], ['recorridos.html?ver=pedidos', 'Pedidos']];
+const RUTAS = [['', 'Ninguna (el Inicio)'], ['hoy.html', 'Tareas de hoy'], ['actividades.html', 'Tareas'], ['calendario.html', 'Ocupación'], ['agenda.html', 'Agenda'], ['recorridos.html?ver=pedidos', 'Pedidos']];
 let pedidos = [], recorridos = [], equipo = [], pestana = new URLSearchParams(location.search).get('ver') === 'recorridos' ? 'recorridos' : 'pedidos';
 
 const nombreDe = (uid) => (equipo.find((x) => x.uid === uid) || {}).nombre || 'alguien';

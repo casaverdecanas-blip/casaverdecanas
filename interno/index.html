@@ -704,7 +704,17 @@ $('cuerpo').innerHTML = bloques.length
 // Pedidos para mí + (dentro de la APK) agenda de avisos del teléfono. Si las reglas aún no están publicadas, no rompe nada.
 try {
   const { sincronizar } = await import('./avisos-app.js');
-  const s = await sincronizar(u, hoy);
+  const s = await sincronizar(u, hoy, acts);
+  // Las tareas de hoy sin respuesta, arriba de todo hasta que alguien conteste (23-dic-2026).
+  if (s.sinResponder.length) {
+    const c = document.createElement('div');
+    c.className = 'bloque';
+    c.innerHTML = '<h2><span class="material-icons">today</span>Tareas de hoy <a href="./hoy.html">responder →</a></h2>'
+      + '<a class="fila" href="./hoy.html" style="display:block;padding:12px;margin:6px 0;background:#fff;border:1px solid var(--linea);border-radius:var(--radio);text-decoration:none;color:inherit;">'
+      + '<b>' + (s.sinResponder.length === 1 ? 'Queda 1 sin responder' : 'Quedan ' + s.sinResponder.length + ' sin responder') + '</b><br><small>'
+      + esc(s.sinResponder.slice(0, 4).map((t) => t.titulo).join(' · ')) + (s.sinResponder.length > 4 ? ' y más' : '') + '</small></a>';
+    $('cuerpo').prepend(c);
+  }
   if (s.pendientes.length) {
     const c = document.createElement('div');
     c.className = 'bloque';

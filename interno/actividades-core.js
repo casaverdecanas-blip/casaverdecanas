@@ -4,7 +4,9 @@
 //  ciclo con reprogramación de recurrentes y HONORARIOS
 //  PROPORCIONALES. Diseño heredado del v5.2 del sistema viejo,
 //  reescrito limpio. Fuente única: /sesiones/ y /honorarios/.
-//  Sello: core-4 (23-dic-2026) — cobra honorarios sólo la actividad que lo
+//  Sello: core-5 (23-dic-2026) — responderDia: hecha (por mí o por otra
+//  persona), no hace falta, o queda para mañana (la pantalla hoy.html).
+//  core-4 (23-dic-2026) — cobra honorarios sólo la actividad que lo
 //  tiene marcado (`cobraHonorario`).
 //  core-3 (18-nov-2026) — las compras, en el motor (las lee Timón).
 //  core-2 (8-nov-2026) — el control de salida nace ACÁ.
@@ -14,7 +16,7 @@ import {
   db, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
   collection, query, where, limit, or, and,
   getAggregateFromServer, sum,
-  serverTimestamp, Timestamp, arrayUnion, arrayRemove
+  serverTimestamp, Timestamp, arrayUnion, arrayRemove, runTransaction
 } from './firebase-init.js';
 
 export const Core = {};
@@ -62,6 +64,29 @@ Core.tildarCompra = (actId, txt, tildado) => updateDoc(doc(db, 'actividades', ac
   comprados: tildado ? arrayUnion(txt) : arrayRemove(txt),
   actualizadoEn: serverTimestamp()
 });
+
+// «Quitar las realizadas» (core-5, Mauro, 23-dic-2026): saca de la lista lo ya
+// comprado y lo guarda en `compradosAntes` (no se pierde el registro). Si no
+// queda nada por comprar, la compra se da por hecha; la que se repite no
+// pierde sus líneas: se destilda y vuelve en su próximo ciclo. Por texto y en
+// una transacción: lo que alguien tilde o agregue a la vez no se pisa.
+Core.quitarComprados = async (actId, u) => {
+  const ref = doc(db, 'actividades', actId);
+  const r = await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists() || snap.data().hecho) return { quitadas: 0 };
+    const act = snap.data(), ya = new Set(Core.compradosDe(act)), items = Core.itemsDeCompra(act);
+    const van = items.filter((t) => ya.has(t)), quedan = items.filter((t) => !ya.has(t));
+    if (!van.length) return { quitadas: 0 };
+    const antes = { compradosAntes: arrayUnion(...van), comprados: [], actualizadoEn: serverTimestamp() };
+    if (quedan.length && !(act.recurrenciaDias > 0)) { tx.update(ref, { ...antes, detalle: quedan.join('\n') }); return { quitadas: van.length }; }
+    if (quedan.length) return { quitadas: 0, repite: true };
+    if (act.recurrenciaDias > 0) tx.update(ref, { ...antes, fechaInicio: sumarDias(hoyLocal(), act.recurrenciaDias), estado: 'pendiente' });
+    else tx.update(ref, { compradosAntes: arrayUnion(...van), hecho: true, estado: 'finalizada', hechoPor: u.uid, hechoEn: serverTimestamp(), actualizadoEn: serverTimestamp() });
+    return { quitadas: van.length, terminada: true };
+  });
+  return r;
+};
 
 // ── Utilidades ───────────────────────────────────────────────
 const hoyISO = () => new Date().toISOString().slice(0, 10);
@@ -280,6 +305,53 @@ Core.tildar = async (actId, u) => {
   const controlSalida = await _cerrarCiclo(actId, act, u, false);
   const ciclo = act.recurrenciaDias ?? 0;
   return { recurrente: ciclo > 0, proxima: ciclo > 0 ? sumarDias(hoyISO(), ciclo) : null, controlSalida };
+};
+
+// ── La respuesta del día (core-5, 23-dic-2026) ───────────────
+// Mauro: «mínimamente alguien debe dejar un comentario de no es necesaria,
+// de ya lo hizo tal o yo. O queda para mañana». Una sola función para las
+// cuatro respuestas; `r` = { estado:'hecha'|'no-hace-falta'|'manana',
+// quien:{uid,nombre}|null, texto }. Lo contestado queda en la actividad.
+Core.responderDia = async (actId, u, r) => {
+  const ref = doc(db, 'actividades', actId);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) throw new Error('La actividad ya no existe.');
+  const act = snap.data();
+  if (act.hecho) throw new Error('Alguien ya la dio por terminada.');
+  const hoy = hoyLocal(), quien = r.quien || { uid: u.uid, nombre: u.nombre ?? '' };
+  const resp = { dia: hoy, estado: r.estado, uid: u.uid, nombre: u.nombre ?? '', en: Timestamp.now(),
+    quien: r.estado === 'hecha' ? quien.nombre : null, texto: String(r.texto ?? '').trim().slice(0, 200) };
+  const anotar = { respuestaDia: resp, respuestasDia: [...(act.respuestasDia ?? []), resp].slice(-20), actualizadoEn: serverTimestamp() };
+  const ciclo = act.recurrenciaDias ?? 0;
+
+  if (r.estado === 'hecha') {
+    // Como tildar: una sesión de 0 horas y el cierre del ciclo, a nombre de
+    // quien la hizo. La sesión la firma quien responde (la regla lo pide así).
+    const ahora = Timestamp.now(), otra = quien.uid !== u.uid;
+    await addDoc(collection(db, 'sesiones'), {
+      actividadId: actId, actividadTitulo: act.titulo ?? '', uid: u.uid, nombre: quien.nombre ?? '',
+      inicio: ahora, fin: ahora, horas: 0, estado: 'finalizada', tipo: 'tilde',
+      notas: [otra ? 'La hizo ' + quien.nombre + '; lo anotó ' + (u.nombre ?? '') : '', resp.texto].filter(Boolean).join(' · '),
+      creadoEn: ahora, creadoPor: u.uid, actualizadoEn: ahora
+    });
+    const controlSalida = await _cerrarCiclo(actId, act, { uid: quien.uid, nombre: quien.nombre }, false);
+    await updateDoc(ref, anotar);
+    return { controlSalida };
+  }
+  if (r.estado === 'no-hace-falta') {
+    // Sin sesión ni honorario: no se trabajó. La que se repite vuelve en su
+    // próximo ciclo; la única se cierra diciendo que no hizo falta.
+    if (ciclo > 0) { await updateDoc(ref, { ...anotar, fechaInicio: sumarDias(hoy, ciclo), estado: 'pendiente' }); return {}; }
+    await updateDoc(ref, { ...anotar, hecho: true, estado: 'finalizada', noHizoFalta: true, hechoPor: u.uid, hechoEn: Timestamp.now(), sesionActualId: null });
+    return { controlSalida: await Core.abrirControlDeSalida(act, actId, u) };
+  }
+  if (r.estado === 'manana') {
+    // La que se repite cambia de día; una con fecha de la reserva o vencimiento
+    // conserva la suya (la reserva la vuelve a escribir) y anota `postergadaA`.
+    await updateDoc(ref, { ...anotar, ...(ciclo > 0 ? { fechaInicio: sumarDias(hoy, 1) } : { postergadaA: sumarDias(hoy, 1) }) });
+    return {};
+  }
+  throw new Error('Esa respuesta no existe.');
 };
 
 // ── Cierre de ciclo (interno) ────────────────────────────────

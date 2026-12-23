@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CasaVerde 2.0 · Tareas de hoy</title>
+<!-- hoy.html — qué se esperaba hacer hoy y qué pasó con cada cosa. Sello: hoy-1 (23-dic-2026).
+     Los avisos del teléfono (9:00 y 18:00, avisos-app.js) abren acá. La cuenta vive en hoy-core.js; lo que se escribe, en Core.responderDia. -->
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="design-system.css">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a27">
+<style>
+  .tarea { background:#fff; border:1px solid var(--linea); border-radius:var(--radio); padding:14px; margin:10px 0; box-shadow:var(--sombra); }
+  .tarea h3 { margin:0; font-size:1.02rem; }
+  .tarea .de { color:var(--gris); font-size:.82rem; margin:3px 0 0; }
+  .tarea .tarde { color:#8a4b00; font-weight:600; }
+  .resp { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+  .resp button, .resp a { display:flex; align-items:center; justify-content:center; text-align:center; min-height:46px; padding:6px 10px; border:1px solid var(--linea);
+    border-radius:10px; background:#fff; color:inherit; font:inherit; font-size:.92rem; line-height:1.2; cursor:pointer; text-decoration:none; }
+  .resp .si { background:var(--verde); border-color:var(--verde); color:#fff; font-weight:600; }
+  .resp button:disabled { opacity:.5; }
+  .resp :focus-visible { outline:3px solid #7fb37a; outline-offset:2px; }
+  .quien { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .quien button { min-height:42px; padding:6px 16px; border:1px solid var(--verde); border-radius:999px; background:#fff; color:var(--verde); font:inherit; cursor:pointer; }
+  .tarea input { margin-top:10px; width:100%; }
+  .dicho { padding:9px 2px; border-bottom:1px solid var(--linea); font-size:.9rem; }
+  .dicho small { display:block; color:var(--gris); font-size:.8rem; }
+  .vacio { text-align:center; color:var(--gris); padding:26px 10px; }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div class="contenedor">
+  <h1>Tareas de hoy</h1>
+  <p class="texto-gris" style="margin-top:-6px;" id="sub">Cargando…</p>
+  <div id="lista"></div>
+  <h2 id="tDichas" style="font-size:1.05rem;margin:22px 0 2px;" hidden>Ya respondidas hoy</h2>
+  <div id="dichas"></div>
+</div>
+<script type="module">
+import { db, collection, onSnapshot } from './firebase-init.js';
+import { CV2 } from './nucleo.js';
+import { Core } from './actividades-core.js';
+import * as H from './hoy-core.js';
+import { sincronizar } from './avisos-app.js';
+
+CV2.registrarSW();
+window.__cvArranco = true;
+const u = await CV2.verificarAuth();
+CV2.renderNav('hoy');
+const $ = (id) => document.getElementById(id), esc = CV2.esc;
+let acts = [], equipo = [], cargado = false, eligiendo = null, guardando = false;
+// Los avisos de este teléfono se rehacen con lo último que se sabe: lo contestado deja de sonar.
+const alTelefono = () => { if (window.CasaNativa) sincronizar(u, hoy(), acts).catch((e) => console.warn('avisos', e)); };
+const notas = {};   // id → comentario a medio escribir
+
+const hoy = () => CV2.hoyISO();
+const rutaDe = (it) => { const r = []; let p = acts.find((x) => x.id === it.parentId); for (let g = 0; p && g < 6; g++) { r.unshift(p.titulo); p = acts.find((x) => x.id === p.parentId); } return r.join(' › '); };
+
+function tarjeta(t) {
+  const cuando = t.atraso === 0 ? 'Para hoy' : t.atraso === 1 ? 'Sin respuesta desde ayer' : 'Sin respuesta desde el ' + CV2.fmtFecha(t.dia);
+  // La limpieza de entrada pide antes el control del inventario: se termina en Actividades, como siempre.
+  const control = Core.esLimpiezaEntrada(t) && !t.controlEntradaHecho;
+  return `<article class="tarea" data-id="${esc(t.id)}"><h3>${esc(t.titulo || 'Sin título')}</h3>
+    <p class="de">${[rutaDe(t), t.hora && 'a las ' + t.hora].filter(Boolean).map((x) => esc(x) + ' · ').join('')}<span class="${t.atraso ? 'tarde' : ''}">${esc(cuando)}</span></p>
+    <input type="text" maxlength="200" placeholder="Comentario (si hace falta)" aria-label="Comentario" value="${esc(notas[t.id] || '')}">
+    ${eligiendo === t.id
+      ? `<p style="margin:12px 0 0;"><b>¿Quién la hizo?</b></p><div class="quien">${equipo.filter((x) => x.uid !== u.uid).map((x) => `<button type="button" data-quien="${esc(x.uid)}">${esc(x.nombre)}</button>`).join('')}
+         <button type="button" data-volver>Volver</button></div>`
+      : `<div class="resp">
+        ${control ? `<a class="si" href="./actividades.html?a=${encodeURIComponent(t.id)}">Está hecha: contar el inventario</a>`
+          : '<button type="button" class="si" data-r="yo">La hice yo</button><button type="button" data-r="otra">La hizo otra persona</button>'}
+        <button type="button" data-r="no-hace-falta">No hace falta</button>
+        ${H.puedeEsperar(t, hoy()) ? '<button type="button" data-r="manana">Queda para mañana</button>' : ''}</div>`}
+  </article>`;
+}
+
+function pintar() {
+  if (!cargado || guardando) return;
+  const foco = document.activeElement;
+  if (foco && foco.matches && foco.matches('.tarea input')) return;   // no se le borra a quien escribe
+  const faltan = H.sinResponder(acts, u.uid, hoy()), dichas = H.respondidas(acts, u.uid, hoy());
+  $('sub').textContent = faltan.length
+    ? (faltan.length === 1 ? 'Queda 1 sin responder. ' : 'Quedan ' + faltan.length + ' sin responder. ') + 'Con que conteste una persona alcanza.'
+    : 'Todo respondido por hoy.';
+  $('lista').innerHTML = faltan.map(tarjeta).join('') || '<div class="vacio"><span class="material-icons">task_alt</span><br>No falta ninguna respuesta.</div>';
+  $('tDichas').hidden = !dichas.length;
+  $('dichas').innerHTML = dichas.map((a) => `<div class="dicho">${esc(a.titulo)}<small>${esc(H.textoRespuesta(a.respuestaDia))}</small></div>`).join('');
+}
+
+async function responder(id, r, boton) {
+  boton.disabled = true; guardando = true;
+  try {
+    const x = await Core.responderDia(id, u, { ...r, texto: notas[id] || '' });
+    delete notas[id]; eligiendo = null;
+    CV2.toast(x.controlSalida ? 'Guardado. Se abrió el control de salida.' : 'Guardado.', 'success');
+  } catch (e) { boton.disabled = false; CV2.toast(e.message || 'No se pudo guardar.', 'error'); }
+  guardando = false; pintar(); setTimeout(alTelefono, 1500);
+}
+
+$('lista').addEventListener('input', (e) => { const t = e.target.closest('.tarea'); if (t) notas[t.dataset.id] = e.target.value; });
+$('lista').addEventListener('focusout', () => setTimeout(pintar, 500));
+$('lista').addEventListener('click', (e) => {
+  const b = e.target.closest('button'), t = e.target.closest('.tarea'); if (!b || !t) return;
+  const id = t.dataset.id;
+  if (b.dataset.volver !== undefined) { eligiendo = null; pintar(); }
+  else if (b.dataset.quien) { const q = equipo.find((x) => x.uid === b.dataset.quien); responder(id, { estado: 'hecha', quien: { uid: q.uid, nombre: q.nombre } }, b); }
+  else if (b.dataset.r === 'otra') { eligiendo = id; pintar(); }
+  else if (b.dataset.r === 'yo') responder(id, { estado: 'hecha' }, b);
+  else if (b.dataset.r) responder(id, { estado: b.dataset.r }, b);
+});
+
+// Suscripciones AL FINAL.
+onSnapshot(Core.consultaActividades(u, CV2.esAdmin()), (s) => { acts = s.docs.map((d) => ({ id: d.id, ...d.data() })); const primera = !cargado; cargado = true; pintar(); if (primera) alTelefono(); },
+  (e) => { console.warn('actividades', e); $('sub').textContent = 'No se pudieron leer las tareas. Revisá la conexión y volvé a entrar.'; });
+onSnapshot(collection(db, 'usuarios'), (s) => { equipo = s.docs.map((d) => ({ uid: d.id, ...d.data() })).filter((x) => x.activo !== false && x.nombre).sort((a, b) => a.nombre.localeCompare(b.nombre)); pintar(); }, (e) => console.warn('usuarios', e));
+</script>
+</body>
+</html>

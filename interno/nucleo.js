@@ -444,7 +444,9 @@ CV2.NAV = [
   { id: 'agenda', label: 'Agenda', corto: 'Agenda', href: './agenda.html', icono: 'event_note', permiso: null, grupo: 'directo' },
 
   // ── Hoy ── avisos fijos con hora y pedidos entre personas; llegan al teléfono desde la APK.
-  { id: 'recorridos', label: 'Recorridos y pedidos', href: './recorridos.html', icono: 'directions_walk', permiso: null, grupo: 'hoy' },
+  // 23-dic: las tareas que se esperan para hoy, con respuesta obligada (hecha / no hace falta / mañana).
+  { id: 'hoy', label: 'Tareas de hoy', href: './hoy.html', icono: 'today', permiso: null, grupo: 'hoy', puerta: 'hoy' },
+  { id: 'recorridos', label: 'Recorridos y pedidos', href: './recorridos.html', icono: 'directions_walk', permiso: null, grupo: 'hoy', puerta: 'hoy' },
 
   // ── Consultas ── UNA puerta con tres pestañas (CV2.PUERTAS): lo que alguien preguntó, venga de donde venga.
   // Pedidos de Facebook es para todo el equipo con sesión activa (Mauro); las otras dos, para quien atiende huéspedes.
@@ -505,6 +507,7 @@ CV2.GRUPOS = [
 
 // Pantallas que se abren por un mismo acceso. Las pestañas son las del NAV con esa `puerta`, en su orden y con su permiso.
 CV2.PUERTAS = {
+  hoy: { label: 'Tareas de hoy y avisos', icono: 'today' },
   consultas: { label: 'Consultas', icono: 'forum' },
   cabanas: { label: 'Las cabañas', icono: 'cottage' },
   pagos: { label: 'Dinero y pagos', icono: 'savings' },

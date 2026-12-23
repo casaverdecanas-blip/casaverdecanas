@@ -848,8 +848,15 @@ function listaCompraHTML(it) {
       + '<input type="checkbox" data-item="' + esc(it.id) + '" data-txt="' + esc(t) + '"'
       + (cp.has(t) ? ' checked' : '') + '>'
       + '<span>' + esc(t) + '</span></label>').join('')
-    + '</div>';
+    + '</div>'
+    + (!it.hecho && its.some((t) => cp.has(t)) ? '<button type="button" class="btn" style="margin-top:8px;" onclick="quitarRealizadas(\'' + esc(it.id) + '\')">Quitar las realizadas</button>' : '');
 }
+window.quitarRealizadas = async (id) => {
+  try {
+    const r = await Core.quitarComprados(id, u);
+    CV2.toast(r.repite ? 'Esta lista se repite: se limpia sola cuando esté todo comprado.' : r.terminada ? 'Estaba todo comprado: quedó terminada.' : 'Quitadas.', r.repite ? 'error' : 'success');
+  } catch (e) { CV2.toast(e.message, 'error'); }
+};
 
 // La marca que va antes del título. Una limpieza o un control de salida se
 // tiene que reconocer SIN leer: son las únicas tareas del sistema con la
