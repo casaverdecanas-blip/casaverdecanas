@@ -150,16 +150,17 @@ body.cv-admin .cv-cab { padding-top: calc(var(--cv-arriba) + 8px); }
   border-radius: 999px; background: var(--rojo);
 }
 
-/* La herramienta más usada (Disponibilidad), al medio y resaltada: se encuentra sin mirar. */
-.cv-tab.destacado { color: var(--verde); overflow: visible; }
+/* La herramienta más usada (Disponibilidad), al medio y más grande. El verde lleno es SÓLO para «estás acá»: hasta el 23-dic-2026 lo
+   llevaba siempre y parecía elegida desde cualquier pantalla (Mauro: «aparece siempre seleccionada… y confunde»). */
+.cv-tab.destacado { overflow: visible; }
 .cv-tab.destacado .material-icons {
-  width: 54px; height: 34px; font-size: 25px;   /* adentro de la barra: arriba van las pestañas de la Agenda y los «Guardar» pegados */
+  width: 54px; height: 34px; font-size: 25px; box-sizing: border-box;   /* adentro de la barra: arriba van las pestañas de la Agenda y los «Guardar» pegados */
   display: flex; align-items: center; justify-content: center;
-  border-radius: 999px; background: var(--verde); color: #fff;
+  border-radius: 999px; border: 1.5px solid #b9c7b4;
 }
 .cv-tab.destacado:active { background: transparent; }
-.cv-tab.destacado.activo::before { display: none; }
-.cv-tab.destacado.activo .material-icons { background: var(--verde-osc); }
+.cv-tab.destacado.activo::before { display: none; }   /* ya va lleno */
+.cv-tab.destacado.activo .material-icons { background: var(--verde); border-color: var(--verde); color: #fff; }
 
 /* ── Hojas que suben desde abajo ────────────────────────── */
 .cv-tapa {
