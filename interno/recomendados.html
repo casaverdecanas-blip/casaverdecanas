@@ -110,6 +110,7 @@
 <script type="module">
 import { db, collection, onSnapshot, doc, addDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
 import * as R from './recomendados-core.js';
 
 CV2.registrarSW();
@@ -141,17 +142,24 @@ async function anotarTraduccion(que, id, antes, ahora, campos) {
 }
 const CAMPOS = ['titulo', 'texto', 'comentario', 'dato', 'pedidoTexto'];
 
+// La flechita: todo lo que dice cada recomendación, sin abrir el formulario (detalle-vista.js).
+const D = detallador({ otros: { reco: (id) => { const it = R.agrupar(docs, { soloPublicados: false, cats: cats() }).flatMap((g) => g.items).find((x) => x.id === id); return it && { texto: R.textoDe(it.texto), datos: [
+  { k: 'La casa comenta:', v: R.textoDe(it.comentario) }, { k: 'Dato útil:', v: R.textoDe(it.dato) }, { k: 'Para pedirlo:', v: it.pedido ? R.textoDe(it.pedidoTexto) || 'se pide a la casa' : '' },
+  { k: 'Tiene', v: [it.fotos.length + ' foto(s)', it.links.length + ' enlace(s)', it.videos.length ? it.videos.length + ' video(s)' : '', it.whatsapp ? 'WhatsApp' : ''].filter(Boolean).join(', ') },
+  { k: 'Está en', v: R.IDIOMAS.filter((l) => it.titulo[l]).map((l) => l.toUpperCase()).join(', ') }] }; } } });
+D.enganchar($('lista'), () => pintar());
+
 function pintar() {
   const grupos = R.agrupar(docs, { soloPublicados: false, cats: cats() });
   $('lista').innerHTML = grupos.map((g) => `<div class="cat-t"><span class="material-icons">${esc(g.cat.icono)}</span>${esc(nomCat(g.cat))}${g.cat.oculta ? '<span class="etq">oculta</span>' : ''} <small class="texto-gris">(${g.items.length})</small></div>`
-    + (g.items.length ? g.items.map((it, i) => `<div class="rec ${it.publicado ? '' : 'borrador'}">
+    + (g.items.length ? g.items.map((it, i) => `<div class="rec ${it.publicado ? '' : 'borrador'}" data-con-detalle>
         ${it.fotos[0] ? `<img src="${esc(it.fotos[0])}" alt="" loading="lazy">` : '<div class="sinfoto"><span class="material-icons">image</span></div>'}
         <div class="info"><b>${esc(R.textoDe(it.titulo))}<span class="etq ${it.publicado ? 'pub' : ''}">${it.publicado ? 'publicado' : 'borrador'}</span></b>
           <small>${esc(R.textoDe(it.texto).slice(0, 110))}${R.textoDe(it.texto).length > 110 ? '…' : ''}</small>
-          <small>${it.fotos.length} foto(s) · ${it.links.length} enlace(s)${it.videos.length ? ' · ' + it.videos.length + ' video(s)' : ''}${it.pedido ? ' · se pide a la casa' : ''}${it.whatsapp ? ' · con WhatsApp' : ''}${R.IDIOMAS.filter((l) => it.titulo[l]).map((l) => ' · ' + l.toUpperCase()).join('')}</small></div>
+        </div>
         <div class="acc"><button class="btn-mini" data-ed="${esc(it.id)}"><span class="material-icons" style="font-size:15px">edit</span> Editar</button>
           <div style="display:flex;gap:4px"><button class="btn-mini" data-sube="${esc(it.id)}" ${i === 0 ? 'disabled' : ''} aria-label="Subir">▲</button>
-          <button class="btn-mini" data-baja="${esc(it.id)}" ${i === g.items.length - 1 ? 'disabled' : ''} aria-label="Bajar">▼</button></div></div></div>`).join('')
+          <button class="btn-mini" data-baja="${esc(it.id)}" ${i === g.items.length - 1 ? 'disabled' : ''} aria-label="Bajar">▼</button></div></div>${D.flecha('reco:' + it.id, R.textoDe(it.titulo))}${D.pliegue('reco:' + it.id)}</div>`).join('')
       : '<div class="vacio">Nada todavía en esta categoría.</div>')).join('');
 }
 

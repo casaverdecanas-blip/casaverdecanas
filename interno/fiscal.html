@@ -102,6 +102,7 @@ import {
   collection, query, where, serverTimestamp
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -147,6 +148,20 @@ function renderSituacion() {
     no un dictamen: mientras el primer trámite siga sin tildar, tomalo como provisorio.</p>`;
 }
 
+// La flechita de cada trámite y de cada cobro: el porqué, las cuentas y a qué reservas corresponde (detalle-vista.js).
+const D = detallador({ otros: {
+  paso: (k) => { const p = PASOS.find((x) => x.k === k), e = cfg.pasos?.[k] ?? {}; return p && { texto: p.d, datos: [{ k: 'Resuelto', v: e.hecho ? [CV2.fmtFecha(e.fecha), e.por].filter(Boolean).join(', ') : '' }] }; },
+  liq: (id) => { const l = liquidaciones.find((x) => x.id === id); if (!l) return null;
+    const b = brutoDe(l), n = netoDe(l), mon = l.moneda || 'BRL', pagado = !!l.darf?.pagado, rs = (l.reservas ?? []).map((r) => reservasAB.find((x) => x.id === r)).filter(Boolean);
+    return { texto: l.nota || '', html: (b !== n ? `<p><span>Bruto</span> ${CV2.fmtMonto(b, mon)} · <span>neto</span> ${CV2.fmtMonto(n, mon)} · <span>comisión</span> ${CV2.fmtMonto(b - n, mon)}</p>` : '')
+      + `<p><span>Cubre</span> ${rs.length ? rs.map((r) => `<a class="cv-ir" href="${CV2.hrefDe('reserva', r.id, { volver: true })}">${esc(r.clienteNombre || r.id)}</a>`).join(' · ') : (l.reservas ?? []).length + ' reserva(s)'}</p>`
+      + `<p><span>Impuesto al ${alicuota()}%:</span> ${b !== n ? `sobre bruto ${CV2.fmtMonto(impuestoDe(b), mon)} · sobre neto ${CV2.fmtMonto(impuestoDe(n), mon)}. Los dos números hasta que el trámite 3 diga cuál corresponde.` : CV2.fmtMonto(impuestoDe(n), mon)}</p>`
+      + (pagado && l.darf.fecha ? `<p><span>DARF pagado</span> ${CV2.fmtFecha(l.darf.fecha)}${l.darf.por ? ', ' + esc(l.darf.por) : ''}</p>` : ''),
+      acciones: `<button class="btn" onclick="borrarCobro('${id}')">Borrar el cobro</button>` }; }
+} });
+D.enganchar($('pasos'), () => { renderPasos(); renderCobros(); });
+D.enganchar($('cobros'), () => { renderPasos(); renderCobros(); });
+
 function renderPasos() {
   const hechos = PASOS.filter((p) => cfg.pasos?.[p.k]?.hecho).length;
   $('pasos').innerHTML = PASOS.map((p) => {
@@ -154,10 +169,10 @@ function renderPasos() {
     return `<div class="paso${e.hecho ? ' hecho' : ''}">
       <div class="cab">
         <input type="checkbox" id="ck-${p.k}" ${e.hecho ? 'checked' : ''}>
-        <b>${esc(p.t)}</b>
+        <b>${esc(p.t)}</b>${D.flecha('paso:' + p.k, p.t)}
       </div>
-      <div class="porque">${esc(p.d)}</div>
       ${e.hecho && e.fecha ? `<div class="cuando">Resuelto el ${CV2.fmtFecha(e.fecha)}</div>` : ''}
+      ${D.pliegue('paso:' + p.k)}
     </div>`;
   }).join('')
   + (hechos === PASOS.length
@@ -272,13 +287,9 @@ function renderCobros() {
   }
 
   cont.innerHTML = aviso + liquidaciones.map((l) => {
-    const b = brutoDe(l), n = netoDe(l);
-    const impB = impuestoDe(b), impN = impuestoDe(n);
+    const n = netoDe(l);
     const pagado = !!l.darf?.pagado;
     const vencido = !pagado && venceEl(l) < CV2.hoyISO();
-    const nombres = (l.reservas ?? [])
-      .map((id) => reservasAB.find((r) => r.id === id))
-      .filter(Boolean);
 
     return `<div class="paso${pagado ? ' hecho' : ''}"
         ${vencido ? 'style="border-left:4px solid var(--rojo);"' : ''}>
@@ -288,31 +299,14 @@ function renderCobros() {
         ${vencido ? '<span class="chip" style="background:#fdecea;color:var(--rojo);">DARF vencido</span>'
                   : pagado ? '<span class="chip">DARF pagado</span>'
                            : '<span class="chip" style="background:#fdf1d8;color:#8a6206;">DARF pendiente</span>'}
+        ${D.flecha('liq:' + l.id, 'el cobro del ' + CV2.fmtFecha(l.fecha))}
       </div>
-      <div class="porque">
-        ${b !== n ? `Bruto ${CV2.fmtMonto(b, l.moneda || 'BRL')} · neto ${CV2.fmtMonto(n, l.moneda || 'BRL')}
-                     · comisión ${CV2.fmtMonto(b - n, l.moneda || 'BRL')}<br>` : ''}
-        Cubre ${nombres.length || (l.reservas ?? []).length} reserva(s)${
-          nombres.length ? ': ' + nombres.map((r) =>
-            `<a class="cv-ir" href="${CV2.hrefDe('reserva', r.id, { volver: true })}">${esc(r.clienteNombre || r.id)}</a>`
-          ).join(' · ') : ''}
-        ${l.nota ? `<br>📝 ${esc(l.nota)}` : ''}
-      </div>
-      <div class="porque" style="margin-top:6px;">
-        <b>Impuesto al ${alicuota()}%:</b>
-        ${b !== n
-          ? `sobre bruto ${CV2.fmtMonto(impB, l.moneda || 'BRL')} · sobre neto ${CV2.fmtMonto(impN, l.moneda || 'BRL')}
-             <br><span style="color:#8a6206;">Los dos números hasta que el trámite 3 diga cuál corresponde.</span>`
-          : CV2.fmtMonto(impN, l.moneda || 'BRL')}
-        <br>Vence el ${CV2.fmtFecha(venceEl(l))}${vencido ? ' — <b style="color:var(--rojo);">ya pasó</b>' : ''}
-      </div>
+      <div class="porque">El impuesto vence el ${CV2.fmtFecha(venceEl(l))}${vencido ? ' — <b style="color:var(--rojo);">ya pasó</b>' : ''}</div>
+      ${D.pliegue('liq:' + l.id)}
       <div style="display:flex;gap:6px;margin:9px 0 0 30px;flex-wrap:wrap;">
         <button class="btn-ico" onclick="marcarDarf('${l.id}', ${!pagado})">
           <span class="material-icons">${pagado ? 'undo' : 'check'}</span>
           ${pagado ? 'Volver a pendiente' : 'DARF pagado'}
-        </button>
-        <button class="btn-ico" onclick="borrarCobro('${l.id}')">
-          <span class="material-icons" style="color:var(--rojo);">delete</span>
         </button>
       </div>
     </div>`;

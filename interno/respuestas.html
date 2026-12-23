@@ -32,13 +32,14 @@
   .resp { background: #fff; border: 1px solid var(--linea); border-radius: var(--radio);
     padding: 12px 14px; margin: 10px 0; box-shadow: var(--sombra); }
   .resp.atendida { opacity: .65; }
-  .resp-cab { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .resp-cab { display: flex; gap: 8px; align-items: center; } .resp-cab > span { flex: 1; min-width: 0; }
   .resp-cab b { font-size: .98rem; overflow-wrap: anywhere; }
   .resp-cab small { color: var(--gris); font-size: .78rem; flex: 0 0 auto; }
   .canal { display: inline-block; font-size: .7rem; padding: 1px 8px; border-radius: 999px; background: var(--verde-claro);
     margin-left: 6px; vertical-align: 2px; font-weight: 600; }
   .consulta { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .88rem; line-height: 1.45; margin: 8px 0;
     color: #333; border-left: 3px solid var(--linea); padding-left: 10px; }
+  .resp:has(> .cv-pliegue) .consulta.corto { display: none; }   /* abierta la flechita, la consulta está entera ahí */
   .consulta.corto { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
   .chequeo { background: #f4f7f2; border: 1px solid var(--linea); border-radius: 10px; padding: 8px 11px;
     font-size: .84rem; white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
@@ -84,6 +85,8 @@ import {
   db, collection, doc, query, orderBy, limit, onSnapshot, updateDoc, serverTimestamp
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
+import { fechaDicha } from './detalle-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -126,6 +129,13 @@ function pintarCuenta() {
     + '<div><b>' + hoy + '</b><small>enviadas hoy</small></div>';
 }
 
+// La flechita: la consulta entera y lo que pidió (detalle-vista.js).
+const D = detallador({ otros: { res: (id) => { const r = respuestas.find((x) => x.id === id), h = hoyIso(); return r && { texto: r.consulta || '', datos: [
+  { k: 'Pidió', v: [r.desde && r.hasta ? fechaDicha(r.desde, h) + ' a ' + fechaDicha(r.hasta, h) : '', r.personas ? r.personas + (Number(r.personas) === 1 ? ' persona' : ' personas') : ''].filter(Boolean).join(', ') },
+  { k: 'Escribió por', v: CANALES[r.canal] || r.canal }, { k: 'Llegó', v: diaCorto(r.cuando) },
+  { k: 'El borrador decía:', v: r.borrador && actual(r) !== r.borrador ? r.borrador : '' }] }; } } });
+D.enganchar($('lista'), () => pintar());
+
 function tarjeta(r) {
   const estado = r.estado || 'nuevo';
   const id = esc(r.id);
@@ -151,7 +161,7 @@ function tarjeta(r) {
   }
   return '<div class="resp ' + (estado !== 'nuevo' ? 'atendida' : '') + '">'
     + '<div class="resp-cab"><span><b>' + esc(r.para || 'Sin nombre') + '</b><span class="canal">' + esc(CANALES[r.canal] || r.canal || 'Consulta') + '</span></span>'
-    + '<small>' + esc(diaCorto(r.cuando)) + '</small></div>'
+    + '<small>' + esc(diaCorto(r.cuando)) + '</small>' + D.flecha('res:' + r.id, 'la consulta de ' + (r.para || 'alguien')) + '</div>' + D.pliegue('res:' + r.id)
     + '<div class="consulta corto" data-abre>' + esc(r.consulta || '') + '</div>'
     + (estado === 'nuevo' && r.chequeo ? '<div class="chequeo"><b>Lo que revisó Claude</b>' + esc(r.chequeo) + '</div>' : '')
     + (estado === 'nuevo' ? vivo(r) : '')
@@ -234,7 +244,7 @@ $('lista').addEventListener('click', async (e) => {
   if (t) t.classList.toggle('corto');
 });
 
-$('sello').textContent = 'pantalla: respuestas-1 · motor: ' + (CV2.VERSION ?? 'DESCONOCIDA — nucleo.js viejo');
+$('sello').textContent = 'pantalla: respuestas-2 · motor: ' + (CV2.VERSION ?? 'DESCONOCIDA — nucleo.js viejo');
 
 // ═══ Carga: en vivo, de a una lista ═══════════════════════
 onSnapshot(collection(db, 'disponibilidad'), (snap) => { ocupadas = snap.docs.map((d) => d.data()); pintar(); }, () => {});

@@ -137,9 +137,11 @@
 
 <script type="module">
 // Regla del 2.0: definiciones primero, suscripción AL FINAL.
-import { db, collection, onSnapshot, doc, getDoc, updateDoc, setDoc, serverTimestamp } from './firebase-init.js';
+import { db, collection, query, where, getDocs, onSnapshot, doc, getDoc, updateDoc, setDoc, serverTimestamp } from './firebase-init.js';
 import { lugaresDelCalendario, colorValido, PALETA } from './calendario-core.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
+import { fechaDicha } from './detalle-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -183,6 +185,21 @@ const nom = (c) => c.nombre?.es ?? c.nombre?.pt ?? c.nombre?.en ?? c.id;
 // calendario). Las fotos de la GUÍA del huésped sí se suben acá: no están en el sitio de reservas.
 
 // ═══ Render lista ═════════════════════════════════════════
+// La flechita: quién está en cada cabaña y quién viene (detalle-vista.js). Las reservas por venir se leen una vez, al abrir la primera.
+let porVenir = null;
+async function traerPorVenir() {
+  porVenir = [];
+  try { const s = await getDocs(query(collection(db, 'reservas'), where('checkOut', '>=', CV2.hoyISO()))); s.forEach((d) => porVenir.push(d.data())); porVenir.sort((a, b) => String(a.checkIn).localeCompare(String(b.checkIn))); }
+  catch { /* sin señal: queda lo demás */ }
+  D.refrescar();
+}
+const D = detallador({ otros: { cab: (id) => { const c = cabanas.find((x) => x.id === id), h = CV2.hoyISO(); if (!c) return null; if (!porVenir) traerPorVenir();
+  const rs = porVenir.filter((r) => r.cabanaId === id && r.estado === 'confirmada'), dentro = rs.find((r) => r.checkIn <= h && r.checkOut > h), sigue = rs.find((r) => r.checkIn > h);
+  const di = (r) => r && (r.clienteNombre || 'Reserva') + ', ' + (r.checkIn > h ? fechaDicha(r.checkIn, h) + ' a ' : 'hasta ') + fechaDicha(r.checkOut, h);
+  return { datos: [{ k: 'Ahora está', v: di(dentro) }, { k: 'Después viene', v: di(sigue) }, { k: 'Lugar para', v: capTexto(c.capacidad) }, { k: 'En el sitio dice:', v: String(c.descripcion?.es || '').slice(0, 300) }],
+    enlace: '<a href="./calendario.html">Ver la disponibilidad</a>' }; } } });
+D.enganchar($('lista'), () => render());
+
 function render() {
   const cont = $('lista');
   if (!cabanas.length) {
@@ -198,7 +215,8 @@ function render() {
         <b>${esc(nom(c))}</b>
         ${c.activa === false ? '<span class="chip" style="background:#fde4e2;color:#8f1d17;">inactiva</span>' : ''}
         <button class="btn-ico" onclick="editar('${c.id}')"><span class="material-icons">tune</span> Datos</button>
-      </div>
+        ${D.flecha('cab:' + c.id, nom(c))}
+      </div>${D.pliegue('cab:' + c.id)}
       <div class="datos">
         <span>👥 ${capTexto(c.capacidad)}</span>
         <span>🌙 ${CV2.fmtMonto(c.tarifas?.noche ?? 0)}/noche</span>

@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#2d5a27">
 <!--
-  informes-airbnb.html — el archivo de los informes de ingresos de Airbnb. Sello: informes-airbnb-1 (30-nov-2026).
+  informes-airbnb.html — el archivo de los informes de ingresos de Airbnb. Sello: informes-airbnb-2 (30-nov-2026).
 
   Mauro: «buscá cómo integrar toda esta información en el historial de la base de datos para que los documentos no
   se pierdan en el futuro». Cada informe es un documento de `informes_airbnb/{id}` (id «2025», «2026-01»…; permiso
@@ -88,6 +88,7 @@
 <script type="module">
 import { db, collection, onSnapshot, doc, setDoc, serverTimestamp, Bytes } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -107,6 +108,16 @@ function tituloDe(x) {
   const mes = new Date(Date.UTC(+a, +m - 1, 1)).toLocaleDateString('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   return mes.charAt(0).toUpperCase() + mes.slice(1);
 }
+// La flechita: los pagos, los anuncios, los meses y el documento de cada informe (detalle-vista.js).
+const D = detallador({ otros: { inf: (id) => { const x = informes.find((y) => y.id === id); if (!x) return null;
+  const alo = (x.alojamientos || []).filter((a) => Number(a.brutos) || Number(a.noches)), maxMes = Math.max(1, ...(x.mensual || []).map((m) => m.total || 0));
+  return { texto: x.nota || '', html: `
+        ${(x.pagos || []).length ? `<table><tr><th>Pago</th><th>Monto</th><th>Estado</th></tr>${x.pagos.map((p) => `<tr><td>${esc(p.fecha.split('-').reverse().join('/'))}</td><td>${plata(p.monto)}</td><td>${esc(p.estado || '')}</td></tr>`).join('')}</table>` : ''}
+        ${alo.length ? `<table><tr><th>Anuncio</th><th>Neto</th><th>Noches</th><th>≈ bruto/noche</th></tr>${alo.map((a) => `<tr><td>${esc(CABANAS[a.cabanaId] || a.anuncio)}</td><td>${plata(a.total)}</td><td>${a.noches ?? '—'}</td><td>${a.noches ? plata(a.brutos / a.noches) : '—'}</td></tr>`).join('')}</table>` : ''}
+        ${(x.mensual || []).length ? `<div class="barras">${x.mensual.filter((m) => m.total).map((m) => `<div class="barra"><span>${MESES[+m.mes.slice(5) - 1]}</span><i style="width:${Math.round((m.total / maxMes) * 100)}%"></i><span>${plata(m.total)}</span></div>`).join('')}</div>` : ''}`,
+    acciones: x.archivo ? `<button class="btn" data-ver="${esc(x.id)}"><span class="material-icons">description</span> Ver el documento</button><button class="btn" data-bajar="${esc(x.id)}"><span class="material-icons">download</span> Descargar</button>` : '',
+    enlace: x.archivo ? '' : '<p class="linea">Sin documento guardado.</p>' }; } } });
+D.enganchar($('cuerpo'), () => pintar());
 function pintar() {
   if (!informes.length) { $('cuerpo').innerHTML = '<p class="sub">Todavía no hay informes cargados.</p>'; return; }
   const anuales = informes.filter((x) => x.tipo === 'anual' && x.resumen);
@@ -117,20 +128,13 @@ function pintar() {
     <div class="tot">${Object.keys(porAnio).sort().reverse().map((a) => `<div><small>${a}${anuales.some((x) => x.id === a) ? '' : ' (suma de lo cargado)'}</small><b>${plata(porAnio[a])}</b></div>`).join('')}</div>
     ${informes.map((x) => {
       const r = x.resumen || {};
-      const alo = (x.alojamientos || []).filter((a) => Number(a.brutos) || Number(a.noches));
-      const maxMes = Math.max(1, ...(x.mensual || []).map((m) => m.total || 0));
       return `<div class="inf">
         <div class="cab"><b>${esc(tituloDe(x))}</b>
           <span class="chip">${x.tipo === 'anual' ? 'anual' : x.tipo === 'pagos' ? 'captura de pagos' : 'mensual'}</span>
           ${x.leido === false ? '<span class="chip sin">sin leer</span>' : ''}
-          ${r.total != null ? `<span class="neto">${plata(r.total)}</span>` : ''}</div>
+          ${r.total != null ? `<span class="neto">${plata(r.total)}</span>` : ''}${D.flecha('inf:' + x.id, tituloDe(x))}</div>
         ${r.brutos != null ? `<p class="linea">Bruto ${plata(r.brutos)} · tarifas de Airbnb ${plata(r.tarifas)}${Number(r.ajustes) ? ' · ajustes ' + plata(r.ajustes) : ''}${x.noches ? ` · ${x.noches} noches` : ''}${x.promedioEstancia ? ` · ${String(x.promedioEstancia).replace('.', ',')} noches por estadía` : ''}</p>` : ''}
-        ${(x.pagos || []).length ? `<table><tr><th>Pago</th><th>Monto</th><th>Estado</th></tr>${x.pagos.map((p) => `<tr><td>${esc(p.fecha.split('-').reverse().join('/'))}</td><td>${plata(p.monto)}</td><td>${esc(p.estado || '')}</td></tr>`).join('')}</table>` : ''}
-        ${alo.length ? `<table><tr><th>Anuncio</th><th>Neto</th><th>Noches</th><th>≈ bruto/noche</th></tr>${alo.map((a) => `<tr><td>${esc(CABANAS[a.cabanaId] || a.anuncio)}</td><td>${plata(a.total)}</td><td>${a.noches ?? '—'}</td><td>${a.noches ? plata(a.brutos / a.noches) : '—'}</td></tr>`).join('')}</table>` : ''}
-        ${(x.mensual || []).length ? `<div class="barras">${x.mensual.filter((m) => m.total).map((m) => `<div class="barra"><span>${MESES[+m.mes.slice(5) - 1]}</span><i style="width:${Math.round((m.total / maxMes) * 100)}%"></i><span>${plata(m.total)}</span></div>`).join('')}</div>` : ''}
-        ${x.nota ? `<p class="linea">${esc(x.nota)}</p>` : ''}
-        <div class="acciones">${x.archivo ? `<button class="btn" data-ver="${esc(x.id)}"><span class="material-icons">description</span> Ver el documento</button>
-          <button class="btn" data-bajar="${esc(x.id)}"><span class="material-icons">download</span> Descargar</button>` : '<span class="linea">Sin documento guardado.</span>'}</div>
+        ${D.pliegue('inf:' + x.id)}
       </div>`;
     }).join('')}
     <p class="linea">«≈ bruto/noche» es lo que pagó el huésped por noche, con la limpieza incluida. Los meses de los informes anuales son por fecha de cobro.</p>`;

@@ -43,7 +43,7 @@
   .clave { background:#fff; border:1px solid var(--linea); border-radius:var(--radio);
            box-shadow:var(--sombra); padding:14px 16px; margin-bottom:12px; }
   .clave .tit { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
-  .clave .tit b { font-size:1rem; }
+  .clave .tit b { font-size:1rem; } .tit .cv-flecha, .meta .cv-flecha { margin-left:auto; align-self:center; }
   .clave .dir { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.78rem;
                 color:var(--gris); word-break:break-all; margin-top:7px; }
   .clave .acciones { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
@@ -274,6 +274,7 @@ import {
   deleteField, serverTimestamp, Timestamp, writeBatch
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = CV2.esc;
@@ -375,6 +376,24 @@ async function contar() {
   }
 }
 
+// La flechita de cada recuerdo, sugerencia, persona, clave y turno: de quién es, por dónde llegó y cómo contactarlo (detalle-vista.js).
+// Las listas se dibujan al cargarlas: se despliega en el lugar.
+const fechaDe = (t) => (t?.toMillis?.() ? CV2.fmtFecha(new Date(t.toMillis())) : '');
+const contacto = (x) => [{ k: 'Mail:', v: x.email }, { k: 'WhatsApp:', v: x.telefono }];
+const D = detallador({ otros: {
+  rec: (id) => { const r = recuerdos[id]; return r && { datos: [{ k: 'Se quedó en', v: r.cabanaId ? cabanas[r.cabanaId] : '' }, { k: 'Lo dejó el', v: fechaDe(r.creadoEn) }, ...contacto(r),
+    { k: 'Vino de:', v: r.claveEtiqueta }, { k: 'Entró', v: r.proveedor === 'google' ? 'con Google' : 'sin cuenta' }, { k: 'Dejó un enlace (revisalo antes de publicar):', v: r.enlace }] }; },
+  sug: (id) => { const x = sugerencias.find((y) => y.id === id); return x && { datos: [{ k: 'Se quedó en', v: x.cabanaId ? cabanas[x.cabanaId] || x.cabanaId : '' }, { k: 'La dejó el', v: fechaDe(x.creadoEn) }, ...contacto(x),
+    { k: 'Escribe en', v: { es: 'español', pt: 'portugués', en: 'inglés' }[x.idioma] || x.idioma }, { k: 'Vino de:', v: x.claveEtiqueta }] }; },
+  clv: (id) => { const c = claves.find((y) => y.id === id); return c && { datos: [{ k: 'Es de', v: c.cabanaId ? cabanas[c.cabanaId] || c.cabanaId : 'la casa, sin alojamiento' }, { k: 'Creada el', v: fechaDe(c.creadaEn) }, { k: 'Vence el', v: fechaDe(c.vence) }],
+    html: '<p><span>La dirección del código:</span></p><div class="dir">' + esc(urlDeClave(c.id)) + '</div>' }; },
+  hue: (id) => { const h = huespedes.find((y) => y.id === id); return h && { datos: [{ k: 'Se quedó en', v: h.cabanaId ? cabanas[h.cabanaId] || h.cabanaId : '' }, ...contacto(h), { k: 'Pasó por primera vez el', v: fechaDe(h.primeraVez) }, { k: 'La última, el', v: fechaDe(h.ultimaVez) },
+    { k: 'Escribe en', v: { es: 'español', pt: 'portugués', en: 'inglés' }[h.idioma] || h.idioma }, { k: 'Entró', v: h.proveedor === 'google' ? 'con Google' : 'sin cuenta' }], html: reservaDe(h) }; },
+  tur: (id) => { const t = turnos.find((y) => y.id === id); return t && { datos: [{ k: 'Está alojado:', v: reservasTurnos.filter((r) => r.cabanaId === t.cabanaId && r.estado === 'confirmada' && r.checkIn <= t.fecha && r.checkOut >= t.fecha).map((r) => r.clienteNombre).filter(Boolean).join(', ') },
+    { k: 'Lo anotó', v: t.origen === 'equipo' ? 'el equipo' : 'el huésped, desde la guía' }, { k: 'Se pidió el', v: fechaDe(t.creadoEn) }] }; }
+} });
+D.enganchar(document.querySelector('.contenedor') || document.body);
+
 async function cargar() {
   pintarFiltros();
   $('lista').innerHTML = '<div class="vacio">Cargando…</div>';
@@ -413,20 +432,17 @@ async function cargar() {
       return `<article class="rec">
         ${r.foto ? `<img class="foto" src="${esc(r.foto)}" alt="" loading="lazy"
               onclick="verFoto('${esc(r.foto)}')">` : ''}
-        <div class="cuerpo">
+        <div class="cuerpo" data-con-detalle>
           <p class="texto">${esc(r.texto || '')}</p>
           <div class="meta">
             <b>${esc(r.nombre || 'Un huésped')}</b>
-            ${r.email ? `<span>${esc(r.email)}</span>` : ''}
-            ${r.telefono ? `<span>${esc(r.telefono)}</span>` : ''}
-            ${r.enlace ? `<a href="${esc(r.enlace)}" target="_blank" rel="noopener nofollow">🔗 enlace del huésped (revisalo antes de publicar)</a>` : ''}
             ${cab ? `<span>${esc(cab)}</span>` : ''}
-            ${r.claveEtiqueta ? `<span>vino de: ${esc(r.claveEtiqueta)}</span>` : ''}
+            ${r.enlace ? '<span>🔗 dejó un enlace</span>' : ''}
             <span>${esc(fecha)}</span>
-            <span>${r.proveedor === 'google' ? 'Google' : 'sin cuenta'}</span>
             <span class="etiqueta e-${esc(r.estado)}">${esc(r.estado)}</span>
+            ${D.flecha('rec:' + r.id, 'el recuerdo de ' + (r.nombre || 'un huésped'))}
           </div>
-          <div class="acciones">${acciones.join('')}</div>
+          <div class="acciones">${acciones.join('')}</div>${D.pliegue('rec:' + r.id)}
         </div>
       </article>`;
     }).join('');
@@ -523,15 +539,15 @@ async function cargarClaves() {
       const vence = c.vence?.toMillis?.() ? CV2.fmtFecha(new Date(c.vence.toMillis())) : '';
       const vencida = c.vence?.toMillis?.() ? Date.now() > c.vence.toMillis() : false;
       const viva = c.activa === true && !vencida;
-      return `<div class="clave ${viva ? '' : 'inactiva'}">
+      return `<div class="clave ${viva ? '' : 'inactiva'}" data-con-detalle>
         <div class="tit">
           <b>${esc(c.etiqueta || cab)}</b>
           <span class="etiqueta ${viva ? 'e-publicado' : 'e-baja'}">
             ${viva ? 'activa' : (vencida ? 'vencida' : 'de baja')}</span>
           <span class="texto-gris" style="font-size:.82rem;">${esc(cab)}</span>
           ${vence ? `<span class="texto-gris" style="font-size:.82rem;">vence ${esc(vence)}</span>` : ''}
+          ${D.flecha('clv:' + c.id, 'la clave ' + (c.etiqueta || cab))}
         </div>
-        <div class="dir">${esc(urlDeClave(c.id))}</div>
         <div class="acciones">
           <button class="btn btn-primario" onclick="verQR('${esc(c.id)}')">
             <span class="material-icons">qr_code_2</span> Ver el QR</button>
@@ -712,23 +728,15 @@ async function cargarHuespedes() {
         <b>${conSi}</b> aceptaron recibir novedades.</p>`
       + huespedes.map((h) => {
         const cab = h.cabanaId ? (cabanas[h.cabanaId] || h.cabanaId) : '';
-        const desde = h.primeraVez?.toMillis?.()
-          ? CV2.fmtFecha(new Date(h.primeraVez.toMillis())) : '—';
-        const hasta = h.ultimaVez?.toMillis?.()
-          ? CV2.fmtFecha(new Date(h.ultimaVez.toMillis())) : '—';
-        return `<div class="clave">
+        return `<div class="clave" data-con-detalle>
           <div class="tit">
             <b>${esc(h.nombre || 'Un huésped')}</b>
             <span class="etiqueta ${h.novedades === true && (h.email || h.telefono) ? 'e-publicado' : 'e-oculto'}">
               ${h.novedades === true && (h.email || h.telefono) ? 'acepta novedades' : 'no escribirle'}</span>
-            ${h.email ? `<span class="texto-gris" style="font-size:.82rem;">${esc(h.email)}</span>` : ''}
-            ${h.telefono ? `<span class="texto-gris" style="font-size:.82rem;">${esc(h.telefono)}</span>` : ''}
+            ${cab ? `<span class="texto-gris" style="font-size:.82rem;">${esc(cab)}</span>` : ''}
             ${!h.email && !h.telefono ? '<span class="texto-gris" style="font-size:.82rem;">sin contacto</span>' : ''}
-            <span class="texto-gris" style="font-size:.82rem;">${h.proveedor === 'google' ? 'Google' : 'sin cuenta'}</span>
+            ${D.flecha('hue:' + h.id, h.nombre || 'el huésped')}
           </div>
-          <div class="dir">${cab ? esc(cab) + ' · ' : ''}primera vez ${esc(desde)} ·
-            última ${esc(hasta)}${h.idioma ? ' · ' + esc(h.idioma) : ''}</div>
-          ${reservaDe(h)}
           <div class="acciones">
             <button class="btn" onclick="borrarHuesped('${esc(h.id)}')">
               <span class="material-icons">delete</span> Dar de baja</button>
@@ -800,21 +808,20 @@ async function cargarSugerencias() {
     $('listaSug').innerHTML = sugerencias.map((x) => {
       const cab = x.cabanaId ? (cabanas[x.cabanaId] || x.cabanaId) : '';
       const fecha = x.creadoEn?.toMillis?.() ? CV2.fmtFecha(new Date(x.creadoEn.toMillis())) : '—';
-      return `<article class="rec"><div class="cuerpo">
+      return `<article class="rec"><div class="cuerpo" data-con-detalle>
         <p class="texto">${esc(x.texto || '')}</p>
         <div class="meta">
           <b>${esc(x.nombre || 'Un huésped')}</b>
-          ${x.email ? `<span>${esc(x.email)}</span>` : ''}
-          ${x.telefono ? `<span>${esc(x.telefono)}</span>` : ''}
           ${cab ? `<span>${esc(cab)}</span>` : ''}
-          <span>${esc(fecha)}</span>${x.idioma ? `<span>${esc(x.idioma)}</span>` : ''}
+          <span>${esc(fecha)}</span>
           <span class="etiqueta ${x.estado === 'nueva' ? 'e-pendiente' : 'e-publicado'}">${esc(ESTADO_SUG[x.estado] || x.estado || '')}</span>
+          ${D.flecha('sug:' + x.id, 'la sugerencia de ' + (x.nombre || 'un huésped'))}
         </div>
         <div class="acciones">
           ${x.estado !== 'leida' ? `<button class="btn" onclick="marcarSug('${esc(x.id)}','leida')">Marcar leída</button>` : ''}
           ${x.estado !== 'atendida' ? `<button class="btn btn-primario" onclick="marcarSug('${esc(x.id)}','atendida')">Atendida</button>` : ''}
           <button class="btn" onclick="borrarSug('${esc(x.id)}')"><span class="material-icons">delete</span> Borrar</button>
-        </div></div></article>`;
+        </div>${D.pliegue('sug:' + x.id)}</div></article>`;
     }).join('');
   } catch (e) {
     $('listaSug').innerHTML = `<div class="vacio">No se pudo leer (${esc(e.code ?? e.message)}).</div>`;
@@ -836,7 +843,7 @@ window.borrarSug = async (id) => {
 // borra las dos en UN lote. Lo que anota el equipo va con origen 'equipo' y sin clave (la regla lo pide
 // así). El id es el turno: dos no pueden tener el mismo, lo garantiza la base.
 const FRANJA = { mediodia: 'Mediodía', noche: 'Noche' };
-let turnos = [];
+let turnos = [], reservasTurnos = [];   // quién está alojado el día de cada turno: se lee una vez, para la flechita
 const sumarDiasISO = (iso, n) => {
   const [a, m, d] = iso.split('-').map(Number);
   const x = new Date(a, m - 1, d + n);
@@ -854,6 +861,7 @@ async function cargarTurnosPanel() {
     const s = await getDocs(query(collection(db, 'parrillero'), where('fecha', '>=', CV2.hoyISO())));
     turnos = [];
     s.forEach((d) => turnos.push({ id: d.id, ...d.data() }));
+    if (turnos.length && !reservasTurnos.length) getDocs(query(collection(db, 'reservas'), where('checkOut', '>=', CV2.hoyISO()))).then((x) => { reservasTurnos = x.docs.map((d) => d.data()); D.refrescar(); }).catch(() => {});
     turnos.sort((a, b) => a.id.localeCompare(b.id));   // AAAA-MM-DD_mediodia antes que _noche
     if (!turnos.length) {
       $('listaParr').innerHTML = '<div class="vacio">No hay turnos pedidos: el parrillero está libre, de uso común.</div>';
@@ -863,12 +871,13 @@ async function cargarTurnosPanel() {
     turnos.forEach((t) => {
       if (t.fecha !== dia) { dia = t.fecha; html += `<div class="dia-parr">${esc(nombreDia(dia))}</div>`; }
       const para = t.cabanaId === 'casa' ? 'Uso de la casa' : (cabanas[t.cabanaId] || t.cabanaId);
-      html += `<div class="clave">
+      html += `<div class="clave" data-con-detalle>
         <div class="tit">
           <b>${esc(FRANJA[t.franja] || t.franja)}</b>
           <span class="texto-gris" style="font-size:.86rem;">${esc(para)}</span>
           <span class="etiqueta ${t.origen === 'equipo' ? 'e-oculto' : 'e-publicado'}">
             ${t.origen === 'equipo' ? 'lo anotó el equipo' : 'lo pidió el huésped'}</span>
+          ${D.flecha('tur:' + t.id, 'el turno de ' + para)}
         </div>
         <div class="acciones">
           <button class="btn" onclick="liberarTurno('${esc(t.id)}')">

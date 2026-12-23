@@ -230,12 +230,13 @@
 import { db, doc, getDoc, setDoc, deleteField, serverTimestamp, onSnapshot } from './firebase-init.js';
 import { Core } from './actividades-core.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
 CV2.renderNav('agenda');
 
-const SELLO = 'agenda-7';
+const SELLO = 'agenda-8';
 const $ = (id) => document.getElementById(id);
 const esc = CV2.esc;
 
@@ -427,6 +428,10 @@ async function guardarMio(actId, campos) {
 }
 
 // ── Pintar ───────────────────────────────────────────────
+// La flechita: qué está pasando con cada cosa, sin salir de la semana (detalle-vista.js). Lo que se escribe ahí es de la actividad y lo ven todos;
+// «Tu nota», que se cambia con el botón de ajustar, sigue siendo sólo tuya.
+const D = detallador({ actividades: () => todas,
+  abrirCon: (id) => '<a href="./actividades.html?a=' + encodeURIComponent(id) + '&editar=1&volver=agenda">Abrir la actividad</a>' });
 function pastillaHTML(it, dia, tr) {
   const m = mia[it.id] || {};
   const s = semaforo(it);
@@ -450,6 +455,7 @@ function pastillaHTML(it, dia, tr) {
     + (tr.movida ? ' · <span class="chip mio">movida por vos</span>' : '')
     + (tr.flotante ? ' · <span class="chip">sin fecha · queda en hoy</span>' : '')
     + '</small></a>'
+    + D.flecha('a:' + it.id, it.titulo)
     + '<button class="pas-mas" data-editar="' + esc(it.id) + '" title="Ajustar en mi agenda">'
     + '<span class="material-icons">' + (abierto ? 'expand_less' : 'tune') + '</span></button>'
     + '</div>'
@@ -458,6 +464,7 @@ function pastillaHTML(it, dia, tr) {
         + esc(m.nota) + '</div>'
       : '')
     + (abierto ? editorHTML(it, m) : '')
+    + D.pliegue('a:' + it.id)
     + '</div>';
 }
 
@@ -606,9 +613,10 @@ function pastillaArbolHTML(it, hijos, cuantos) {
     + '</small></a>'
     // Agregar un sub-ítem SIN salir del hilo: lleva al mismo formulario de
     // Actividades con este padre ya elegido y vuelve acá al guardar.
+    + D.flecha('a:' + it.id, it.titulo)
     + '<button class="arb-btn" data-nueva="' + esc(it.id) + '" title="Agregar una actividad acá adentro">'
     + '<span class="material-icons">add</span></button>'
-    + '</div></div>';
+    + '</div>' + D.pliegue('a:' + it.id) + '</div>';
 }
 
 function ramaHTML(id, hijosDe, nivel) {
@@ -655,15 +663,15 @@ function renderArbol() {
   raices.forEach((r) => {
     const cuantos = contarRama(r.id, hijosDe);
     const abierta = estaAbierto(r.id);
-    h += '<div class="arb-proy">'
+    h += '<div class="arb-proy" data-con-detalle>'
       + '<button class="arb-btn" data-plegar="' + esc(r.id) + '" title="'
       + (abierta ? 'Plegar' : 'Desplegar') + '"><span class="material-icons">'
       + (abierta ? 'expand_more' : 'chevron_right') + '</span></button>'
-      + '<span class="nom">📁 ' + esc(r.titulo || r.id) + '</span>'
+      + '<span class="nom">📁 ' + esc(r.titulo || r.id) + '</span>' + D.flecha('a:' + r.id, r.titulo || r.id)
       + '<span class="arb-cuenta">' + cuantos + '</span>'
       + '<button class="arb-btn" data-nueva="' + esc(r.id) + '" title="Agregar una actividad a este proyecto">'
       + '<span class="material-icons">add</span></button>'
-      + '</div>';
+      + D.pliegue('a:' + r.id) + '</div>';
     if (!abierta) return;
     h += ramaHTML(r.id, hijosDe, 1) || '<div class="arb-vacio">— sin nada adentro</div>';
   });
@@ -671,6 +679,7 @@ function renderArbol() {
 }
 
 function render() {
+  if (D.espera(render)) return;
   // Se conserva el desplazamiento: tildar en una lista larga y volver arriba
   // de golpe obliga a buscar dónde se estaba después de cada toque.
   const y = window.scrollY;
@@ -846,10 +855,11 @@ $('cuerpo').addEventListener('change', async (ev) => {
   }
 });
 
+D.enganchar($('cuerpo'), render);
 $('cuerpo').addEventListener('click', async (ev) => {
   // Tocar el nombre lleva a Actividades a editarla. No se frena la
   // navegación: solo se anota dónde estábamos, para poder volver acá.
-  if (ev.target.closest('a.pas-txt')) { guardarVuelta(); return; }
+  if (ev.target.closest('a.pas-txt, .cv-pliegue a[href*="volver=agenda"]')) { guardarVuelta(); return; }
 
   // ── Plegar y desplegar ──
   const pl = ev.target.closest('[data-plegar]');

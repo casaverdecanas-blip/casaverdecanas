@@ -14,6 +14,7 @@
   .pestanas button { border:1px solid var(--linea); background:#fff; border-radius:999px; padding:6px 14px; font:inherit; cursor:pointer; }
   .pestanas button.activo { background:var(--verde); border-color:var(--verde); color:#fff; }
   .item { background:#fff; border:1px solid var(--linea); border-radius:var(--radio); padding:10px 12px; margin:6px 0; box-shadow:var(--sombra); font-size:.9rem; }
+  .item-cab { display:flex; align-items:center; gap:6px; } .item-cab b { flex:1; min-width:0; overflow-wrap:anywhere; }
   .item small { display:block; color:var(--gris); font-size:.78rem; margin-top:2px; }
   .item .acc { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
   .item.hecho { opacity:.6; }
@@ -87,6 +88,8 @@
 <script type="module">
 import { db, collection, onSnapshot, doc, addDoc, updateDoc, deleteDoc, setDoc, serverTimestamp } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
+import { datosDePedido, fechaDicha } from './detalle-core.js';
 import * as R from './recorridos-core.js';
 
 CV2.registrarSW();
@@ -111,31 +114,41 @@ function quienes(el, marcados = []) {
 }
 const marcados = (el) => [...el.querySelectorAll('input:checked')].map((i) => i.value);
 
+// La flechita: quién lo pidió, a quién y qué contestó cada uno; y el texto entero (detalle-vista.js).
+const D = detallador({ otros: {
+  ped: (id) => { const p = pedidos.find((x) => x.id === id); return p && { texto: p.texto, datos: datosDePedido(p, { nombres: Object.fromEntries(equipo.map((x) => [x.uid, x.nombre])), hoy }),
+    enlace: p.ruta ? `<a href="./${esc(p.ruta)}">Abrir la pantalla</a>` : '' }; },
+  rec: (id) => { const r0 = recorridos.find((x) => x.id === id), r = r0 && R.leerRecorrido(r0, id); return r && { texto: r.texto, datos: [
+    { k: 'A las', v: r.hora }, { k: 'Los días:', v: R.textoDias(r.dias) }, { k: 'Le llega a', v: r.para === 'todos' ? 'todos' : r.paraUids.map(nombreDe).join(', ') }, { k: 'Está', v: r.activo ? '' : 'apagado: no avisa' }] }; }
+} });
+D.enganchar(document.querySelector('.contenedor') || document.body, () => pintar());
+const cabeza = (k, titulo, pre = '') => `<div class="item-cab"><b>${pre}${esc(titulo)}</b>${D.flecha(k, titulo)}</div>`;
+
 function pintar() {
   $('vistaPedidos').hidden = pestana !== 'pedidos'; $('vistaRecorridos').hidden = pestana !== 'recorridos';
   document.querySelectorAll('#pestanas button').forEach((b) => b.classList.toggle('activo', b.dataset.p === pestana));
   const mios = R.pedidosParaMi(pedidos, u.uid, hoy);
   $('paraMi').innerHTML = mios.length ? mios.map((p) => {
     const e = R.estadoMio(p, u.uid);
-    return `<div class="item ${e === 'hecho' ? 'hecho' : ''} ${e === 'nuevo' ? 'nuevo' : ''}"><b>${esc(p.titulo)}</b>${p.texto ? '<br>' + esc(p.texto) : ''}
+    return `<div class="item ${e === 'hecho' ? 'hecho' : ''} ${e === 'nuevo' ? 'nuevo' : ''}">${cabeza('ped:' + p.id, p.titulo)}
       <small>${esc(p.creadoNombre || 'Alguien')} · ${p.para === 'todos' ? 'para todos' : 'para vos'}${p.vence ? ' · vence ' + esc(p.vence) : ''}${e === 'hecho' ? ' · hecho' : ''}</small>
       <div class="acc">${e !== 'hecho' ? `<button class="btn-mini" data-hecho="${esc(p.id)}">✓ Hecho</button>` : ''}
-      ${p.ruta ? `<a class="btn-mini" href="./${esc(p.ruta)}">Abrir</a>` : ''}</div></div>`;
+      ${p.ruta ? `<a class="btn-mini" href="./${esc(p.ruta)}">Abrir</a>` : ''}</div>${D.pliegue('ped:' + p.id)}</div>`;
   }).join('') : '<div class="vacio">Nada para vos por ahora.</div>';
   const mis = pedidos.filter((p) => p.creadoPor === u.uid).sort((a, b) => R.ms(b.creadoEn) - R.ms(a.creadoEn));
   $('misPedidos').innerHTML = mis.length ? mis.map((p) => {
     const dest = p.para === 'todos' ? 'todos' : (p.paraUids || []).map(nombreDe).join(', ');
     const hechos = Object.entries(p.respuestas || {}).filter(([, v]) => v.estado === 'hecho').map(([k]) => nombreDe(k));
-    return `<div class="item"><b>${esc(p.titulo)}</b><small>Para ${esc(dest)}${hechos.length ? ' · hecho por ' + esc(hechos.join(', ')) : ' · sin hacer todavía'}</small>
-      <div class="acc"><button class="btn-mini" data-borrar="${esc(p.id)}">Borrar</button></div></div>`;
+    return `<div class="item">${cabeza('ped:' + p.id, p.titulo)}<small>Para ${esc(dest)}${hechos.length ? ' · hecho por ' + esc(hechos.join(', ')) : ' · sin hacer todavía'}</small>
+      <div class="acc"><button class="btn-mini" data-borrar="${esc(p.id)}">Borrar</button></div>${D.pliegue('ped:' + p.id)}</div>`;
   }).join('') : '<div class="vacio">No pediste nada.</div>';
   $('nuevoRecorrido').hidden = !soyAdmin;
   $('notaRec').textContent = soyAdmin ? 'Cada persona los recibe en su teléfono al abrir la app (se actualizan solos).' : 'Los fija la administración; los ves acá y te llegan a la app.';
   const lista = recorridos.map((x) => R.leerRecorrido(x, x.id)).sort((a, b) => a.hora.localeCompare(b.hora));
   $('listaRec').innerHTML = lista.length ? lista.map((r) =>
-    `<div class="item ${r.activo ? '' : 'hecho'}"><b>${esc(r.hora)} · ${esc(r.titulo)}</b>${r.texto ? '<br>' + esc(r.texto) : ''}
+    `<div class="item ${r.activo ? '' : 'hecho'}">${cabeza('rec:' + r.id, r.titulo, esc(r.hora) + ' · ')}
       <small>${esc(R.textoDias(r.dias))} · ${r.para === 'todos' ? 'para todos' : 'para ' + esc(r.paraUids.map(nombreDe).join(', '))}${r.activo ? '' : ' · apagado'}</small>
-      ${soyAdmin ? `<div class="acc"><button class="btn-mini" data-edit="${esc(r.id)}">Editar</button></div>` : ''}</div>`).join('')
+      ${soyAdmin ? `<div class="acc"><button class="btn-mini" data-edit="${esc(r.id)}">Editar</button></div>` : ''}${D.pliegue('rec:' + r.id)}</div>`).join('')
     : '<div class="vacio">No hay recorridos todavía.</div>';
 }
 

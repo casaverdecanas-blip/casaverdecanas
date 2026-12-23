@@ -20,6 +20,7 @@
   .cambios h3 { margin: 0 0 6px; font-size: .95rem; }
   .cambio { border-top: 1px solid #ecd9b8; padding: 8px 0; }
   .cambio:first-of-type { border-top: 0; }
+  .cambio-cab { display: flex; align-items: center; gap: 6px; } .cambio-cab > span { flex: 1; min-width: 0; }
   .cambio b { overflow-wrap: anywhere; }
   .cambio ul { margin: 4px 0 4px 18px; padding: 0; font-size: .88rem; }
   .cambio small { display: block; color: var(--gris); font-size: .76rem; }
@@ -357,6 +358,7 @@ import {
   doc, getDoc, addDoc, updateDoc, setDoc, deleteDoc, serverTimestamp, arrayUnion, Timestamp
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { flechaSola, detallador } from './detalle-vista.js';
 import { RCore } from './reservas-core.js';
 
 CV2.registrarSW();
@@ -366,7 +368,7 @@ CV2.renderNav('reservas');
 // §3.18 · sello de versión. Sin esto, "subí el archivo nuevo" es una creencia:
 // el 31-jul-2026 se buscó el acuerdo en un formulario que era del archivo
 // anterior, y el síntoma parecía un problema de diseño.
-const SELLO = 'reservas-ical-16';
+const SELLO = 'reservas-ical-17';
 
 const $ = (id) => document.getElementById(id);
 const esc = CV2.esc;
@@ -583,6 +585,7 @@ function render() {
         ${algunaEnCasa ? '<span class="encasa">🏠 En casa</span>' : ''}
         ${r0.origen === 'airbnb' ? '<span class="est" style="background:#fde8ec;color:#b0164a;">Airbnb</span>' : ''}
         ${estados.map((e) => `<span class="est ${e}">${e}</span>`).join('')}
+        ${flechaSola(abierta === a.clave, nombreVisible(r0.clienteNombre).nombre)}
       </div>
       <div class="fila2">
         ${a.esGrupo
@@ -1499,6 +1502,11 @@ const valorCampo = (k, v) => {
   return String(v);
 };
 
+// La reserva tal como está hoy, al lado del cambio que se propone (detalle-vista.js).
+const D = detallador({ reservas: () => reservas, cabanas: () => Object.fromEntries(cabanas.map((c) => [c.id, c])),
+  enlaceReserva: (id) => '<a href="./reservas.html?r=' + encodeURIComponent(id) + '">Abrir la reserva</a>' });
+if ($('cambios')) D.enganchar($('cambios'), () => pintarCambios());
+
 function pintarCambios() {
   const caja = $('cambios');
   if (!caja) return;
@@ -1514,7 +1522,7 @@ function pintarCambios() {
       const choca = (c.cambios?.checkIn || c.cambios?.checkOut || c.cambios?.cabanaId)
         ? conflicto(c.cambios?.cabanaId?.despues ?? r.cabanaId, c.cambios?.checkIn?.despues ?? r.checkIn,
                     c.cambios?.checkOut?.despues ?? r.checkOut, r.id) : null;
-      return '<div class="cambio"><b>' + esc(r.clienteNombre || 'Reserva') + '</b> · ' + esc(valorCampo('cabanaId', r.cabanaId))
+      return '<div class="cambio"><div class="cambio-cab"><span><b>' + esc(r.clienteNombre || 'Reserva') + '</b> · ' + esc(valorCampo('cabanaId', r.cabanaId)) + '</span>' + D.flecha('r:' + r.id, r.clienteNombre || 'Reserva') + '</div>' + D.pliegue('r:' + r.id)
         + '<ul>' + lis + '</ul>'
         + (choca ? '<div class="aviso">Se superpone con ' + esc(choca.clienteNombre || 'otra reserva') + ' ('
             + esc(CV2.fmtFecha(choca.checkIn)) + '→' + esc(CV2.fmtFecha(choca.checkOut)) + ').</div>' : '')

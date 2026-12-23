@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#2d5a27">
 <!--
-  inventario.html — el inventario de cada cabaña y de los espacios comunes. Sello: inventario-2 (26-nov-2026).
+  inventario.html — el inventario de cada cabaña y de los espacios comunes. Sello: inventario-3 (26-nov-2026).
 
   Mauro: «una pantalla completa para controlar el inventario de cada una de las cabañas o de los espacios comunes
   (la parrilla, todas las instancias que tengan utensilios), con una descripción del artículo, para visualización y
@@ -340,6 +340,8 @@
 <script type="module">
 import { db, collection, onSnapshot, doc, writeBatch, serverTimestamp } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
+import { datosDeInventario } from './detalle-core.js';
 import { SECCIONES, ESTADOS, estadoDe, leerInventario, paraGuardar, agrupar, parsearLineas, faltantesDe, repetido, sugerirSeccion,
   sugeridosFaltantes, miniatura, resumen, idNuevo, seccionCanonica, clave, filtrar, pendientes, necesitaAtencion,
   anotarMantenimiento, resolverMantenimiento, claveLugar, paraRepararEn } from './inventario-core.js';
@@ -466,7 +468,15 @@ const resumenTxt = () => {
   const r = resumen(items);
   return `${plural(r.items, 'ítem', 'ítems')} · ${r.unidades} unidades · ${plural(r.secciones, 'sección', 'secciones')}` + (r.reparar ? ` · ${r.reparar} para reparar` : '');
 };
+// La flechita: en qué estado está cada cosa, cuándo se revisó y qué le falta (detalle-vista.js). Escribe por el mismo camino que la lista.
+const D = detallador({ otros: { inv: (id) => { const x = items.find((y) => y.id === id); return x && { texto: x.descripcion || '', rotulo: 'Descripción', tope: 400,
+  datos: datosDeInventario(x, { hoy: hoy(), estado: estadoDe(x.estado).texto, lugar: lug?.nombre || '' }),
+  guardar: (v) => { if (v) x.descripcion = v; else delete x.descripcion; cambio(); },
+  acciones: `<button type="button" class="btn" data-editar="${esc(id)}">Editar</button>` }; } } });
+D.enganchar($('lista'), () => pintar());
+
 function pintar() {
+  if (D.espera(pintar)) return;
   pintarCabeceras();
   $('resumen').textContent = lug ? (items.length ? resumenTxt() : 'Sin ítems todavía') : '';
   pintarFiltros();
@@ -500,14 +510,14 @@ function pintar() {
       <button class="sec-cab" data-plegar="${esc(g.seccion)}"><span class="material-icons">${esc(g.icono)}</span><b>${esc(g.seccion)}</b>
         <span class="cuenta">${g.items.length}</span><span class="material-icons flecha">expand_more</span></button>
       <div class="filas">${g.items.map((x) => `
-        <div class="fila e-${x.estado} ${necesitaAtencion(x) && x.estado !== 'reparar' ? 'e-reparar' : ''} ${x.cantidad === 0 ? 'cero' : ''}" data-id="${esc(x.id)}">
+        <div class="fila e-${x.estado} ${necesitaAtencion(x) && x.estado !== 'reparar' ? 'e-reparar' : ''} ${x.cantidad === 0 ? 'cero' : ''}" data-id="${esc(x.id)}" data-con-detalle>
           ${pintarFoto(x)}
-          <div class="nombre" data-editar="${esc(x.id)}"><b>${esc(x.item)}</b>${x.descripcion ? `<span class="desc">${esc(x.descripcion)}</span>` : ''}${pintarEstado(x)}${x.cantidad === 0 ? '<small>cantidad 0: tocá el + o editá</small>' : ''}</div>
+          <div class="nombre" data-editar="${esc(x.id)}"><b>${esc(x.item)}</b>${pintarEstado(x)}${x.cantidad === 0 ? '<small>cantidad 0: tocá el + o editá</small>' : ''}</div>
           <div class="cant">
             <button data-menos="${esc(x.id)}" aria-label="Menos"><span class="material-icons">remove</span></button>
             <input type="text" inputmode="numeric" maxlength="4" value="${x.cantidad}" data-cant="${esc(x.id)}" aria-label="Cantidad de ${esc(x.item)}">
             <button data-mas="${esc(x.id)}" aria-label="Más"><span class="material-icons">add</span></button>
-          </div>
+          </div>${D.flecha('inv:' + x.id, x.item)}${D.pliegue('inv:' + x.id)}
         </div>`).join('')}</div>
     </div>`).join('');
 }

@@ -34,9 +34,9 @@
   .evt { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px dashed var(--linea); font-size: .88rem; }
   .evt:last-child { border-bottom: 0; }
   .evt .material-icons { font-size: 18px; }
-  .evt { cursor: pointer; min-height: 44px; }
-  .evt:active { background: var(--verde-claro); }
-  .evt .ir { color: var(--gris); font-size: 20px; }
+  .evt { min-height: 44px; }
+  .evt-txt { flex: 1; min-width: 0; color: inherit; text-decoration: none; padding: 6px 0; }
+  .evt-txt:active { background: var(--verde-claro); }
   .vacio { text-align: center; color: var(--gris); padding: 20px 10px; }
 </style>
 </head>
@@ -72,6 +72,7 @@
 // Regla del 2.0: definiciones primero, suscripción AL FINAL.
 import { db, collection, query, onSnapshot, getDocs } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
 import { RCore } from './reservas-core.js';
 import { lugaresDelCalendario, renglonesDelDia } from './calendario-core.js';
 
@@ -136,6 +137,11 @@ function render() {
   if (diaSel) renderDia();
 }
 
+// La flechita de cada llegada, salida o estadía: lo que hace falta saber para recibirlos, sin salir del calendario (detalle-vista.js).
+const D = detallador({ reservas: () => reservas, cabanas: () => Object.fromEntries(cabanas.map((c) => [c.id, c])),
+  enlaceReserva: (id) => '<a href="./reservas.html?r=' + encodeURIComponent(id) + '" onclick="event.preventDefault();verReserva(\'' + esc(id) + '\')">Abrir la reserva</a>' });
+D.enganchar($('diaDetalle'), () => renderDia());
+
 function renderDia() {
   const d = diaSel;
   $('diaTitulo').textContent = CV2.fmtFecha(d);
@@ -154,10 +160,10 @@ function renderDia() {
   // sistema que ya no existía. Confundió al propio administrador meses después.
   // Regla que deja: una pantalla no afirma nada que no haya leído.
   const fila = (r, icono, color, texto) =>
-    `<div class="evt" onclick="verReserva('${r.id}')" title="Abrir la reserva">
+    `<div class="evt" data-con-detalle>
       <span class="material-icons" style="color:${color};">${icono}</span>
-      <span style="flex:1;">${texto}</span>
-      <span class="material-icons ir">chevron_right</span>
+      <a class="evt-txt" href="./reservas.html?r=${encodeURIComponent(r.id)}" onclick="event.preventDefault();verReserva('${r.id}')" title="Abrir la reserva">${texto}</a>
+      ${D.flecha('r:' + r.id, r.clienteNombre || 'la reserva')}${D.pliegue('r:' + r.id)}
     </div>`;
 
   let h = '';

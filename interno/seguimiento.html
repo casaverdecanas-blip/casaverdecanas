@@ -17,8 +17,8 @@
   .sec h3 small { color:var(--gris); font-weight:400; }
   .per { background:#fff; border:1px solid var(--linea); border-radius:var(--radio); padding:10px 12px; margin:7px 0; box-shadow:var(--sombra); }
   .per.hoy { border-left:4px solid #e0a800; }
-  .per .l1 { display:flex; gap:6px 8px; align-items:center; flex-wrap:wrap; }
-  .per .l1 b { flex:1 1 10rem; min-width:min(10rem,100%); overflow-wrap:break-word; cursor:pointer; }
+  .per .l1 { display:flex; gap:6px 8px; align-items:center; }
+  .per .l1 b { flex:1; min-width:0; overflow-wrap:break-word; cursor:pointer; }
   .per .l2 { font-size:.82rem; color:var(--gris); margin-top:3px; overflow-wrap:anywhere; }
   .per .acc { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
   .btn-ico { border:1px solid var(--linea); background:#fff; border-radius:7px; padding:5px 9px; cursor:pointer; display:inline-flex; align-items:center; gap:4px; font:inherit; font-size:.8rem; color:var(--tinta); text-decoration:none; }
@@ -156,6 +156,8 @@
 <script type="module">
 import { db, collection, doc, query, where, onSnapshot, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
+import { datosDeConsulta } from './detalle-core.js';
 import { ESTADOS, ABIERTAS, CANALES, leerChat, ordenarChat, extraerInteres, idMensaje, paraSeguir, seguimientoSugerido, mensajeSeguimiento, soloDigitos, RESPUESTAS_DE_PARTIDA, comoTexto, promptChat, leerRespuestaIA } from './seguimiento-core.js';
 
 CV2.registrarSW();
@@ -194,6 +196,12 @@ const reservasDe = (c) => {
     .filter((r) => r.estado !== 'cancelada' && r.estado !== 'anulada')
     .sort((a, b) => (a.checkIn || '') < (b.checkIn || '') ? -1 : 1);
 };
+// La flechita: qué quiere, qué fue lo último que se dijo y las notas, sin abrir la conversación (detalle-vista.js).
+const D = detallador({ otros: { con: (id) => { const c = consultas.find((x) => x.id === id); return c && { texto: c.notas || '', rotulo: 'Notas', tope: 3000,
+  datos: datosDeConsulta(c, { hoy, canal: CANALES[c.canal] || '', estado: ESTADOS[c.estado || 'nueva'], reservas: reservasDe(c), cabanas: casas }),
+  guardar: (v) => updateDoc(doc(db, 'consultas', id), { notas: v, actualizadoEn: serverTimestamp() }),
+  acciones: `<button type="button" class="btn" data-ab="${esc(id)}">Abrir la conversación</button>` }; } } });
+D.enganchar(document.querySelector('.contenedor'), () => render());
 function tarjeta(c, { seguir } = {}) {
   const i = c.interes || {};
   const quiere = [i.desde && i.hasta ? dmy(i.desde) + ' → ' + dmy(i.hasta) : '', i.personas ? i.personas + ' pers.' : ''].filter(Boolean).join(' · ');
@@ -202,14 +210,14 @@ function tarjeta(c, { seguir } = {}) {
   return `<div class="per ${seguir ? 'hoy' : ''}">
     <div class="l1"><b data-ab="${esc(c.id)}">${esc(c.nombre || (c.telefono ? CV2.telVisible(c.telefono) : 'Sin nombre'))}</b>
       <span class="st ${seguir ? 'vence' : cerr ? 'cerr' : ''}">${esc(ESTADOS[c.estado || 'nueva'])}</span>
-      ${c.novedades ? '<span class="st" title="Aceptó novedades">📣</span>' : ''}</div>
+      ${D.flecha('con:' + c.id, c.nombre || 'la consulta')}</div>
     <div class="l2">${esc(CANALES[c.canal] || '')}${quiere ? ' · ' + esc(quiere) : ''}${c.proximoSeguimiento ? ' · seguir el ' + dmy(c.proximoSeguimiento) : ''}${ultimo(c) ? ' · último mensaje ' + dmy(ultimo(c)) : ''}</div>
-    ${c.ultimoTexto ? `<div class="l2">“${esc(String(c.ultimoTexto).slice(0, 110))}”</div>` : ''}
     <div class="acc"><button class="btn-ico" data-ab="${esc(c.id)}"><span class="material-icons">forum</span> Abrir</button>
-      ${wa ? `<a class="btn-ico" href="${esc(wa)}" target="_blank" rel="noopener"><span class="material-icons" style="color:#25d366;">chat</span> Escribirle</a>` : ''}</div>
+      ${wa ? `<a class="btn-ico" href="${esc(wa)}" target="_blank" rel="noopener"><span class="material-icons" style="color:#25d366;">chat</span> Escribirle</a>` : ''}</div>${D.pliegue('con:' + c.id)}
   </div>`;
 }
 function render() {
+  if (D.espera(render)) return;
   const abiertas = consultas.filter((c) => ABIERTAS.includes(c.estado || 'nueva'));
   const seg = abiertas.filter((c) => paraSeguir(c, hoy)).sort((a, b) => (a.proximoSeguimiento || ultimo(a)) < (b.proximoSeguimiento || ultimo(b)) ? -1 : 1);
   const resto = abiertas.filter((c) => !seg.includes(c)).sort((a, b) => (a.proximoSeguimiento || '9') < (b.proximoSeguimiento || '9') ? -1 : 1);
@@ -436,6 +444,8 @@ $('rBajar').addEventListener('click', () => {
 
 // ── suscripciones — AL FINAL ──
 const ver = (n) => (e) => { console.warn(n, e.code); };
+let casas = {};   // para decir el nombre de la cabaña en la flechita
+getDocs(collection(db, 'cabanas')).then((s) => { s.forEach((d) => { casas[d.id] = d.data(); }); }).catch(() => {});
 onSnapshot(query(collection(db, 'consultas')), (s) => { consultas = []; s.forEach((d) => consultas.push({ id: d.id, ...d.data() })); render(); },
   (e) => { $('pSeg').innerHTML = '<p class="vacio">No se pudo leer (' + esc(e.code || e.message) + '). Si dice «permission-denied», hay que publicar las reglas o tu ficha no atiende huéspedes.</p>'; });
 onSnapshot(query(collection(db, 'respuestas_rapidas')), (s) => { rapidas = []; s.forEach((d) => rapidas.push({ id: d.id, ...d.data() })); pintarRapidas(); }, ver('rapidas'));

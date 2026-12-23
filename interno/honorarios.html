@@ -124,6 +124,8 @@ import {
   db, collection, query, where, onSnapshot, getDocs, doc, addDoc, updateDoc, serverTimestamp
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
+import { datosDeHonorario } from './detalle-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -135,7 +137,16 @@ let docs = [];
 
 if (CV2.puede('finanzas')) $('titulo').textContent = 'Honorarios del equipo';
 
+// La flechita: de qué trabajo salió cada honorario y su comentario (detalle-vista.js).
+const D = detallador({ otros: { hon: (id) => { const h = docs.find((x) => x.id === id), fin = CV2.puede('finanzas'); return h && { texto: h.nota || '', rotulo: 'Comentario',
+  datos: datosDeHonorario(h, { hoy: CV2.hoyISO(), horas: h.horas ? CV2.fmtHM(h.horas) : '' }),
+  guardar: fin ? (v) => updateDoc(doc(db, 'honorarios', id), { nota: v || null, actualizadoEn: serverTimestamp() }) : null,
+  acciones: fin ? `<button class="btn" onclick="editar('${id}')">Cambiar el monto</button>` : '',
+  enlace: h.actividadId ? `<a href="${CV2.hrefDe('actividad', h.actividadId, { volver: true })}">Abrir la actividad</a>` : '' }; } } });
+D.enganchar($('lista'), () => render());
+
 function render() {
+  if (D.espera(render)) return;
   let pend = 0, pag = 0;
   for (const h of docs) (h.estado === 'pagado' ? pag += h.monto : pend += h.monto);
   $('kPend').textContent = CV2.fmtMonto(pend);
@@ -157,23 +168,20 @@ function render() {
       : t;
   };
 
-  const fila = (h) => `<div class="hon">
+  const fila = (h) => `<div class="hon" data-con-detalle>
     <div class="info">${concepto(h)}
       <small>${CV2.fmtFecha(h.cicloCerradoEn)} · ${CV2.fmtHM(h.horas ?? 0)}</small>
-      ${h.nota ? `<small style="font-style:italic;color:#7a6a2e;">💬 ${esc(h.nota)}</small>` : ''}
     </div>
     <span class="monto">${CV2.fmtMonto(h.monto)}</span>
-    <span class="estado ${h.estado}">${h.estado === 'pagado' ? '✓ Pagado' : 'Pendiente'}</span>
+    ${h.estado !== 'pagado' && CV2.puede('finanzas') ? '' : `<span class="estado ${h.estado}">${h.estado === 'pagado' ? '✓ Pagado' : 'Pendiente'}</span>`}
     ${h.movimientoId ? '<span class="chip-dinero">→ en Dinero</span>' : ''}
     ${CV2.puede('finanzas') && h.estado === 'pagado' && !h.movimientoId
       ? `<button class="btn-registrar" onclick="registrarEnDinero('${h.id}')" title="Crear el movimiento de salida que falta"><span class="material-icons" style="font-size:14px;">savings</span> A Dinero</button>`
       : ''}
-    ${CV2.puede('finanzas')
-      ? `<button class="btn-nota" onclick="editar('${h.id}')" title="Editar / comentar"><span class="material-icons" style="font-size:16px;">edit_note</span></button>`
-      : ''}
     ${CV2.puede('finanzas') && h.estado !== 'pagado'
       ? `<button class="btn-pagar" onclick="pagar('${h.id}')"><span class="material-icons" style="font-size:15px;">paid</span> Pagar</button>`
       : ''}
+    ${D.flecha('hon:' + h.id, h.concepto ?? 'Actividad')}${D.pliegue('hon:' + h.id)}
   </div>`;
 
   if (CV2.puede('finanzas')) {

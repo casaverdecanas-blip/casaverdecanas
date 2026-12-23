@@ -88,6 +88,7 @@ import {
   db, collection, query, onSnapshot, doc, addDoc, updateDoc, deleteDoc, serverTimestamp
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { flechaSola } from './detalle-vista.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -213,6 +214,7 @@ function render() {
         ${IDIOMA_CLI[c.idioma] ? `<span class="chip" title="Idioma">🌐 ${esc(IDIOMA_CLI[c.idioma])}</span>` : ''}
         ${ORIGEN[c.llegoPor] ? `<span class="chip" title="Por dónde llegó"><span class="material-icons" style="font-size:14px;">${ORIGEN[c.llegoPor].i}</span>${esc(c.llegoPorDetalle || ORIGEN[c.llegoPor].n)}</span>` : ''}
         ${rs.length ? `<span class="texto-gris">${rs.length} reserva(s)</span>` : ''}
+        ${flechaSola(abierto === c.id, c.nombre)}
       </div>
       <div class="contacto" onclick="event.stopPropagation()">
         ${c.telefono ? `<a href="${CV2.urlWhatsapp(c.telefono)}" target="_blank"><span class="material-icons" style="font-size:15px;color:#25d366;">chat</span>${esc(CV2.telVisible(c.telefono))}</a>` : ''}

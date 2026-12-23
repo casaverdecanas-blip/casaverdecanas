@@ -52,6 +52,7 @@
     padding: 10px 12px; text-align: center; }
   .cuenta b { display: block; font-size: 1.6rem; color: var(--verde); line-height: 1.1; }
   .cuenta small { color: var(--gris); font-size: .76rem; }
+  .ped:has(> .cv-pliegue) .ped-texto.corto { display: none; }   /* abierta la flechita, la búsqueda está entera ahí */
   .ped-texto.corto { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
     overflow: hidden; cursor: pointer; }
   .ped-pregunta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px;
@@ -66,7 +67,7 @@
   .ped { background: #fff; border: 1px solid var(--linea); border-radius: var(--radio);
     padding: 12px 14px; margin: 8px 0; box-shadow: var(--sombra); }
   .ped.atendido { opacity: .65; }
-  .ped-cab { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .ped-cab { display: flex; gap: 8px; align-items: center; } .ped-cab b { flex: 1; min-width: 0; }
   .ped-cab b { font-size: .92rem; overflow-wrap: anywhere; }
   .ped-cab small { color: var(--gris); font-size: .78rem; flex: 0 0 auto; }
   .ped-texto { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem;
@@ -168,6 +169,8 @@ import {
   db, collection, doc, query, orderBy, limit, onSnapshot, updateDoc, setDoc, serverTimestamp
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
+import { fechaDicha } from './detalle-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -214,6 +217,12 @@ function pintarCuenta() {
     + '<div><b>' + huecos + '</b><small>llenan huecos</small></div>';
 }
 
+// La flechita: la búsqueda entera y lo que se entendió de ella (detalle-vista.js).
+const D = detallador({ otros: { alq: (id) => { const p = pedidos.find((x) => x.id === id), h = CV2.hoyISO(); return p && { texto: p.texto || '', datos: [
+  { k: 'Busca', v: [p.desde ? fechaDicha(p.desde, h) + (p.hasta ? ' a ' + fechaDicha(p.hasta, h) : '') : p.mes ? 'para ' + p.mes.split('-').reverse().join('/') : '', p.personas ? p.personas + (Number(p.personas) === 1 ? ' persona' : ' personas') : ''].filter(Boolean).join(', ') },
+  { k: 'Grupo:', v: p.grupo }, { k: 'Se leyó', v: diaCorto(p.cuando) }, { k: 'Nota:', v: p.nota }] }; } } });
+D.enganchar($('lista'), () => pintar());
+
 function tarjeta(p) {
   const estado = p.estado || 'nuevo';
   const id = esc(p.id);
@@ -232,7 +241,7 @@ function tarjeta(p) {
   }
   return '<div class="ped ' + (estado !== 'nuevo' ? 'atendido' : '') + '">'
     + '<div class="ped-cab"><b>' + esc(p.grupo || 'Grupo sin nombre') + '</b>'
-    + '<small>' + esc(diaCorto(p.cuando)) + '</small></div>'
+    + '<small>' + esc(diaCorto(p.cuando)) + '</small>' + D.flecha('alq:' + p.id, 'la búsqueda en ' + (p.grupo || 'un grupo')) + '</div>' + D.pliegue('alq:' + p.id)
     + '<div class="ped-texto corto" data-abre>' + esc(p.texto || '') + '</div>'
     + ((h) => h ? '<div class="ped-hueco' + (h.tipo === 'mes' ? ' mes' : '') + '">' + (h.tipo === 'mes' ? '🟡 ' : '🟢 ') + esc(h.texto) + '</div>' : '')(estado === 'nuevo' ? hueco(p) : null)
     + (p.respuesta ? '<div class="ped-resp"><b>' + (p.fuente === 'pantalla' ? 'Respuesta rápida (la armó la Pizarra al verlo)' : 'Respuesta de Claude') + '</b>' + esc(p.respuesta) + '</div>'
@@ -399,7 +408,7 @@ $('busco-guardar').addEventListener('click', async () => {
   }
 });
 
-$('sello').textContent = 'pantalla: pedidos-alquiler-8 · motor: ' + (CV2.VERSION ?? 'DESCONOCIDA — nucleo.js viejo');
+$('sello').textContent = 'pantalla: pedidos-alquiler-9 · motor: ' + (CV2.VERSION ?? 'DESCONOCIDA — nucleo.js viejo');
 
 // ═══ Carga: en vivo, los más nuevos primero ═══════════════
 onSnapshot(doc(db, 'pedidos_busqueda', 'actual'),

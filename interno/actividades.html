@@ -695,7 +695,7 @@ function rutaDe(it) {
 }
 
 // Un renglón de compra, igual en las dos listas: la casilla marca comprado y la flechita despliega de qué se trata (detalle-vista.js, 23-dic-2026).
-const D = detallador({ actividades: () => Object.values(byId), abrirCon: (id) => (detalleAbierto === id ? '' : '<a href="./actividades.html?a=' + encodeURIComponent(id) + '" onclick="event.preventDefault();abrirDetalle(\'' + esc(id) + '\')">Abrir la compra entera</a>') });
+const D = detallador({ actividades: () => Object.values(byId), abrirCon: (id) => (detalleAbierto === id ? '' : '<a href="./actividades.html?a=' + encodeURIComponent(id) + '" onclick="event.preventDefault();abrirDetalle(\'' + esc(id) + '\')">' + (byId[id]?.esCompra ? 'Abrir la compra entera' : 'Abrir la actividad') + '</a>') });
 const compraHTML = (it, t, cp) => '<div class="compra-ren"><div class="compra-cab"><label class="compra-it' + (cp.has(t) ? ' ya' : '') + '">'
   + '<input type="checkbox" data-item="' + esc(it.id) + '" data-txt="' + esc(t) + '"' + (cp.has(t) ? ' checked' : '') + '>'
   + '<span>' + esc(t) + '</span></label>' + D.flecha('c:' + it.id + '|' + t, t) + '</div>' + D.pliegue('c:' + it.id + '|' + t) + '</div>';
@@ -906,10 +906,11 @@ function nodoHTML(id) {
         ${it.detalle ? `<small>${esc(it.detalle)}</small>` : ''}</span>
       ${miCrono ? `<span class="crono">⏱ <span class="crono-t" data-ini="${crono.inicioMs}">0:00:00</span></span>` : ''}
       <span class="cv-sem" style="background:${s.c}" title="${esc(s.t)}"></span>
+      ${D.flecha('a:' + id, it.titulo)}
       <button class="cv-nodo-mas" title="Ver y hacer" aria-label="Ver y hacer"
               onclick="event.stopPropagation();abrirDetalle('${id}')">
         <span class="material-icons">more_horiz</span></button>
-    </div>`;
+    </div>${D.pliegue('a:' + id)}`;
 
   // El detalle ya no se despliega acá: se abre en <dialog id="mDetalle">.
 

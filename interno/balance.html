@@ -20,6 +20,7 @@
   .lin { display:flex; align-items:center; gap:9px; padding:8px 0;
     border-bottom:1px dashed var(--linea); font-size:.88rem; }
   .lin:last-child { border-bottom:0; }
+  .lin-t { display:flex; align-items:center; gap:9px; flex:1; min-width:0; }
   .lin input[type=checkbox] { width:auto; flex:none; }
   .lin .txt { flex:1; min-width:0; }
   .lin .txt small { display:block; color:var(--gris); font-size:.74rem; }
@@ -145,6 +146,8 @@ import {
   serverTimestamp
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
+import { datosDeMovimiento, datosDeHonorario } from './detalle-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -184,19 +187,25 @@ window.irA = (n) => {
 };
 
 // ── Etapa 1: revisar movimientos ─────────────────────────────
+// La flechita: antes de tildar una línea se puede ver de qué es (detalle-vista.js). Se despliega en el lugar: no se pierden los tildes.
+const D = detallador({ otros: {
+  mov: (id) => { const m = movs.find((x) => x.id === id); return m && { datos: datosDeMovimiento(m, { hoy: CV2.hoyISO() }), enlace: '<a href="./dinero.html?volver=balance.html">Corregirlo en Dinero</a>' }; },
+  hon: (id) => { const h = cobros.find((x) => x.id === id); return h && { texto: h.nota || '', datos: datosDeHonorario(h, { hoy: CV2.hoyISO(), horas: h.horas ? CV2.fmtHM(h.horas) : '' }) }; }
+} });
+D.enganchar(document.querySelector('.contenedor'));
 function pintarMovs() {
   if (!movs.length) {
     $('listaMovs').innerHTML = '<div class="vacio">No hay movimientos sin balancear.</div>';
     return;
   }
   $('listaMovs').innerHTML = movs.map((m) => `
-    <label class="lin">
+    <div class="lin" data-con-detalle><label class="lin-t">
       <input type="checkbox" class="chkRev" data-id="${esc(m.id)}" ${revisados.has(m.id) ? 'checked' : ''}>
       <span class="txt">${esc(m.detalle || m.categoria || '(sin detalle)')}
         <small>${CV2.fmtFecha(m.fecha)} · ${esc(m.categoria || '')}${m.cuenta ? ' · 🏦 ' + esc(m.cuenta) : ' · sin cuenta'}</small></span>
       <b style="color:${m.tipo === 'entro' ? 'var(--ok)' : 'var(--rojo)'};">
         ${m.tipo === 'entro' ? '+' : '−'}${CV2.fmtMonto(m.monto, m.moneda || 'BRL')}</b>
-    </label>`).join('');
+    </label>${D.flecha('mov:' + m.id, m.detalle || m.categoria || 'la línea')}</div>`).join('');
   document.querySelectorAll('.chkRev').forEach((c) => {
     c.addEventListener('change', () => {
       if (c.checked) revisados.add(c.dataset.id); else revisados.delete(c.dataset.id);
@@ -231,12 +240,12 @@ function pintarCobros() {
     .concat(cuentasUsadas().map((c) => '<option value="' + esc(c) + '">' + esc(c) + '</option>'))
     .join('');
   $('listaCobros').innerHTML = pend.map((c) => `
-    <div class="cta" id="cob-${esc(c.id)}">
+    <div class="cta" id="cob-${esc(c.id)}" data-con-detalle>
       <span class="nom">👤 <b>${esc(c.nombre || '')}</b><br>
         <small class="texto-gris">${esc(c.concepto || '')}</small></span>
       <b>${CV2.fmtMonto(c.monto)}</b>
       <select class="selCta" data-id="${esc(c.id)}" style="width:auto;">${opts}</select>
-      <button class="btn" style="font-size:.8rem;" onclick="pagarCobro('${esc(c.id)}')">Pagar</button>
+      <button class="btn" style="font-size:.8rem;" onclick="pagarCobro('${esc(c.id)}')">Pagar</button>${D.flecha('hon:' + c.id, c.concepto || 'el cobro')}
     </div>`).join('');
 }
 

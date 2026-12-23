@@ -1,4 +1,4 @@
-// detalle-core.js — Qué se cuenta de un ítem cuando se despliega su flechita. Sello: detalle-1 (23-dic-2026).
+// detalle-core.js — Qué se cuenta de un ítem cuando se despliega su flechita. Sello: detalle-2 (23-dic-2026).
 // Puro: sin Firebase ni DOM. Lo usan las listas de Casa Verde (detalle-vista.js) y Timón (conector-1.js, grupo `Detalle`): lo que se sabe de
 // una actividad, de una cosa para comprar o de una reserva se arma ACÁ una sola vez, y las dos apps muestran lo mismo.
 //
@@ -31,7 +31,9 @@ function deQueSeTrata(it, porId) { const p = madres(it, porId).find((x) => texto
 const limpio = (l) => l.filter((x) => x && x.v);
 const quien = (it, nombres) => { if (it.alcance === 'personal') return 'sólo quien la anotó'; const l = it.alcance === 'asignados' ? it.competencias || [] : []; if (!l.length) return ''; const n = l.map((u) => nombres[u]).filter(Boolean); return n.length ? n.join(', ') : l.length === 1 ? 'tiene una persona asignada' : 'tiene ' + l.length + ' personas asignadas'; };
 const anoto = (it, hoy) => [it.creadoNombre, fechaDicha(it.creadoEn, hoy)].filter(Boolean).join(', ');
-const donde = (it, cabanas) => (cabanas[it.cabanaId] || {}).nombre || it.ubicacion || '';
+/** El nombre de una cabaña: en la base está en tres idiomas ({ es, pt, en }); acá se lee en español. */
+export const nombreDeCabana = (cabanas, id) => { const n = (cabanas[id] || {}).nombre; return typeof n === 'string' ? n : String(n?.es || n?.pt || n?.en || ''); };
+const donde = (it, cabanas) => nombreDeCabana(cabanas, it.cabanaId) || it.ubicacion || '';
 
 /** Lo que se sabe de una actividad. */
 export function datosDe(it, { porId = {}, cabanas = {}, nombres = {}, hoy = '' } = {}) {
@@ -77,14 +79,107 @@ export function datosDeReserva(r, { cabanas = {}, hoy = '' } = {}) {
   const n = (x, una, varias) => (Number(x) ? Number(x) + ' ' + (Number(x) === 1 ? una : varias) : ''), noches = esISO(r.checkIn) && esISO(r.checkOut) ? distancia(r.checkOut, r.checkIn) : 0;
   return limpio([
     { k: 'Quién:', v: r.clienteNombre },
-    { k: 'Dónde:', v: (cabanas[r.cabanaId] || {}).nombre },
+    { k: 'Dónde:', v: nombreDeCabana(cabanas, r.cabanaId) },
     { k: 'Entra', v: r.checkIn ? fechaDicha(r.checkIn, hoy) + ', ' + (r.horaEntrada || '14:00') : '' },
     { k: 'Sale', v: r.checkOut ? fechaDicha(r.checkOut, hoy) + ', ' + (r.horaSalida || '10:00') + (noches > 0 ? ' (' + n(noches, 'noche', 'noches') + ')' : '') : '' },
     { k: 'Son', v: [n(r.adultos, 'adulto', 'adultos'), n(r.ninos, 'chico', 'chicos'), n(r.bebes, 'bebé', 'bebés')].filter(Boolean).join(', ') },
     { k: 'Traen', v: typeof r.mascotas === 'string' ? r.mascotas : r.mascotas ? 'mascota' : '' },
     { k: 'Llegan cerca de las', v: r.llegadaEstimada },
     { k: 'Pidieron:', v: (Array.isArray(r.pedidos) ? r.pedidos : []).filter((x) => x && x.estado !== 'resuelto').map((x) => x.texto).filter(Boolean).join(' · ') },
-    { k: 'Reservaron por', v: r.origen },
+    { k: 'Reservaron por', v: { airbnb: 'Airbnb', directa: 'la casa, sin plataforma' }[String(r.origen || '').toLowerCase()] || r.origen },
     { k: 'Está', v: r.estado === 'confirmada' ? '' : r.estado }
+  ]);
+}
+
+// ── Lo demás que se lista en Casa Verde (detalle-2) ──────────
+// Cada función recibe el documento tal como está en la base y devuelve los mismos { k, v }. Los montos van sólo donde la pantalla ya los
+// muestra con su permiso, y los formatea ella (`plata`).
+
+const cargo = (d, hoy) => ({ k: 'Lo cargó', v: [d.creadoNombre, fechaDicha(d.creadoEn, hoy)].filter(Boolean).join(', ') });
+
+/** Un pedido entre el equipo (`pedidos/`): quién lo pidió, a quién y qué contestó cada uno. */
+export function datosDePedido(p, { nombres = {}, hoy = '' } = {}) {
+  const resp = Object.entries(p.respuestas || {}).map(([u, x]) => (nombres[u] || 'alguien') + (x?.estado === 'hecho' ? ' lo hizo' : ' lo vio') + (x?.en ? ' (' + fechaDicha(x.en, hoy) + ')' : ''));
+  const faltan = p.para === 'personas' ? (p.paraUids || []).filter((u) => p.respuestas?.[u]?.estado !== 'hecho').map((u) => nombres[u]).filter(Boolean) : [];
+  return limpio([
+    { k: 'Lo pidió', v: [p.creadoNombre, fechaDicha(p.creadoEn, hoy)].filter(Boolean).join(', ') },
+    { k: 'Para', v: p.para === 'todos' ? 'todos' : (p.paraUids || []).map((u) => nombres[u]).filter(Boolean).join(', ') },
+    { k: 'Vence', v: fechaDicha(p.vence, hoy) },
+    { k: 'Respuestas:', v: resp.join(', ') },
+    { k: 'Falta que lo haga', v: faltan.join(', ') }
+  ]);
+}
+/** Un movimiento de Dinero. */
+export function datosDeMovimiento(m, { hoy = '' } = {}) {
+  const p = m.pendiente;
+  return limpio([
+    { k: m.tipo === 'entro' ? 'Entró' : 'Salió', v: fechaDicha(m.fecha, hoy) },
+    { k: 'Categoría:', v: m.categoria },
+    { k: 'Cuenta:', v: m.cuenta || 'sin definir' },
+    { k: 'Quién:', v: m.nombre },
+    { k: 'Viene de', v: { honorario: 'un honorario', pago: 'el pago de una reserva', liquidacion: 'un cobro de Airbnb', por_pagar: '«Por pagar»', faltante: 'algo que faltaba al controlar una salida' }[m.refTipo] },
+    { k: 'Está', v: m.cierreId ? 'dentro de un balance cerrado: ya no se cambia' : !p ? '' : p.saldado ? 'saldado' : p.clase === 'cobrar' ? 'por cobrar: todavía no cuenta como ingreso' : 'por reponer a ' + (m.nombre || 'quien lo pagó') },
+    { k: 'Comprobante:', v: m.comprobanteUrl },
+    cargo(m, hoy),
+    { k: 'Lo corrigió', v: m.editadoEn ? [m.editadoNombre, fechaDicha(m.editadoEn, hoy)].filter(Boolean).join(', ') : '' }
+  ]);
+}
+/** Un pago de «Por pagar», cargado a mano. */
+export function datosDePago(p, { hoy = '', repite = '' } = {}) {
+  return limpio([
+    { k: 'A quién:', v: p.a },
+    { k: 'Vence', v: fechaDicha(p.vence, hoy) },
+    { k: 'Se repite:', v: repite },
+    { k: 'Se pagó', v: fechaDicha(p.pagadoFecha, hoy) },
+    { k: 'Quedó anotado en', v: p.movimientoId ? 'Dinero' : '' },
+    cargo(p, hoy)
+  ]);
+}
+/** Un honorario: de qué trabajo salió. `act`: la actividad, si se la puede leer. */
+export function datosDeHonorario(h, { hoy = '', horas = '', porId = {} } = {}) {
+  const act = porId[h.actividadId];
+  return limpio([
+    { k: 'Para', v: h.nombre },
+    { k: 'Por', v: h.concepto },
+    { k: 'Es parte de', v: act ? rutaDe(act, porId) : '' },
+    { k: 'Se terminó', v: fechaDicha(h.cicloCerradoEn, hoy) },
+    { k: 'Tiempo:', v: horas },
+    { k: 'Se pagó', v: fechaDicha(h.pagadoFecha || h.pagadoEn, hoy) },
+    { k: 'Quedó anotado en', v: h.movimientoId ? 'Dinero' : '' }
+  ]);
+}
+const horaDe = (t) => { const ms = t?.toMillis ? t.toMillis() : 0; if (!ms) return ''; const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+/** Un rato de trabajo. */
+export function datosDeSesion(s, { hoy = '', porId = {} } = {}) {
+  const act = porId[s.actividadId], de = horaDe(s.inicio), a = horaDe(s.fin);
+  return limpio([
+    { k: 'Quién:', v: s.nombre },
+    { k: 'Cuándo:', v: [fechaDicha(s.fin ?? s.inicio, hoy), s.tipo !== 'tilde' && de && a && de !== a ? 'de ' + de + ' a ' + a : ''].filter(Boolean).join(', ') },
+    { k: 'Se anotó', v: { manual: 'a mano', tilde: 'al marcarla como hecha', crono: 'con el cronómetro', cronometro: 'con el cronómetro' }[s.tipo] || '' },
+    { k: 'Es parte de', v: act ? rutaDe(act, porId) : '' }
+  ]);
+}
+/** Una consulta de Seguimiento. Sin teléfono ni mail: están en su ficha. */
+export function datosDeConsulta(c, { hoy = '', canal = '', estado = '', reservas = [], cabanas = {} } = {}) {
+  const i = c.interes || {};
+  return limpio([
+    { k: 'Quiere', v: [i.desde && i.hasta ? fechaDicha(i.desde, hoy) + ' a ' + fechaDicha(i.hasta, hoy) : '', i.personas ? i.personas + (Number(i.personas) === 1 ? ' persona' : ' personas') : ''].filter(Boolean).join(', ') },
+    { k: 'Está', v: estado },
+    { k: 'Escribió por', v: canal },
+    { k: 'Lo último que se dijo:', v: c.ultimoTexto },
+    { k: 'El último mensaje:', v: fechaDicha(c.ultimoMensaje, hoy) },
+    { k: 'Hay que seguirla', v: fechaDicha(c.proximoSeguimiento, hoy) },
+    { k: 'Ya reservó:', v: reservas.map((r) => fechaDicha(r.checkIn, hoy) + ' a ' + fechaDicha(r.checkOut, hoy) + (nombreDeCabana(cabanas, r.cabanaId) ? ', ' + nombreDeCabana(cabanas, r.cabanaId) : '')).join(' · ') },
+    { k: 'Novedades:', v: c.novedades ? 'aceptó recibirlas' : '' }
+  ]);
+}
+/** Una cosa del inventario. */
+export function datosDeInventario(x, { hoy = '', estado = '', lugar = '' } = {}) {
+  return limpio([
+    { k: 'Está', v: estado },
+    { k: 'Hay', v: String(x.cantidad ?? '') },
+    { k: 'Dónde:', v: [lugar, x.seccion].filter(Boolean).join(', ') },
+    { k: 'Se revisó', v: fechaDicha(x.revisado, hoy) },
+    ...(x.mantenimiento || []).slice(0, 5).map((m) => ({ k: m.hecho ? 'Se arregló' : 'Falta:', v: [m.texto, fechaDicha(m.hecho ? m.hechoEn || m.fecha : m.fecha, hoy)].filter(Boolean).join(', ') }))
   ]);
 }

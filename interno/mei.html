@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#2d5a27">
 <!--
-  mei.html — el control del MEI de Esteban. Sello: mei-1 (30-nov-2026). La cuenta vive en mei-core.js (con su banco, netlify/pruebas/mei.mjs).
+  mei.html — el control del MEI de Esteban. Sello: mei-2 (30-nov-2026). La cuenta vive en mei-core.js (con su banco, netlify/pruebas/mei.mjs).
 
   Mauro, 30-nov-2026: «a partir del día de hoy tiene que comenzar a contarse los depósitos que vayan a realizarse en la cuenta Esteban para
   el control del MEI. El sitio tiene que tener esa interfaz activa [...] y el lugar donde se carguen los valores estimados para el año que
@@ -58,6 +58,7 @@
   .dep .f b { display: block; font-size: 1.1rem; color: #222; }
   .dep .i { flex: 1; font-size: .88rem; min-width: 0; } .dep .i small { display: block; color: var(--gris); font-size: .76rem; }
   .dep .m { font-weight: 800; white-space: nowrap; }
+  .dep .i { min-width: 110px; } .dep [data-llego] { order: 8; }   /* en un teléfono el botón baja: no le come el lugar a lo que dice */
   .dep.no { opacity: .55; }
   .chip { display: inline-block; font-size: .68rem; border-radius: 999px; padding: 1px 8px; font-weight: 700; background: var(--crema, #f3eee0); color: var(--gris); margin-right: 4px; }
   .chip.camino { background: #fff1c7; color: #7a5a00; } .chip.cuenta { background: #dff0e0; color: #1f5a22; }
@@ -139,8 +140,9 @@
 </dialog>
 
 <script type="module">
-import { db, collection, onSnapshot, doc, setDoc, getDoc, getDocs, deleteDoc, writeBatch, serverTimestamp } from './firebase-init.js';
+import { db, collection, onSnapshot, doc, setDoc, updateDoc, getDoc, getDocs, deleteDoc, writeBatch, serverTimestamp } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
 import { leerAnio, leerDeposito, paraGuardarAnio, paraGuardarDeposito, leerEstimado, resumen, describirCambio, pagosNuevos, cuenta,
   idNuevo, ORIGENES, NIVELES } from './mei-core.js';
 
@@ -208,6 +210,7 @@ const MENSAJES = {
   retroactivo: (r) => `Se superó el tope de ${plata(r.tope)} (el límite más el 20 %): el desenquadramento sería retroactivo al 1 de enero. Hay que avisar al Portal do Empreendedor y hablar con un contador ya.`,
 };
 function pintar() {
+  if (D.espera(pintar)) return;
   const r = resumen(cfg, depositos.filter((d) => d.fecha.slice(0, 4) === String(anio)), hoy());
   const escalaMax = r.tope * 1;                 // la barra llega hasta el límite + 20 %
   const ancho = Math.min(100, (r.acumulado / escalaMax) * 100);
@@ -257,16 +260,22 @@ function pintar() {
   ${cfg.registro.length ? `<div class="tarjeta"><h2>Registro de cambios</h2>${cfg.registro.slice().reverse().slice(0, 12).map((x) => `<p class="linea" style="margin:3px 0">${esc(x.en.slice(0, 10).split('-').reverse().join('/'))} · ${esc(x.por || '—')}: ${esc(x.que)}</p>`).join('')}</div>` : ''}`;
 }
 const filaEst = (e) => `<div class="est"><div class="c">${esc(e.concepto)}${e.nota ? `<small>${esc(e.nota)}</small>` : ''}</div><b>${plata(e.monto)}</b></div>`;
+// La flechita: de dónde viene cada depósito, si cuenta y quién lo cargó (detalle-vista.js).
+const D = detallador({ otros: { dep: (id) => { const d = depositos.find((x) => x.id === id); return d && { texto: d.nota || '', tope: 200,
+  datos: [{ k: 'Viene de', v: ORIGENES[d.origen] }, { k: 'Para el límite del MEI:', v: d.estado === 'esperado' ? 'suma cuando llegue' : cuenta(d, cfg) ? 'cuenta' : 'no cuenta, es de antes del ' + dMes(cfg.contarDesde) }, { k: 'Lo cargó', v: d.creadoNombre || d.creadoPorNombre }, { k: 'Lo corrigió', v: d.actualizadoNombre }],
+  guardar: (v) => updateDoc(doc(db, 'mei_depositos', id), { nota: v, actualizadoEn: serverTimestamp(), actualizadoPor: u.uid, actualizadoNombre: u.nombre || '' }),
+  acciones: `<button class="btn" data-edit="${esc(id)}">Editar el depósito</button>` }; } } });
+D.enganchar($('cuerpo'), () => pintar());
 function filaDep(d) {
   const cuentaYa = cuenta(d, cfg);
   const chip = d.estado === 'esperado' ? '<span class="chip camino">en camino</span>' : cuentaYa ? '<span class="chip cuenta">cuenta</span>'
     : '<span class="chip">no cuenta (antes del ' + dMes(cfg.contarDesde) + ')</span>';
-  return `<div class="dep${cuentaYa || d.estado === 'esperado' ? '' : ' no'}">
+  return `<div class="dep${cuentaYa || d.estado === 'esperado' ? '' : ' no'}" data-con-detalle>
     <div class="f">${fechaCorta(d.fecha)}</div>
-    <div class="i">${chip}<span class="chip">${esc(ORIGENES[d.origen])}</span>${d.nota ? `<small>${esc(d.nota)}</small>` : ''}</div>
+    <div class="i">${chip}<span class="chip">${esc(ORIGENES[d.origen])}</span></div>
     <div class="m">${plata(d.monto)}</div>
     ${d.estado === 'esperado' ? `<button class="btn-mini" data-llego="${esc(d.id)}"><span class="material-icons">check</span> Ya llegó</button>` : ''}
-    <button class="btn-mini" data-edit="${esc(d.id)}" aria-label="Editar"><span class="material-icons">edit</span></button>
+    ${D.flecha('dep:' + d.id, 'el depósito del ' + dMes(d.fecha))}${D.pliegue('dep:' + d.id)}
   </div>`;
 }
 

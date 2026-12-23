@@ -90,6 +90,8 @@ import {
   doc, addDoc, setDoc, updateDoc, deleteDoc, Timestamp, serverTimestamp, or, and
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
+import { datosDeSesion } from './detalle-core.js';
 import { Core } from './actividades-core.js';
 
 CV2.registrarSW();
@@ -143,6 +145,13 @@ function filtradas() {
     s.estado === 'finalizada');
 }
 
+// La flechita: cuándo fue, cómo se anotó y qué se escribió; desde ahí se corrige o se borra (detalle-vista.js).
+const puedeSes = (s) => CV2.puede('horas') || s.uid === u.uid;
+const D = detallador({ otros: { ses: (id) => { const s = sesiones.find((x) => x.id === id); return s && { texto: s.notas || '',
+  datos: datosDeSesion(s, { hoy: CV2.hoyISO(), porId: actIdx }),
+  acciones: puedeSes(s) ? `<button class="btn" onclick="editarSes('${id}')">Editar</button><button class="btn" onclick="borrarSes('${id}')">Eliminar</button>` : '' }; } } });
+D.enganchar($('lista'), () => render());
+
 function render() {
   const fs = filtradas();
   const total = fs.reduce((a, s) => a + (s.horas ?? 0), 0);
@@ -184,14 +193,12 @@ function render() {
           <span class="tot">${CV2.fmtHM(horasAct)}</span></div>`;
         if (abiertos['a-' + aid]) {
           for (const s of ss) {
-            const puede = CV2.puede('horas') || s.uid === u.uid;
-            h += `<div class="gses">
+            h += `<div class="gses" data-con-detalle>
               <span class="tipoch" title="${s.tipo}">${tipoIcono(s.tipo)}</span>
               <div class="qn">${esc(s.nombre ?? '')}
-                <small>${CV2.fmtFecha(s.fin ?? s.inicio)}${s.notas ? ' · ' + esc(s.notas) : ''}</small></div>
+                <small>${CV2.fmtFecha(s.fin ?? s.inicio)}</small></div>
               <span class="hs">${CV2.fmtHM(s.horas ?? 0)}</span>
-              ${puede ? `<button class="btn-mini" onclick="editarSes('${s.id}')" title="Editar"><span class="material-icons" style="font-size:16px;">edit</span></button>
-              <button class="btn-mini" onclick="borrarSes('${s.id}')" title="Eliminar"><span class="material-icons" style="font-size:16px;color:var(--rojo)">delete_outline</span></button>` : ''}
+              ${D.flecha('ses:' + s.id, 'el rato de ' + (s.nombre ?? '') + ' del ' + CV2.fmtFecha(s.fin ?? s.inicio))}${D.pliegue('ses:' + s.id)}
             </div>`;
           }
         }

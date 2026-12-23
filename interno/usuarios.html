@@ -140,6 +140,8 @@ import {
   crearCuentaAuth
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
+import { fechaDicha } from './detalle-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -168,11 +170,17 @@ function chipsDe(x) {
   return activos.map((p) => '<span class="p-chip">' + esc(p.label) + '</span>').join('');
 }
 
+// La flechita: a qué puede entrar cada persona (detalle-vista.js).
+const D = detallador({ otros: { usr: (id) => { const x = usuarios.find((y) => y.uid === id), h = CV2.hoyISO(); return x && { datos: [
+  { k: 'Estado:', v: x.activo ? '' : 'desactivado, no puede entrar' }, { k: 'La última vez que abrió el Inicio:', v: fechaDicha(x.ultimaVisitaInicio, h) }, { k: 'Desde', v: fechaDicha(x.creadoEn, h) }],
+  html: `<p><span>Puede entrar a:</span></p><div class="permisos-chips">${chipsDe(x)}</div>` }; } } });
+D.enganchar($('lista'), () => render());
+
 function render() {
   const cont = $('lista');
   if (!usuarios.length) { cont.innerHTML = '<div class="vacio">Sin usuarios.</div>'; return; }
   cont.innerHTML = usuarios.map((x) => `
-    <div class="usr${x.activo ? '' : ' inactivo'}">
+    <div class="usr${x.activo ? '' : ' inactivo'}" data-con-detalle>
       ${CV2.avatarHTML(x)}
       <div class="info"><b>${esc(x.nombre ?? '(sin nombre)')}</b>
         <small>${esc(x.email ?? '')}</small></div>
@@ -181,7 +189,7 @@ function render() {
         <span class="material-icons" style="font-size:17px;">edit</span></button>
       ${x.uid !== u.uid ? `<button class="btn-mini" onclick="toggleActivo('${x.uid}')" title="${x.activo ? 'Desactivar' : 'Reactivar'}">
         <span class="material-icons" style="font-size:17px;color:${x.activo ? 'var(--rojo)' : 'var(--ok)'}">${x.activo ? 'person_off' : 'how_to_reg'}</span></button>` : ''}
-      <div class="permisos-chips">${chipsDe(x)}</div>
+      ${D.flecha('usr:' + x.uid, x.nombre ?? 'la persona')}${D.pliegue('usr:' + x.uid)}
     </div>`).join('');
 }
 

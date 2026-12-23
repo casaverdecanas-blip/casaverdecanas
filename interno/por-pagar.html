@@ -38,6 +38,7 @@
     display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .btn-mini.pagar { border-color: var(--ok); color: var(--ok); }
   .btn-mini .material-icons { font-size: 15px; }
+  .pago .info { min-width: 140px; } .pago .pagar { order: 8; }   /* en un teléfono el botón baja: no le come el lugar a lo que dice */
   .vacio { text-align: center; color: var(--gris); padding: 30px 10px; }
   dialog { border: 0; border-radius: 14px; padding: 16px; width: min(440px, 92vw);
     box-shadow: 0 10px 40px rgba(0,0,0,.25); }
@@ -138,6 +139,8 @@ import {
   db, collection, onSnapshot, getDocs, doc, addDoc, updateDoc, deleteDoc, serverTimestamp
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
+import { datosDePago, fechaDicha } from './detalle-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -176,7 +179,23 @@ const fmtTotales = (t) => {
   return ks.length ? ks.map((m) => CV2.fmtMonto(t[m], m)).join(' + ') : CV2.fmtMonto(0);
 };
 
+// La flechita: lo que se sabe de cada pago, su nota y, si es de otra pantalla, de qué se compone (detalle-vista.js).
+const D = detallador({ otros: {
+  pago: (id) => { const p = propiosTodos.find((x) => x.id === id); return p && { texto: p.nota || '', datos: datosDePago(p, { hoy: CV2.hoyISO(), repite: p.repite && p.repite !== 'no' ? REPITE_TXT[p.repite].toLowerCase() : '' }),
+    guardar: (v) => updateDoc(doc(db, 'por_pagar', id), { nota: v, actualizadoEn: serverTimestamp() }),
+    acciones: p.estado === 'pagado' ? '' : `<button class="btn" onclick="editar('${esc(id)}')">Editar el pago</button>` }; },
+  otra: (id) => { const r = CV2.pagosPorHacer(fuentes, CV2.hoyISO()).find((x) => x.id === id); if (!r) return null;
+    const li = (t, f, m, mon) => `<li>${esc(t)} · ${esc(fechaDicha(f, CV2.hoyISO()))} · ${CV2.fmtMonto(m, mon || 'BRL')}</li>`;
+    const l = r.origen === 'honorarios' ? fuentes.honorarios.filter((h) => h.estado !== 'pagado' && 'hon-' + (h.uid || h.nombre || '?') === id).map((h) => li(h.concepto || 'Actividad', h.cicloCerradoEn, h.monto))
+      : r.origen === 'dinero' ? fuentes.movimientos.filter((m) => !m.cierreId && m.pendiente && !m.pendiente.saldado && !m.pendiente.cierreId && (m.pendiente.clase ?? 'reponer') === 'reponer'
+        && 'rep-' + (m.pendiente.uid ?? m.uid ?? m.nombre ?? '?') + '|' + (m.moneda || 'BRL') === id).map((m) => li(m.detalle || m.categoria || '(sin detalle)', m.fecha, m.monto, m.moneda)) : [];
+    return { datos: [{ k: 'A quién:', v: r.a }, { k: 'Vence', v: fechaDicha(r.vence, CV2.hoyISO()) }], html: l.length ? '<ul>' + l.join('') + '</ul>' : '',
+      enlace: `<a href="${esc(r.href)}">Ir a ${{ honorarios: 'Cobros', dinero: 'Dinero', fiscal: 'Impuestos' }[r.origen] || 'su pantalla'}</a>` }; }
+} });
+D.enganchar(document.querySelector('.contenedor'), () => render());
+
 function render() {
+  if (D.espera(render)) return;
   const hoy = CV2.hoyISO();
   const lista = CV2.pagosPorHacer(fuentes, hoy);
   const venc = lista.filter((r) => r.estado === 'vencido');
@@ -208,10 +227,10 @@ function render() {
 
   const pag = propiosTodos.filter((p) => p.estado === 'pagado')
     .sort((a, b) => (b.pagadoFecha || '').localeCompare(a.pagadoFecha || '')).slice(0, 30);
-  $('pagados').innerHTML = pag.length ? pag.map((p) => `<div class="pago">
+  $('pagados').innerHTML = pag.length ? pag.map((p) => `<div class="pago" data-con-detalle>
       <span class="material-icons">${TIPO[p.tipo]?.icono ?? 'paid'}</span>
       <div class="info">${esc(p.concepto)}<small>${p.a ? esc(p.a) + ' · ' : ''}pagado el ${CV2.fmtFecha(p.pagadoFecha)}${p.movimientoId ? ' · en Dinero' : ''}</small></div>
-      <span class="monto">${CV2.fmtMonto(p.pagadoMonto ?? p.monto, p.moneda || 'BRL')}</span>
+      <span class="monto">${CV2.fmtMonto(p.pagadoMonto ?? p.monto, p.moneda || 'BRL')}</span>${D.flecha('pago:' + p.id, p.concepto)}${D.pliegue('pago:' + p.id)}
     </div>`).join('') : '<div class="vacio">Todavía nada.</div>';
 }
 
@@ -223,15 +242,13 @@ function fila(r) {
   const detalle = [r.a, cuando, r.repite && r.repite !== 'no' ? REPITE_TXT[r.repite].toLowerCase() : '', de]
     .filter(Boolean).map(esc).join(' · ');
   const acciones = r.origen === 'propio'
-    ? `<button class="btn-mini" onclick="editar('${r.id}')" title="Editar"><span class="material-icons">edit</span></button>
-       <button class="btn-mini pagar" onclick="pagar('${r.id}')"><span class="material-icons">paid</span> Pagado</button>`
-    : `<a class="btn-mini" href="${r.href}">Ir <span class="material-icons">arrow_forward</span></a>`;
-  return `<div class="pago ${r.estado === 'vencido' ? 'vencido' : r.estado === 'pronto' ? 'pronto' : ''}">
+    ? `<button class="btn-mini pagar" onclick="pagar('${r.id}')"><span class="material-icons">paid</span> Pagado</button>`
+    : '', k = (r.origen === 'propio' ? 'pago:' : 'otra:') + r.id;
+  return `<div class="pago ${r.estado === 'vencido' ? 'vencido' : r.estado === 'pronto' ? 'pronto' : ''}" data-con-detalle>
     <span class="material-icons">${t.icono}</span>
-    <div class="info">${esc(r.concepto)}<small>${detalle}</small>
-      ${r.nota ? `<small style="font-style:italic;">📝 ${esc(r.nota)}</small>` : ''}</div>
+    <div class="info">${esc(r.concepto)}<small>${detalle}</small></div>
     <span class="monto">${r.monto == null ? '<small>ver en Impuestos</small>' : CV2.fmtMonto(r.monto, r.moneda)}</span>
-    ${acciones}
+    ${acciones}${D.flecha(k, r.concepto)}${D.pliegue(k)}
   </div>`;
 }
 

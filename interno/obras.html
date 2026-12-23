@@ -67,6 +67,7 @@
 // El 3D (three.js, desde cdnjs) se pide recién al abrir esa pestaña y dentro de un try: si no carga, queda el plano.
 import { db, doc, onSnapshot, setDoc, serverTimestamp } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
 import * as O from './obras-core.js';
 
 CV2.registrarSW();
@@ -397,10 +398,15 @@ function vGastos() {
     </div>
     <div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn btn-primario" id="gAgregar"><span class="material-icons">add</span> Anotar</button></div>
   </div>
-  ${gs.length ? gs.map((g) => `<div class="gasto"><div class="info">${esc(g.concepto)}<small>${g.a ? esc(g.a) + ' · ' : ''}${CV2.fmtFecha(g.fecha)} · lo anotó ${esc(g.por || '')}</small></div>
-    <b>${CV2.fmtMonto(g.monto, g.moneda)}</b><button class="btn-mini" data-quitar="${esc(g.id)}" title="Quitar"><span class="material-icons" style="font-size:15px">delete</span></button></div>`).join('')
+  ${gs.length ? gs.map((g) => `<div class="gasto" data-con-detalle><div class="info">${esc(g.concepto)}<small>${g.a ? esc(g.a) + ' · ' : ''}${CV2.fmtFecha(g.fecha)}</small></div>
+    <b>${CV2.fmtMonto(g.monto, g.moneda)}</b>${D.flecha('gas:' + g.id, g.concepto)}${D.pliegue('gas:' + g.id)}</div>`).join('')
     : '<div class="vacio">Sin gastos anotados.</div>'}`;
 }
+// La flechita de cada gasto: quién lo anotó y una nota (detalle-vista.js). El documento de la obra es uno solo: se guarda la lista entera.
+const D = detallador({ otros: { gas: (id) => { const g = datos.gastos.find((x) => x.id === id); return g && { texto: g.nota || '', datos: [{ k: 'A quién:', v: g.a }, { k: 'Cuándo:', v: CV2.fmtFecha(g.fecha) }, { k: 'Lo anotó', v: g.por }],
+  guardar: (v) => guardar({ gastos: datos.gastos.map((x) => (x.id === id ? { ...x, nota: v } : x)) }),
+  acciones: `<button type="button" class="btn" data-quitar="${esc(id)}">Quitar el gasto</button>` }; } } });
+D.enganchar($('vista'), () => pintar());
 function enlazarGastos() {
   $('gAgregar')?.addEventListener('click', async () => {
     const monto = Number($('gMonto').value), concepto = $('gConcepto').value.trim();
@@ -432,6 +438,7 @@ onSnapshot(REF(), (s) => {
   datos = { params: d.params ?? {}, precios: d.precios ?? {}, proveedor: d.proveedor ?? {}, recibido: d.recibido ?? {}, pedido: d.pedido ?? {}, gastos: Array.isArray(d.gastos) ? d.gastos : [] };
   // no se repinta el 3D por un cambio de datos: se perdería la vista que se está girando
   if (pestana === '3d') { cabecera(); return; }
+  if (D.espera(pintar)) { cabecera(); return; }
   const foco = document.activeElement?.dataset;
   if (foco && (foco.precio || foco.rec)) { cabecera(); return; }   // no pisar lo que se está escribiendo
   pintar();

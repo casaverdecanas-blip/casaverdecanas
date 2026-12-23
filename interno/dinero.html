@@ -227,6 +227,8 @@ import {
   doc, addDoc, updateDoc, deleteDoc, setDoc, serverTimestamp, arrayUnion
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
+import { datosDeMovimiento } from './detalle-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -329,6 +331,19 @@ function totalizar(lista) {
   };
 }
 
+// La flechita: todo lo que se sabe de un movimiento, y desde ahí se corrige, se salda o se borra (detalle-vista.js).
+const D = detallador({ otros: {
+  mov: (id) => { const m = movs.find((x) => x.id === id); return m && { datos: datosDeMovimiento(m, { hoy: CV2.hoyISO() }),
+    acciones: verFinanzas() && !sellado(m) ? (m.pendiente && !m.pendiente.saldado ? `<button class="btn" onclick="saldar('${m.id}')">Marcar saldado</button>` : '')
+      + `<button class="btn" onclick="editar('${m.id}')">Editar</button><button class="btn" onclick="borrar('${m.id}')">Eliminar</button>` : '' }; },
+  pend: (k) => { const p = pendientesVivos(null).find((x) => x.clave === k); return p && {
+    html: '<ul>' + movs.filter((m) => p.movIds.includes(m.id)).sort((a, b) => (a.fecha ?? '').localeCompare(b.fecha ?? ''))
+      .map((m) => `<li>${esc(m.detalle || m.categoria || '(sin detalle)')} · ${CV2.fmtFecha(m.fecha)} · ${CV2.fmtMonto(m.monto, m.moneda ?? 'BRL')}</li>`).join('') + '</ul>'
+      + (p.clase === 'cobrar' ? '<p>Todavía no cuenta como ingreso.</p>' : ''),
+    acciones: `<button class="btn" onclick="verPendiente('${esc(k)}')">Ver y saldar</button>` }; }
+} });
+D.enganchar(document.querySelector('.contenedor'), () => render());
+
 function render() {
   const fs = filtrados();
   const t = totalizar(fs);
@@ -372,12 +387,11 @@ function render() {
     return;
   }
   cont.innerHTML = fs.map((m) => `
-    <div class="mov">
+    <div class="mov" data-con-detalle>
       <span class="flecha">${m.tipo === 'entro' ? '⬇' : '⬆'}</span>
       <div class="info">
         ${tituloMov(m)}
-        <small>${CV2.fmtFecha(m.fecha)} · ${esc(m.categoria ?? '')} · ${esc(m.nombre ?? '')}${m.cuenta ? ' · 🏦 ' + esc(m.cuenta) : ''}
-          ${m.comprobanteUrl ? `· <a href="${esc(m.comprobanteUrl)}" target="_blank">comprobante</a>` : ''}${m.editadoEn ? '<br><span style="color:var(--gris);font-style:italic;">editado por ' + esc(m.editadoNombre || '') + ' · ' + CV2.fmtFecha(m.editadoEn) + '</span>' : ''}</small>
+        <small>${CV2.fmtFecha(m.fecha)} · ${esc(m.categoria ?? '')} · ${esc(m.nombre ?? '')}${m.cuenta ? ' · 🏦 ' + esc(m.cuenta) : ''}</small>
       </div>
       ${m.refTipo === 'honorario' ? '<span class="pend-chip" style="background:#eef4fb;color:#33506e;">honorario</span>' : ''}
       ${m.pendiente ? `<span class="pend-chip${sellado(m) ? ' sellado' : (m.pendiente.saldado ? ' saldado' : '')}">${sellado(m) ? '🔒 en balance' : (m.pendiente.saldado ? '✓ saldado' : (m.pendiente.clase === 'reponer' ? 'reponer' : 'por cobrar'))}</span>` : ''}
@@ -385,10 +399,7 @@ function render() {
         ${m.tipo === 'entro' ? '+' : '−'}${CV2.fmtMonto(m.monto, m.moneda ?? 'BRL')}
 
       </span>
-      ${verFinanzas() && !sellado(m) ? `
-        ${m.pendiente && !m.pendiente.saldado ? `<button class="btn-mini" onclick="saldar('${m.id}')" title="Marcar saldado"><span class="material-icons" style="font-size:17px;color:var(--ok)">task_alt</span></button>` : ''}
-        <button class="btn-mini" onclick="editar('${m.id}')" title="Editar"><span class="material-icons" style="font-size:16px;">edit</span></button>
-        <button class="btn-mini" onclick="borrar('${m.id}')" title="Eliminar"><span class="material-icons" style="font-size:16px;color:var(--rojo)">delete_outline</span></button>` : ''}
+      ${D.flecha('mov:' + m.id, m.detalle || m.categoria || 'el movimiento')}${D.pliegue('mov:' + m.id)}
     </div>`).join('');
 }
 
@@ -451,12 +462,12 @@ function renderPendientes() {
   const filas = pendientesVivos(null);
   $('cardPend').classList.toggle('oculto', !filas.length);
   $('pendLista').innerHTML = filas.map((p) => `
-    <div class="fila" style="cursor:pointer;" onclick="verPendiente('${esc(p.clave)}')">
+    <div class="fila" data-con-detalle>
       <span class="material-icons" style="font-size:18px;color:${p.clase === 'reponer' ? 'var(--amarillo)' : 'var(--azul)'};">
         ${p.clase === 'reponer' ? 'currency_exchange' : 'schedule'}</span>
       <span style="flex:1;">${textoPendiente(p)} <small class="texto-gris">(${p.movIds.length})</small></span>
       <b>${CV2.fmtMonto(p.total, p.moneda)}</b>
-      <span class="material-icons" style="font-size:17px;color:var(--gris);">chevron_right</span>
+      ${D.flecha('pend:' + p.clave, (p.clase === 'reponer' ? 'reponerle a ' : 'por cobrar a ') + p.nombre)}${D.pliegue('pend:' + p.clave)}
     </div>`).join('');
 }
 
@@ -731,11 +742,15 @@ async function cargarCierres() {
   } catch { cierres = []; }
 }
 
+const DC = detallador({ otros: { cie: (id) => { const c = cierres.find((x) => x.id === id); return c && { texto: c.nota || c.reparticion?.nota || '', datos: [
+    { k: 'Lo cerró', v: [c.cerradoNombre, CV2.fmtFecha(c.fecha)].filter(Boolean).join(', ') }, { k: 'Cobros saldados:', v: String((c.cobrosSaldados ?? []).length) },
+    ...(c.cuentas ?? []).map((x) => ({ k: x.cuenta + ':', v: 'el sistema daba ' + CV2.fmtMonto(x.calculado, x.moneda || 'BRL') + ' y había ' + CV2.fmtMonto(x.real, x.moneda || 'BRL') + (x.ajuste ? ' (ajuste ' + CV2.fmtMonto(x.ajuste, x.moneda || 'BRL') + ')' : '') }))] }; } } });
+DC.enganchar($('listaCierres'), () => renderCierres());
 function renderCierres() {
   $('listaCierres').innerHTML = cierres.length
     ? cierres.map((c) => `
       <div class="cierre">
-        <h4>${CV2.fmtFecha(c.desde)} → ${CV2.fmtFecha(c.hasta)}</h4>
+        <div style="display:flex;align-items:center;"><h4 style="flex:1;">${CV2.fmtFecha(c.desde)} → ${CV2.fmtFecha(c.hasta)}</h4>${DC.flecha('cie:' + c.id, 'el balance ' + CV2.fmtFecha(c.desde) + ' a ' + CV2.fmtFecha(c.hasta))}</div>
         <div class="det">
           ${c.totales?.movimientos ?? 0} movimientos
           ${c.totalesPorMoneda?.length
@@ -745,12 +760,7 @@ function renderCierres() {
             : ` · entró ${CV2.fmtMonto(c.totales?.entroBRL ?? 0)} · salió ${CV2.fmtMonto(c.totales?.salioBRL ?? 0)} · <b>resultado ${CV2.fmtMonto(c.totales?.resultadoBRL ?? 0)}</b>`
           }
         </div>
-        <div class="det">
-          Cobros saldados: ${(c.cobrosSaldados ?? []).length} ·
-          cerró ${esc(c.cerradoNombre ?? '')} el ${CV2.fmtFecha(c.fecha)}
-        </div>
-        ${(c.cuentas ?? []).length ? `<div class="det" style="margin-top:5px;">${c.cuentas.map((x) => '🏦 ' + esc(x.cuenta) + ' ' + esc(x.moneda || 'BRL') + ': sistema ' + CV2.fmtMonto(x.calculado, x.moneda || 'BRL') + ' → real ' + CV2.fmtMonto(x.real, x.moneda || 'BRL') + (x.ajuste ? ' <b style="color:var(--rojo);">(ajuste ' + CV2.fmtMonto(x.ajuste, x.moneda || 'BRL') + ')</b>' : '')).join('<br>')}</div>` : ''}
-        ${(c.nota || c.reparticion?.nota) ? `<div class="det" style="margin-top:5px;">📝 ${esc(c.nota || c.reparticion.nota)}</div>` : ''}
+        ${DC.pliegue('cie:' + c.id)}
         <div class="acc">
           <button class="btn btn-mini-txt" onclick="exportarCierre('${c.id}')" style="font-size:.8rem;padding:6px 10px;">
             <span class="material-icons" style="font-size:15px;">download</span> Exportar este período
