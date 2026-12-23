@@ -79,18 +79,18 @@
   .carta.cam .dato { border-top:.25cqw solid #e0d5b8; margin-top:2.4cqw; padding-top:2.2cqw; font-size:2.6cqw; font-weight:700; line-height:1.25; }
   .carta.cam .dato + .ot { font-size:2cqw; margin-top:.6cqw; }
 
-  @page { size:A4 portrait; margin:8mm; }
+  /* Cada cartel ocupa media hoja justa (148,5 mm) con el mismo margen en los cuatro lados: arriba y abajo de la hoja queda
+     un margen, y entre los dos carteles el doble. Al cortar por la mitad quedan iguales (Mauro, 23-dic-2026). */
+  @page { size:A4 portrait; margin:0; }
   @media print {
     body { background:#fff; }
     body > *:not(.contenedor), #nav, .noimprimir, .item .ctl, .falta, h1, .ayuda-top { display:none !important; }
     .contenedor { padding:0 !important; max-width:none !important; margin:0 !important; }
     .carteles { display:block; }
     .item.fuera { display:none !important; }
-    .item { break-inside:avoid; page-break-inside:avoid; margin:0 0 8mm; }
-    .carta { box-shadow:none; width:194mm; max-width:none; }
-    .item:last-child { margin:0; }
+    .item { break-inside:avoid; page-break-inside:avoid; margin:0; height:148.5mm; box-sizing:border-box; padding:8.25mm; overflow:hidden; }
+    .carta, .pisc { box-shadow:none; width:193.5mm; height:132mm; aspect-ratio:auto; max-width:none; margin:0; }
     html, body { height:auto; min-height:0 !important; padding:0 !important; margin:0 !important; }
-    .pisc { box-shadow:none; width:194mm; max-width:none; }
   }
 </style>
 </head>
