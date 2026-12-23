@@ -29,11 +29,14 @@ export const CONTRATO = 'conector-1';
 /* Lo que una app de afuera puede usar. Si se agrega un nombre, se agrega
    acá y en el banco; si se quiere sacar uno, es conector-2. */
 // 18-nov-2026: itemsDeCompra, compradosDe y tildarCompra (las compras de las
-// actividades, para la solapa Compras de Timón). 23-dic: quitarComprados. Se agregaron: sigue siendo conector-1.
+// actividades, para la solapa Compras de Timón). 23-dic: quitarComprados, responderDia y el grupo Dia
+// (lo del día, los recorridos, los pedidos y lo que espera a alguien: hoy-core, recorridos-core y pendientes). Se agregaron: sigue siendo conector-1.
 export const OFRECE = Object.freeze({
   Core: Object.freeze(['consultaActividades', 'limpiezaLatente', 'esLimpiezaEntrada',
-    'iniciar', 'finalizar', 'tildar', 'itemsDeCompra', 'compradosDe', 'tildarCompra', 'quitarComprados']),
-  CV2: Object.freeze(['subirImagen', 'comprimirImagen', 'NETLIFY'])
+    'iniciar', 'finalizar', 'tildar', 'itemsDeCompra', 'compradosDe', 'tildarCompra', 'quitarComprados', 'responderDia']),
+  CV2: Object.freeze(['subirImagen', 'comprimirImagen', 'NETLIFY']),
+  Dia: Object.freeze(['sinResponder', 'respondidas', 'textoRespuesta', 'puedeEsperar', 'HORAS',
+    'agendaPara', 'pendientesMios', 'pendientes', 'marcarPedido', 'avisosPorTimon'])
 });
 
 const solo = (obj, nombres) => {
@@ -47,7 +50,7 @@ const solo = (obj, nombres) => {
 
 let promesa = null;
 
-/** Baja Casa Verde y devuelve { contrato, mod, Core, CV2 }. CV2 vale null
+/** Baja Casa Verde y devuelve { contrato, mod, Core, CV2, Dia }. CV2 vale null
  *  si el núcleo no bajó (sin fotos ni IA; lo demás anda). Tira si no bajó
  *  la base o el motor. */
 export function cargar() {
@@ -58,11 +61,15 @@ export function cargar() {
     const { Core } = await import('./actividades-core.js');
     let CV2 = null;
     try { ({ CV2 } = await import('./nucleo.js')); } catch { CV2 = null; }
+    const [H, R, P] = await Promise.all([import('./hoy-core.js'), import('./recorridos-core.js'), import('./pendientes.js')]);
+    const Dia = { ...H, ...R, pendientes: (quien, hoy) => P.pendientes({ mod, CV2 }, quien, hoy),
+      marcarPedido: (id, uid, estado) => P.marcarPedido(mod, id, uid, estado), avisosPorTimon: (uid, hasta) => P.avisosPorTimon(mod, uid, hasta) };
     return Object.freeze({
       contrato: CONTRATO,
       mod,
       Core: solo(Core, OFRECE.Core),
-      CV2: CV2 ? solo(CV2, OFRECE.CV2) : null
+      CV2: CV2 ? solo(CV2, OFRECE.CV2) : null,
+      Dia: solo(Dia, OFRECE.Dia)
     });
   })().catch((e) => { promesa = null; throw e; });
   return promesa;

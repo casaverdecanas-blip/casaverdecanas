@@ -53,7 +53,7 @@ CV2.renderNav('hoy');
 const $ = (id) => document.getElementById(id), esc = CV2.esc;
 let acts = [], equipo = [], cargado = false, eligiendo = null, guardando = false;
 // Los avisos de este teléfono se rehacen con lo último que se sabe: lo contestado deja de sonar.
-const alTelefono = () => { if (window.CasaNativa) sincronizar(u, hoy(), acts).catch((e) => console.warn('avisos', e)); };
+const alTelefono = () => { if (window.CasaNativa) sincronizar(u, hoy(), acts).then((r) => { if (r.porTimon && !$('porTimon')) $('sub').insertAdjacentHTML('afterend', '<p id="porTimon" style="font-size:.85rem;color:#666;">Los avisos de Casa Verde te llegan por Timón.</p>'); }).catch((e) => console.warn('avisos', e)); };
 const notas = {};   // id → comentario a medio escribir
 
 const hoy = () => CV2.hoyISO();

@@ -19,7 +19,7 @@ const ofreceCore = lista("Core"), ofreceCV2 = lista("CV2");
 prueba("dice su contrato: conector-1", () => assert.match(con, /export const CONTRATO = 'conector-1';/));
 prueba("ofrece lo que usa Tiempos hoy", () => {
   for (const n of ["consultaActividades", "limpiezaLatente", "iniciar", "finalizar", "tildar",
-    "itemsDeCompra", "compradosDe", "tildarCompra", "quitarComprados"]) assert.ok(ofreceCore.includes(n), n);
+    "itemsDeCompra", "compradosDe", "tildarCompra", "quitarComprados", "responderDia"]) assert.ok(ofreceCore.includes(n), n);
   for (const n of ["subirImagen", "comprimirImagen", "NETLIFY"]) assert.ok(ofreceCV2.includes(n), n);
 });
 prueba("cada cosa del motor que ofrece existe en actividades-core.js", () => {
@@ -30,10 +30,23 @@ prueba("cada cosa del núcleo que ofrece existe en nucleo.js", () => {
   const nuc = leer("nucleo.js");
   for (const n of ofreceCV2) assert.match(nuc, new RegExp("^CV2\\." + n + " = ", "m"), "falta CV2." + n);
 });
+const Dia = { ...await import("../../interno/hoy-core.js"), ...await import("../../interno/recorridos-core.js"), ...await import("../../interno/pendientes.js") };
+prueba("cada cosa de Dia existe", () => { for (const n of lista("Dia")) assert.ok(n in Dia, "falta Dia." + n); });
+{
+  const pedidas = [], D = { respuestas: [{ estado: "nuevo" }], cambios_reserva: [], reservas: [{ grupoId: "g" }, { grupoId: "g" }, { x: 1 }], recuerdos: [{}], pedidos_alquiler: [{ si: 1 }, { si: 0 }], por_pagar: [{ concepto: "Luz", vence: "2026-12-20", monto: 777 }, { concepto: "Agua", vence: "2027-03-01" }, { concepto: "Gas", vence: "2026-12-20", estado: "pagado" }], honorarios: [{ estado: "pendiente", monto: 888 }, { estado: "pagado" }], liquidaciones: [{ fecha: "2026-12-01" }, { darf: { pagado: true } }], disponibilidad: [], cabanas: [] };
+  const mod = { db: 0, collection: (_, c) => c, where: () => 0, query: (c) => c, getDocs: async (c) => { pedidas.push(c); if (c === "recuerdos") throw new Error("no"); return { docs: (D[c] || []).map((x, i) => ({ id: c + i, data: () => x })) }; } };
+  const CV2 = { estadoDelPago: (v, h) => (v < h ? "vencido" : "en fecha"), huecoDelPedido: (p) => p.si };
+  const admin = await Dia.pendientes({ mod, CV2 }, { uid: "a", rol: "admin" }, "2026-12-23");
+  prueba("  el administrador ve todo lo que espera, aunque una lectura falle", () => { assert.deepEqual(admin.map((x) => x.id), ["pagar:por_pagar0", "darf", "respuestas", "presupuestos", "alquiler", "honorarios"]); assert.match(admin.find((x) => x.id === "presupuestos").titulo, /^2 /); assert.ok(admin[0].urgente); assert.ok(!/777|888/.test(JSON.stringify(admin))); });
+  pedidas.length = 0; await Dia.pendientes({ mod, CV2 }, { uid: "e", rol: "colaborador", permisos: {} }, "2026-12-23");
+  prueba("  quien no tiene permisos sólo pide los pedidos y lo suyo", () => assert.deepEqual([...new Set(pedidas)].sort(), ["cabanas", "disponibilidad", "honorarios", "pedidos_alquiler"]));
+  prueba("  avisa Timón mientras su fecha no pasó; sin fecha, avisa Casa Verde", () => { assert.ok(Dia.avisaTimon({ timon: { hasta: "2026-12-29" } }, "2026-12-23")); assert.ok(!Dia.avisaTimon({ timon: { hasta: "2026-12-22" } }, "2026-12-23")); assert.ok(!Dia.avisaTimon({}, "2026-12-23")); assert.ok(!Dia.avisaTimon(null, "2026-12-23")); });
+}
+prueba("la app de Casa Verde se calla ANTES de programar nada cuando avisa Timón", () => { const a = leer("avisos-app.js"); assert.ok(a.indexOf("avisaTimon(eu.data()") > 0 && a.indexOf("avisaTimon(eu.data()") < a.indexOf("agendaDelDia(actividades, u.uid")); });
 prueba("sólo importa archivos de Casa Verde, y en diferido", () => {
   assert.doesNotMatch(con, /^import /m);
   const imps = [...con.matchAll(/import\('([^']+)'\)/g)].map((m) => m[1]).sort();
-  assert.deepEqual(imps, ["./actividades-core.js", "./firebase-init.js", "./nucleo.js"]);
+  assert.deepEqual(imps, ["./actividades-core.js", "./firebase-init.js", "./hoy-core.js", "./nucleo.js", "./pendientes.js", "./recorridos-core.js"]);
 });
 
 prueba("compras (core-3): una por línea; sin líneas, el título es la cosa; lo que no es compra, nada", () => {
