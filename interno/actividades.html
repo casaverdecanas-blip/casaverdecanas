@@ -265,8 +265,10 @@
         <input id="fRecurrencia" type="number" min="0" step="1" value="0" inputmode="numeric">
       </div>
       <div>
-        <label>Precio / honorario (R$, 0 = sin precio)</label>
-        <input id="fMonto" type="number" min="0" step="0.01" value="0" inputmode="decimal">
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
+          <input id="fCobra" type="checkbox" style="width:auto;margin:0;"> Cobra honorarios
+        </label>
+        <input id="fMonto" type="number" min="0" step="0.01" value="0" inputmode="decimal" aria-label="Precio en reales" placeholder="R$">
       </div>
     </div>
 
@@ -1071,7 +1073,7 @@ window.abrirDetalle = (id) => {
 
   const chips = [];
   if ((it.recurrenciaDias ?? 0) > 0) chips.push('<span class="cv-mini">↻ cada ' + it.recurrenciaDias + ' días</span>');
-  if ((it.monto ?? 0) > 0) chips.push('<span class="cv-mini">' + CV2.fmtMonto(it.monto) + '</span>');
+  if (!it.hecho) chips.push(chipCobra(it, id));   // se marca acá mismo
   if (it.esCompra) {
     const its = itemsDe(it), cp = compradosDe(it);
     chips.push('<span class="cv-mini" data-chip-compra>🛒 '
@@ -1122,6 +1124,39 @@ window.abrirDetalle = (id) => {
     const el = document.getElementById('hrs-' + id);
     if (el) el.textContent = CV2.fmtHM(h) + ' registradas';
   }).catch(() => {});
+};
+
+// ¿Cobra honorarios? Se decide actividad por actividad (Mauro, 23-dic-2026):
+// sin la marca, cerrar el trabajo no genera ningún cobro aunque tenga precio
+// (la regla vive en el motor: Core.montoQueSeCobra).
+function chipCobra(it, id) {
+  const si = it.cobraHonorario === true, precio = Number(it.monto) || 0;
+  return '<button type="button" class="cv-mini" data-chip-cobra aria-pressed="' + si + '"'
+    + ' style="cursor:pointer;font-family:inherit;min-height:32px;padding:4px 11px;' + (si ? 'background:#e6f2e6;color:#24612a;font-weight:700;' : '') + '"'
+    + ' onclick="marcarCobra(\'' + id + '\')">'
+    + (si ? '✓ Cobra honorarios · ' + (precio > 0 ? CV2.fmtMonto(precio) : 'falta el precio') : '○ Sin honorarios') + '</button>';
+}
+window.marcarCobra = async (id) => {
+  const it = byId[id];
+  if (!it) return;
+  const cobraHonorario = it.cobraHonorario !== true;
+  const datos = { cobraHonorario, actualizadoEn: serverTimestamp() };
+  if (cobraHonorario && !(Number(it.monto) > 0)) {
+    const txt = prompt('¿Cuánto se paga por este trabajo? (R$)', '');
+    if (txt === null) return;
+    const monto = Math.max(0, parseFloat(String(txt).replace(',', '.')) || 0);
+    if (!monto) { CV2.toast('Monto inválido', 'error'); return; }
+    datos.monto = monto;
+  }
+  try {
+    await updateDoc(doc(db, 'actividades', id), datos);
+    Object.assign(it, { cobraHonorario }, datos.monto ? { monto: datos.monto } : {});
+    const chip = $('dChips').querySelector('[data-chip-cobra]');
+    if (chip && detalleAbierto === id) chip.outerHTML = chipCobra(it, id);
+    CV2.toast(cobraHonorario ? 'Al terminarla se genera el cobro.' : 'No genera ningún cobro.', 'success');
+  } catch (e) {
+    CV2.toast('No se pudo guardar: ' + (e.message || e), 'error');
+  }
 };
 
 // Repinta SOLO lo que puede haber cambiado: los chips y la lista de compra.
@@ -1467,6 +1502,7 @@ function prepararModal({ titulo, esProyecto, padreId, it }) {
   $('fPrioridad').value = it?.prioridad ?? '';
   $('fRecurrencia').value = it?.recurrenciaDias ?? 0;
   $('fMonto').value = it?.monto ?? 0;
+  $('fCobra').checked = it?.cobraHonorario === true;
   $('fFechaInicio').value = it?.fechaInicio ?? '';
   $('fHora').value = it?.hora ?? '';
   $('fDuracion').value = it?.duracionHoras ? String(it.duracionHoras) : '';
@@ -1694,6 +1730,7 @@ $('mGuardar').addEventListener('click', async () => {
     prioridad: $('fPrioridad').value || null,
     recurrenciaDias: Math.max(0, parseInt($('fRecurrencia').value) || 0),
     monto: Math.max(0, parseFloat($('fMonto').value) || 0),
+    cobraHonorario: $('fCobra').checked,
     fechaInicio: $('fFechaInicio').value || null,
     fechaVencimiento: $('fFechaVenc').value || null,
     hora: $('fHora').value || null,

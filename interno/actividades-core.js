@@ -4,7 +4,9 @@
 //  ciclo con reprogramación de recurrentes y HONORARIOS
 //  PROPORCIONALES. Diseño heredado del v5.2 del sistema viejo,
 //  reescrito limpio. Fuente única: /sesiones/ y /honorarios/.
-//  Sello: core-3 (18-nov-2026) — las compras, en el motor (las lee Timón).
+//  Sello: core-4 (23-dic-2026) — cobra honorarios sólo la actividad que lo
+//  tiene marcado (`cobraHonorario`).
+//  core-3 (18-nov-2026) — las compras, en el motor (las lee Timón).
 //  core-2 (8-nov-2026) — el control de salida nace ACÁ.
 // ═══════════════════════════════════════════════════════════════
 
@@ -123,6 +125,18 @@ function datosControlDeSalida(act, actId, u, hoy) {
 }
 // ═══ FIN DATOS CONTROL DE SALIDA
 Core.datosControlDeSalida = datosControlDeSalida;
+
+// ── ¿Cobra honorarios? (23-dic-2026) ─────────────────────────
+// Mauro: «no estamos contando honorarios, se queda como algo a marcar en la
+// actividad si cobra honorarios o no». Tener precio ya no alcanza: el cobro
+// nace sólo si la actividad está marcada. Las limpiezas siguen llevando la
+// tarifa de la cabaña como referencia, sin generar nada.
+// ═══ MONTO QUE SE COBRA (puro, lo prueba netlify/pruebas/control-salida.mjs)
+function montoQueSeCobra(act) {
+  return act?.cobraHonorario === true ? Math.max(0, Number(act.monto) || 0) : 0;
+}
+// ═══ FIN MONTO QUE SE COBRA
+Core.montoQueSeCobra = montoQueSeCobra;
 
 const hoyLocal = () => {
   const d = new Date();
@@ -292,7 +306,7 @@ async function _cerrarCiclo(actId, act, u, conCrono) {
   }
 
   // 1) Honorarios proporcionales del ciclo que se cierra
-  const monto = Number(act.monto) || 0;
+  const monto = montoQueSeCobra(act);   // 0 si no está marcada
   if (monto > 0) {
     const prevMs = act.ultimoCierreEn?.toMillis?.() ?? 0;
     const porUid = {};

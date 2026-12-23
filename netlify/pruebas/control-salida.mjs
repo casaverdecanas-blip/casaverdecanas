@@ -56,5 +56,17 @@ prueba("el inventario de entrada sigue siendo de la pantalla, no del motor", () 
   assert.match(leer("actividades.html"), /function faltaControlEntrada/);
 });
 
+const cobra = new Function(core.slice(core.indexOf("function montoQueSeCobra"), core.indexOf("// ═══ FIN MONTO QUE SE COBRA")) + "\nreturn montoQueSeCobra;")();
+prueba("cobra honorarios sólo la actividad marcada, aunque tenga precio", () => {
+  assert.equal(cobra({ monto: 250 }), 0);
+  assert.equal(cobra({ monto: 250, cobraHonorario: false }), 0);
+  assert.equal(cobra({ monto: 250, cobraHonorario: true }), 250);
+  assert.equal(cobra({ cobraHonorario: true }), 0);
+  assert.match(core.slice(core.indexOf("async function _cerrarCiclo")), /const monto = montoQueSeCobra\(act\)/);
+});
+prueba("sincronizar las reservas no pisa la marca de cada limpieza", () => {
+  assert.doesNotMatch(leer("reservas-core.js"), /cobraHonorario/);
+});
+
 console.log(`\n${pasadas} pasadas, ${fallidas} fallidas`);
 process.exit(fallidas ? 1 : 0);

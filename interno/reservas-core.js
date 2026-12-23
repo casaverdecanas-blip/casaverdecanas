@@ -3,7 +3,7 @@
 //  Integración reservas ↔ actividades: generación automática de
 //  LIMPIEZAS por reserva confirmada, con IDs deterministas
 //  (limp-<reservaId>) → upserts idempotentes. La limpieza toma el
-//  precio de la ficha de la cabaña → al cerrarse genera honorarios.
+//  precio de la ficha de la cabaña (referencia; cobra sólo si se marca: core-4).
 // ═══════════════════════════════════════════════════════════════
 
 import {
