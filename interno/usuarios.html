@@ -66,6 +66,7 @@
     aplican al instante; desactivar a alguien le corta el acceso sin borrar su historial.
   </p>
 
+  <div id="piden"></div>
   <div id="lista"><div class="vacio">Cargando…</div></div>
 </div>
 
@@ -136,7 +137,7 @@
 // El catálogo de permisos vive en nucleo.js (fuente única): esta página
 // solo lo pinta. Agregar un permiso nuevo se hace allá, no acá.
 import {
-  db, collection, onSnapshot, doc, setDoc, updateDoc, serverTimestamp,
+  db, collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc, serverTimestamp,
   crearCuentaAuth
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
@@ -156,6 +157,7 @@ const esc = CV2.esc;
 let usuarios = [];
 let editUid = null;
 let modo = 'nueva';
+let piden = [];   // quienes tocaron «Crear mi cuenta» en la entrada (`solicitudes/`, reglas v2)
 
 // ═══ Render ═══════════════════════════════════════════════
 const etiquetaDe = (id) => {
@@ -192,6 +194,29 @@ function render() {
       ${D.flecha('usr:' + x.uid, x.nombre ?? 'la persona')}${D.pliegue('usr:' + x.uid)}
     </div>`).join('');
 }
+
+// ═══ Piden entrar (24-dic-2026) ═══════════════════════════
+// Dar acceso abre el mismo formulario de siempre, ya completo: los permisos los elige
+// el administrador. El pedido se borra recién cuando la ficha quedó guardada.
+function renderPiden() {
+  $('piden').innerHTML = !piden.length ? '' : '<h2 style="font-size:1rem;margin:14px 0 6px;">🔑 Piden entrar</h2>' + piden.map((p) => `
+    <div class="usr"><div class="info"><b>${esc(p.nombre)}</b><small>${esc(p.mail)}</small></div>
+      <button class="btn btn-primario" data-dar="${esc(p.uid)}">Dar acceso</button>
+      <button class="btn" data-no="${esc(p.uid)}">No</button></div>`).join('')
+    + '<p class="texto-gris">Dale acceso sólo a quien sepas que lo pidió.</p>';
+}
+$('piden').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const p = piden.find((x) => x.uid === (b.dataset.dar || b.dataset.no)); if (!p) return;
+  if (b.dataset.dar) {
+    $('btnNuevo').click(); ponerModo('uid');
+    $('mTit').textContent = 'Dar acceso'; $('fUid').value = p.uid; $('fNombre').value = p.nombre; $('fEmail2').value = p.mail; pintarFoto();
+    return;
+  }
+  if (!confirm(`¿Quitar el pedido de ${p.nombre}? No se le da acceso.`)) return;
+  try { await deleteDoc(doc(db, 'solicitudes', p.uid)); CV2.toast('Pedido quitado', 'success'); }
+  catch (e) { CV2.toast('No se pudo: ' + (e.code ?? e.message), 'error'); }
+});
 
 window.toggleActivo = async (uid) => {
   const x = usuarios.find((y) => y.uid === uid);
@@ -340,7 +365,8 @@ $('mGuardar').addEventListener('click', async () => {
         nombre, email: $('fEmail2').value.trim(), rol, activo: true, permisos,
         fotoUrl: fotoEdit, creadoEn: serverTimestamp()
       });
-      CV2.toast(`✓ ${nombre} vinculado`, 'success');
+      if (piden.some((p) => p.uid === uid)) await deleteDoc(doc(db, 'solicitudes', uid)).catch(() => {});
+      CV2.toast(`✓ ${nombre} ya puede entrar`, 'success');
     }
     $('modal').close();
   } catch (e) {
@@ -359,6 +385,8 @@ onSnapshot(collection(db, 'usuarios'), (snap) => {
     || (a.nombre ?? '').localeCompare(b.nombre ?? ''));
   render();
 }, (e) => { console.error(e); CV2.toast('No se pudieron cargar los usuarios', 'error'); });
+// Sin las reglas v2 publicadas no hay pedidos que mostrar: no es una falla de esta pantalla.
+onSnapshot(collection(db, 'solicitudes'), (s) => { piden = s.docs.map((d) => ({ uid: d.id, ...d.data() })); renderPiden(); }, () => {});
 </script>
 </body>
 </html>
