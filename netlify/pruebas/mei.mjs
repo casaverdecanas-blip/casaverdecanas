@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { leerAnio, leerEstimado, leerDeposito, paraGuardarAnio, paraGuardarDeposito, cuenta, nivel, resumen, describirCambio,
-  llegadaEstimada, pagosNuevos, inicioPorDefecto, LIMITE_MEI, TOLERANCIA } from "../../interno/mei-core.js";
+  llegadaEstimada, pagosNuevos, depositoDeCobro, inicioPorDefecto, LIMITE_MEI, TOLERANCIA } from "../../interno/mei-core.js";
 
 let pasadas = 0, fallidas = 0;
 const prueba = (n, f) => { try { f(); pasadas++; console.log("  ✓ " + n); } catch (e) { fallidas++; console.log("  ✗ " + n + "\n      " + e.message); } };
@@ -117,6 +117,18 @@ prueba("traer los pagos de Airbnb: desde la fecha de inicio, en camino si falta 
   const viejo = pagosNuevos([{ id: "i", pagos: [{ fecha: "2026-12-01", monto: 50, estado: "Enviado" }] }], c, [], "2026-12-20");
   assert.equal(viejo[0].estado, "recibido", "sin llegada y con más de 7 días, ya llegó");
   assert.equal(pagosNuevos(inf, cfg26({ contarDesde: "2026-12-05" }), [], "2026-12-06").length, 0, "si el conteo empieza después, no entra");
+});
+
+prueba("un pago registrado en Impuestos es UN depósito: ni se duplica con el que ya estaba ni lo trae de nuevo la captura", () => {
+  const p = { fecha: "2026-12-04", monto: 400.76, liqId: "L1" };
+  const solo = depositoDeCobro(p, []);
+  assert.equal(solo.existente, null); assert.equal(solo.nuevo.id, "liq-L1"); assert.equal(solo.nuevo.estado, "recibido");
+  const camino = D("2026-12-03", 400.76, { estado: "esperado", ref: "airbnb:x" });
+  assert.equal(depositoDeCobro(p, [camino]).existente, camino, "el que estaba en camino se marca recibido");
+  assert.equal(depositoDeCobro(p, [D("2026-12-03", 400.76, { ref: "liq:otro" })]).existente, null, "otro pago ya registrado no se pisa");
+  assert.equal(depositoDeCobro(p, [D("2026-12-03", 400.76, { origen: "directo" }), D("2026-10-03", 400.76), D("2026-12-03", 400)]).existente, null);
+  const inf = [{ id: "i", pagos: [{ fecha: "2026-11-29", monto: 400.76, estado: "Enviado · llegada estimada 4-dic" }] }];
+  assert.equal(pagosNuevos(inf, cfg26(), [leerDeposito({ ...solo.nuevo, fecha: "2026-12-05" }, "liq-L1")], "2026-12-20").length, 0);
 });
 
 console.log(`\n  ${pasadas} pasan, ${fallidas} fallan\n`);

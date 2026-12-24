@@ -37,7 +37,7 @@ export async function pendientes({ mod, CV2 }, quien, hoy) {
   const vence = pagar.filter((p) => p.estado !== 'pagado').map((p) => ({ p, est: CV2 ? CV2.estadoDelPago(p.vence, hoy) : '' })).filter((x) => x.est === 'vencido' || x.est === 'pronto')
     .sort((a, b) => String(a.p.vence).localeCompare(String(b.p.vence)));
   for (const { p, est } of vence) poner('pagar:' + p.id, 'Pagar ' + (p.concepto || 'una cuenta'), 'por-pagar.html', (est === 'vencido' ? 'Venció el ' : 'Vence el ') + Number(p.vence.slice(8)) + '/' + Number(p.vence.slice(5, 7)), est === 'vencido', [corto(p.nota || p.detalle)]);
-  const darf = liq.filter((l) => !l.darf?.pagado);
+  const darf = liq.filter((l) => !l.darf?.pagado && !l.regimen);
   if (darf.length) poner('darf', cuantas(darf.length, 'impuesto de Airbnb sin pagar', 'impuestos de Airbnb sin pagar'), 'fiscal.html', '', darf.some((l) => (l.fecha ?? '') < hoy), darf.map((l) => (l.fecha ? 'Pago del ' + dm(l.fecha) : '')));
   if (resp.length) poner('respuestas', cuantas(resp.length, 'consulta por contestar', 'consultas por contestar'), 'respuestas.html', 'Con la respuesta ya escrita', true, resp.map((r) => corto([r.para, r.consulta].filter(Boolean).join(': '))));
   if (suger.length) poner('sugerencias', cuantas(suger.length, 'sugerencia de un huésped sin leer', 'sugerencias de huéspedes sin leer'), 'recuerdos.html', '', false, suger.map((s) => corto([s.nombre, s.texto].filter(Boolean).join(': '))));

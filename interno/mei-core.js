@@ -172,6 +172,8 @@ export function llegadaEstimada(estado, fechaPago) {
  */
 export function pagosNuevos(informes, cfg, existentes, hoy) {
   const out = [];
+  // Lo que se registró en Impuestos (ref 'liq:…') es el mismo pago aunque la fecha difiera unos días: no se trae dos veces.
+  const enImpuestos = (fecha, monto) => (existentes || []).some((e) => String(e.ref || '').startsWith('liq:') && e.monto === monto && Math.abs(diasEntre(e.fecha, fecha)) <= 10);
   const ya = (id, ref) => (existentes || []).some((e) => e.id === id || (ref && e.ref === ref)) || out.some((o) => o.id === id);
   for (const inf of informes || []) for (const p of (inf && inf.pagos) || []) {
     const monto = r2(num(p && p.monto, 0));
@@ -181,10 +183,21 @@ export function pagosNuevos(informes, cfg, existentes, hoy) {
     if (fecha < cfg.contarDesde || fecha.slice(0, 4) !== String(cfg.anio)) continue;
     const id = `ab-${p.fecha}-${Math.round(monto * 100)}`;
     const ref = `airbnb:${inf.id}:${p.fecha}:${monto.toFixed(2)}`;
-    if (ya(id, ref)) continue;
+    if (ya(id, ref) || enImpuestos(fecha, monto)) continue;
     const llego = !llegada && hoy && diasEntre(p.fecha, hoy) > 7;
     out.push({ id, fecha, monto, estado: llegada || !llego ? 'esperado' : 'recibido', origen: 'airbnb', ref,
       nota: `Pago de Airbnb del ${p.fecha.split('-').reverse().join('/')}${llegada ? ' (llegada estimada)' : ''}` });
   }
   return out;
+}
+
+/**
+ * El depósito del MEI de un pago registrado en Impuestos (fiscal.html). Si ese pago ya estaba cargado (de Airbnb, el mismo monto, a no
+ * más de 10 días y sin otro pago atado) devuelve `existente`, para marcarlo recibido en vez de contarlo dos veces.
+ */
+export function depositoDeCobro({ fecha, monto, liqId }, existentes) {
+  const m = r2(monto);
+  const existente = (existentes || []).find((e) => e && e.origen === 'airbnb' && e.monto === m && !String(e.ref || '').startsWith('liq:')
+    && Math.abs(diasEntre(e.fecha, fecha)) <= 10) || null;
+  return { existente, nuevo: { id: 'liq-' + liqId, fecha, monto: m, estado: 'recibido', origen: 'airbnb', nota: 'Registrado en Impuestos', ref: 'liq:' + liqId } };
 }

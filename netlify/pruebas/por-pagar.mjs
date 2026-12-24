@@ -88,6 +88,10 @@ prueba("el DARF vence el día del cobro, no repite la cuenta del impuesto y no s
   assert.equal(d.vence, "2026-11-01"); assert.equal(d.estado, "vencido"); assert.equal(d.monto, null);
   assert.equal(d.href, "./fiscal.html");
 });
+prueba("con el MEI no hay un DARF por cada cobro: un pago con régimen no entra", () => {
+  const liquidaciones = [{ id: "a", fecha: "2026-12-04", neto: 400, regimen: "mei" }, { id: "b", fecha: "2026-11-02", neto: 9, regimen: "anterior" }];
+  assert.deepEqual(P.pagosPorHacer({ liquidaciones }, HOY), []);
+});
 prueba("orden: vencido primero (por fecha), después lo de esta semana, después el resto", () => {
   const l = P.pagosPorHacer(FUENTES, HOY);
   assert.deepEqual(l.slice(0, 3).map((r) => r.concepto), ["Taxa de lixo", "DARF del cobro de Airbnb del 2026-11-01", "Devolver la seña"]);

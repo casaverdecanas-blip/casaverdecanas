@@ -40,55 +40,41 @@
 <div id="nav"></div>
 
 <div class="contenedor">
-  <a class="cv-volver oculto" id="volver">
-    <span class="material-icons">arrow_back</span> Volver
-  </a>
+  <a class="cv-volver oculto" id="volver"><span class="material-icons">arrow_back</span> Volver</a>
   <h1>Impuestos</h1>
 
   <div class="marco" id="situacion"></div>
+  <div class="marco" id="anio"><b>El límite del año</b><p class="texto-gris" style="margin:6px 0 0;">Cargando…</p></div>
 
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:20px 0 2px;">
-    <h2 style="margin:0;font-size:1.05rem;margin-right:auto;">Cobros de Airbnb</h2>
-    <button class="btn btn-primario" id="btnCobro">
-      <span class="material-icons">add</span> Registrar cobro
-    </button>
+    <h2 style="margin:0;font-size:1.05rem;margin-right:auto;">Pagos de Airbnb</h2>
+    <button class="btn btn-primario" id="btnCobro"><span class="material-icons">add</span> Registrar pago</button>
   </div>
-  <p class="texto-gris" style="margin:0 0 6px;">Cada transferencia de la plataforma, con
-  las reservas que cubre y el impuesto que genera.</p>
+  <p class="texto-gris" style="margin:0 0 6px;">Cada transferencia de Airbnb a la cuenta de Esteban. Se registra una sola vez, acá: suma en Dinero y en el control del MEI.</p>
   <div id="cobros"><div class="vacio">Cargando…</div></div>
 
-  <h2 style="margin:22px 0 2px;font-size:1.05rem;">Trámites pendientes</h2>
+  <h2 style="margin:22px 0 2px;font-size:1.05rem;">Por resolver</h2>
   <p class="texto-gris" style="margin:0 0 6px;">Cada uno se tilda cuando está resuelto.</p>
   <div id="pasos"><div class="vacio">Cargando…</div></div>
 </div>
 
 <dialog id="mCobro">
-  <h2 style="margin:0 0 6px;">Registrar cobro de Airbnb</h2>
-  <label>Fecha en que la plataforma pagó</label>
+  <h2 style="margin:0 0 6px;">Registrar un pago de Airbnb</h2>
+  <label>Fecha en que llegó a la cuenta</label>
   <input id="cFecha" type="date">
-  <p class="texto-gris" style="font-size:.78rem;margin:4px 0 0;">Es la fecha que manda para
-  el vencimiento, no la del check-in ni la del cierre de mes.</p>
-
   <div class="fila2c" style="margin-top:10px;">
-    <div><label>Bruto (lo que Airbnb dice)</label>
-      <input id="cBruto" type="number" min="0" step="0.01" inputmode="decimal"></div>
-    <div><label>Neto (lo que entró)</label>
+    <div><label>Lo que llegó</label>
       <input id="cNeto" type="number" min="0" step="0.01" inputmode="decimal"></div>
+    <div><label>Antes de la comisión (opcional)</label>
+      <input id="cBruto" type="number" min="0" step="0.01" inputmode="decimal"></div>
   </div>
-  <p class="texto-gris" style="font-size:.78rem;margin:4px 0 0;">Se guardan los dos porque
-  todavía no está confirmado sobre cuál se calcula el impuesto (trámite 3). Si solo sabés
-  uno, cargá ese.</p>
-
   <label style="margin-top:10px;">Cuenta donde entró</label>
   <select id="cCuenta"></select>
-
   <label style="margin-top:10px;">Reservas que cubre</label>
   <div id="cReservas" style="max-height:34vh;overflow:auto;border:1px solid var(--linea);
     border-radius:var(--radio);padding:6px;"></div>
-
   <label style="margin-top:10px;">Nota</label>
   <input id="cNota" maxlength="120" placeholder="Opcional">
-
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
     <button class="btn" id="cCancelar">Cancelar</button>
     <button class="btn btn-primario" id="cGuardar"><span class="material-icons">save</span> Guardar</button>
@@ -96,13 +82,17 @@
 </dialog>
 
 <script type="module">
+// ═══ IMPUESTOS (fiscal-2, 24-dic-2026) ═══════════════════════════════════════════════════════════════════════════
+// Mauro, 17-nov: «hay que actualizar la info de impuestos con la decisión tomada de usar el MEI de Esteban, recibir cobros
+// en su cuenta y pagar el 50% de su cuota por el MEI». Hasta fiscal-1 esta pantalla suponía otro régimen (un impuesto por
+// cada cobro, con vencimiento ese mismo día): ya no corresponde y sus avisos en rojo se sacaron.
+// Un pago se registra UNA vez: escribe en el mismo lote el ingreso de Dinero, el pago (`liquidaciones`, regimen: 'mei') y el
+// depósito del MEI (`mei_depositos`, ref 'liq:<id>'). Los montos y el límite salen de la base, nunca del código.
 // Regla del 2.0: definiciones primero, suscripción AL FINAL.
-import {
-  db, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
-  collection, query, where, serverTimestamp
-} from './firebase-init.js';
+import { db, doc, getDoc, getDocs, setDoc, writeBatch, collection, query, where, serverTimestamp } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
 import { detallador } from './detalle-vista.js';
+import { leerAnio, leerDeposito, paraGuardarDeposito, depositoDeCobro, resumen, NIVELES } from './mei-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -110,54 +100,63 @@ CV2.renderNav('fiscal');
 
 const $ = (id) => document.getElementById(id);
 const esc = CV2.esc;
-
 CV2.botonVolver($('volver'));
 
 if (!CV2.puede('finanzas')) {
   $('pasos').innerHTML = '<div class="vacio">Esta pantalla es de quien lleva las finanzas.</div>';
-  $('situacion').classList.add('oculto');
+  for (const id of ['situacion', 'anio', 'cobros', 'btnCobro']) $(id).classList.add('oculto');
   throw new Error('sin permiso');
 }
 
-// Los pasos viven en nucleo.js (CV2.PASOS_FISCALES) porque el Inicio también
-// los cuenta. En Firestore solo se guarda si cada uno está hecho y cuándo.
-const PASOS = CV2.PASOS_FISCALES;
-
-const REGIMENES = {
-  no_residente: { n: 'No residente', a: '15% fijo', darf: 'DARF 9478',
-                  v: 'el día de cada cobro' },
-  residente:    { n: 'Residente fiscal en Brasil', a: 'progresiva, 0 a 27,5%',
-                  darf: 'DARF 0190 (carnê-leão)', v: 'último día hábil del mes siguiente' }
-};
-
+const PASOS = CV2.PASOS_FISCALES, DESDE = CV2.MEI_DESDE;
 const ref = doc(db, 'config', 'fiscal');
-let cfg = { regimen: 'no_residente', titular: 'Mauro', pasos: {} };
+let cfg = { pasos: {} };
 
-function renderSituacion() {
-  const r = REGIMENES[cfg.regimen] ?? REGIMENES.no_residente;
-  $('situacion').innerHTML = `
-    <b>Situación declarada</b>
-    <dl>
-      <dt>Régimen</dt><dd>${esc(r.n)}</dd>
-      <dt>Alícuota</dt><dd>${esc(r.a)}</dd>
-      <dt>Instrumento</dt><dd>${esc(r.darf)}</dd>
-      <dt>Vence</dt><dd>${esc(r.v)}</dd>
-      <dt>Cobra</dt><dd>${esc(cfg.titular || '—')}</dd>
-    </dl>
-    <p class="texto-gris" style="margin:9px 0 0;">Es lo que se asumió al armar esta lista,
-    no un dictamen: mientras el primer trámite siga sin tildar, tomalo como provisorio.</p>`;
+$('situacion').innerHTML = `
+  <b>Cómo se declara</b>
+  <dl>
+    <dt>Régimen</dt><dd>MEI (microempreendedor individual) de Esteban</dd>
+    <dt>Quién cobra</dt><dd>Esteban: Airbnb paga en su cuenta desde el ${CV2.fmtFecha(DESDE)}</dd>
+    <dt>Qué se paga</dt><dd>Una cuota fija por mes (DAS), vence el día 20</dd>
+    <dt>Quién la paga</dt><dd>La mitad Casa Verde y la mitad Esteban</dd>
+    <dt>Una vez por año</dt><dd>Declaración DASN-SIMEI, hasta el 31 de mayo</dd>
+    <dt>Factura (NFS-e)</dt><dd>Sólo si un huésped la pide o es una empresa</dd>
+  </dl>
+  <p class="texto-gris" style="margin:9px 0 0;">No hay un impuesto por cada pago de Airbnb: lo que hay que cuidar es el <b>límite del año</b>.
+  Para ese límite cuentan los pagos de Airbnb y lo que Esteban declara de su propia actividad.</p>
+  <p style="margin:9px 0 0;"><a class="btn" href="./por-pagar.html">Cuota del mes en Por pagar</a></p>`;
+
+// ── El límite del año: la misma cuenta que el Control del MEI (mei-core.js) ──
+const anio = Number(CV2.hoyISO().slice(0, 4));
+let depositos = [];
+async function renderAnio() {
+  try {
+    const [a, d] = await Promise.all([getDoc(doc(db, 'mei', String(anio))), getDocs(collection(db, 'mei_depositos'))]);
+    depositos = [];
+    d.forEach((x) => { const y = leerDeposito(x.data(), x.id); if (y) depositos.push(y); });
+    const c = leerAnio(a.exists() ? a.data() : null, anio), r = resumen(c, depositos, CV2.hoyISO());
+    const f = (n) => CV2.fmtMonto(n, 'BRL');
+    $('anio').innerHTML = `<b>El límite de ${anio}: ${esc(NIVELES[r.nivel])}</b>
+      <div style="height:9px;border-radius:9px;background:#e6ebe2;overflow:hidden;margin:9px 0 7px;"><i style="display:block;height:100%;width:${Math.min(100, Math.round(r.pct * 100))}%;background:${r.nivel === 'ok' ? 'var(--verde,#2d5a27)' : r.nivel === 'atencion' ? '#b8860b' : 'var(--rojo)'}"></i></div>
+      <dl><dt>Acumulado</dt><dd>${f(r.acumulado)} de ${f(r.limite)}</dd>
+      ${r.enCamino ? `<dt>En camino</dt><dd>${f(r.enCamino)}</dd>` : ''}<dt>Queda</dt><dd>${f(Math.max(0, r.restante))}</dd></dl>
+      <p class="texto-gris" style="margin:9px 0 0;">Cuenta los depósitos desde el ${CV2.fmtFecha(c.contarDesde)}${r.declarado ? '' : '. Falta lo que declara Esteban de su actividad'}.</p>
+      <p style="margin:9px 0 0;"><a class="btn" href="./mei.html">Abrir el Control del MEI</a></p>`;
+  } catch (e) {
+    console.warn('mei:', e);
+    $('anio').innerHTML = '<b>El límite del año</b><p class="texto-gris" style="margin:6px 0 0;">No se pudo leer. <a class="cv-ir" href="./mei.html">Abrir el Control del MEI</a></p>';
+  }
 }
 
-// La flechita de cada trámite y de cada cobro: el porqué, las cuentas y a qué reservas corresponde (detalle-vista.js).
+// La flechita de cada punto y de cada pago (detalle-vista.js).
 const D = detallador({ otros: {
   paso: (k) => { const p = PASOS.find((x) => x.k === k), e = cfg.pasos?.[k] ?? {}; return p && { texto: p.d, datos: [{ k: 'Resuelto', v: e.hecho ? [CV2.fmtFecha(e.fecha), e.por].filter(Boolean).join(', ') : '' }] }; },
   liq: (id) => { const l = liquidaciones.find((x) => x.id === id); if (!l) return null;
-    const b = brutoDe(l), n = netoDe(l), mon = l.moneda || 'BRL', pagado = !!l.darf?.pagado, rs = (l.reservas ?? []).map((r) => reservasAB.find((x) => x.id === r)).filter(Boolean);
-    return { texto: l.nota || '', html: (b !== n ? `<p><span>Bruto</span> ${CV2.fmtMonto(b, mon)} · <span>neto</span> ${CV2.fmtMonto(n, mon)} · <span>comisión</span> ${CV2.fmtMonto(b - n, mon)}</p>` : '')
+    const b = brutoDe(l), n = netoDe(l), mon = l.moneda || 'BRL', rs = (l.reservas ?? []).map((r) => reservasAB.find((x) => x.id === r)).filter(Boolean);
+    return { texto: l.nota || '', html: (b !== n ? `<p><span>Antes de la comisión</span> ${CV2.fmtMonto(b, mon)} · <span>comisión</span> ${CV2.fmtMonto(b - n, mon)}</p>` : '')
       + `<p><span>Cubre</span> ${rs.length ? rs.map((r) => `<a class="cv-ir" href="${CV2.hrefDe('reserva', r.id, { volver: true })}">${esc(r.clienteNombre || r.id)}</a>`).join(' · ') : (l.reservas ?? []).length + ' reserva(s)'}</p>`
-      + `<p><span>Impuesto al ${alicuota()}%:</span> ${b !== n ? `sobre bruto ${CV2.fmtMonto(impuestoDe(b), mon)} · sobre neto ${CV2.fmtMonto(impuestoDe(n), mon)}. Los dos números hasta que el trámite 3 diga cuál corresponde.` : CV2.fmtMonto(impuestoDe(n), mon)}</p>`
-      + (pagado && l.darf.fecha ? `<p><span>DARF pagado</span> ${CV2.fmtFecha(l.darf.fecha)}${l.darf.por ? ', ' + esc(l.darf.por) : ''}</p>` : ''),
-      acciones: `<button class="btn" onclick="borrarCobro('${id}')">Borrar el cobro</button>` }; }
+      + `<p>${l.fecha >= DESDE ? 'Entró en la cuenta de Esteban y está en el control del MEI.' : 'Es anterior al MEI: no cuenta para el límite.'}</p>`,
+      acciones: `<button class="btn" onclick="borrarCobro('${id}')">Borrar el pago</button>` }; }
 } });
 D.enganchar($('pasos'), () => { renderPasos(); renderCobros(); });
 D.enganchar($('cobros'), () => { renderPasos(); renderCobros(); });
@@ -168,56 +167,33 @@ function renderPasos() {
     const e = cfg.pasos?.[p.k] ?? {};
     return `<div class="paso${e.hecho ? ' hecho' : ''}">
       <div class="cab">
-        <input type="checkbox" id="ck-${p.k}" ${e.hecho ? 'checked' : ''}>
+        <input type="checkbox" id="ck-${p.k}" aria-label="${esc(p.t)}" ${e.hecho ? 'checked' : ''}>
         <b>${esc(p.t)}</b>${D.flecha('paso:' + p.k, p.t)}
       </div>
       ${e.hecho && e.fecha ? `<div class="cuando">Resuelto el ${CV2.fmtFecha(e.fecha)}</div>` : ''}
       ${D.pliegue('paso:' + p.k)}
     </div>`;
-  }).join('')
-  + (hechos === PASOS.length
-      ? '<p class="texto-gris" style="margin-top:10px;">Todo resuelto.</p>'
-      : `<p class="texto-gris" style="margin-top:10px;">${hechos} de ${PASOS.length} resueltos.</p>`);
-
-  for (const p of PASOS) {
-    $('ck-' + p.k).addEventListener('change', (ev) => marcar(p.k, ev.target.checked));
-  }
+  }).join('') + `<p class="texto-gris" style="margin-top:10px;">${hechos === PASOS.length ? 'Todo resuelto.' : hechos + ' de ' + PASOS.length + ' resueltos.'}</p>`;
+  for (const p of PASOS) $('ck-' + p.k).addEventListener('change', (ev) => marcar(p.k, ev.target.checked));
 }
 
 async function marcar(k, hecho) {
   const antes = cfg.pasos?.[k] ?? {};
-  cfg.pasos = { ...(cfg.pasos ?? {}),
-    [k]: hecho ? { hecho: true, fecha: CV2.hoyISO(), por: u.nombre ?? '' } : { hecho: false } };
+  cfg.pasos = { ...(cfg.pasos ?? {}), [k]: hecho ? { hecho: true, fecha: CV2.hoyISO(), por: u.nombre ?? '' } : { hecho: false } };
   renderPasos();
-  // Los cobros también, porque el aviso de "no hay procurador" sale de acá:
-  // tildar ese trámite tiene que apagarlo en el acto.
-  renderCobros();
   try {
-    // merge: esta pantalla solo administra 'pasos'. Si mañana el documento
-    // guarda además la alícuota o el procurador, no se los lleva puestos.
     await setDoc(ref, { pasos: cfg.pasos, actualizadoEn: serverTimestamp() }, { merge: true });
     CV2.toast(hecho ? 'Marcado como resuelto' : 'Vuelve a pendiente', 'success');
   } catch (e) {
     cfg.pasos = { ...cfg.pasos, [k]: antes };   // se deshace lo que no se guardó
     renderPasos();
-    renderCobros();
     CV2.toast('No se pudo guardar: ' + (e.code ?? e.message), 'error');
   }
 }
 
-// ═══ COBROS DE AIRBNB ═════════════════════════════════════════
-// El hecho gravable NO es la reserva: es el COBRO. Airbnb paga en bloque y
-// esa transferencia es la que dispara el impuesto, con su propia fecha.
-//
-// Vive en colección propia y no como campo del movimiento por una razón
-// concreta: los movimientos se SELLAN al entrar en un balance cerrado
-// (movSellado() en firestore.rules), y entonces ya no se pueden actualizar.
-// El estado del DARF cambia después —se paga semanas más tarde—, así que
-// guardarlo ahí lo dejaría congelado en 'pendiente' para siempre.
-//
-// Se guardan BRUTO y NETO los dos. Cuál de los dos es la base del 15% es
-// justo el trámite 3, todavía sin confirmar: con los dos números guardados,
-// la respuesta del contador no obliga a volver a cargar nada.
+// ═══ PAGOS DE AIRBNB ══════════════════════════════════════════
+// Airbnb paga en bloque: UNA transferencia puede cubrir varias reservas. Vive en colección propia (`liquidaciones`) porque los
+// movimientos se SELLAN al entrar en un balance cerrado.
 let liquidaciones = [];
 let reservasAB = [];
 let cuentas = [];
@@ -225,18 +201,7 @@ let cuentas = [];
 const nOf = (v) => Number(v) || 0;
 const brutoDe = (l) => nOf(l.bruto) || nOf(l.neto);
 const netoDe = (l) => nOf(l.neto) || nOf(l.bruto);
-const alicuota = () => nOf(cfg.alicuota) || 15;
-const impuestoDe = (base) => Math.round(base * alicuota()) / 100;
-
-// Para un no residente el DARF vence EL MISMO DÍA del cobro. No es un olvido:
-// es lo que dice la norma, y por eso el vencimiento es la fecha del cobro.
-const venceEl = (l) => l.fecha;
-
 const cubiertas = () => new Set(liquidaciones.flatMap((l) => l.reservas ?? []));
-
-// Airbnb paga el día del check-in o el siguiente. Un check-in de Airbnb es
-// entonces el anuncio de que va a entrar plata Y de que ese mismo día vence
-// su DARF: se puede avisar ANTES de que nadie cargue nada.
 const masUnDia = (iso) => {
   const d = new Date(iso + 'T12:00:00');   // mediodía: margen de zona horaria
   d.setDate(d.getDate() + 1);
@@ -244,123 +209,62 @@ const masUnDia = (iso) => {
 };
 
 function renderCobros() {
-  const cont = $('cobros');
-  const cub = cubiertas();
-  const hoyStr = CV2.hoyISO();
-  const manana = masUnDia(hoyStr);
-  const sinCubrir = reservasAB.filter((r) => !cub.has(r.id));
-
-  // Lo inminente y lo ya pasado se separan del resto: son las dos cosas que
-  // tienen plazo. El aviso dice qué hacer, no solo que algo pasa.
-  const inminentes = sinCubrir.filter((r) => r.checkIn <= manana);
-  const vencidos = inminentes.filter((r) => r.checkIn < hoyStr);
-  const sinProcurador = !cfg.pasos?.procurador?.hecho;
-
+  const cub = cubiertas(), hoyStr = CV2.hoyISO(), manana = masUnDia(hoyStr);
+  const libres = reservasAB.filter((r) => !cub.has(r.id));
+  // Lo de antes del MEI entró por la cuenta anterior: no se pide acá, está en «Por resolver».
+  const delMei = libres.filter((r) => (r.checkIn ?? '') >= DESDE);
+  const pasadas = delMei.filter((r) => r.checkIn < hoyStr), ya = delMei.filter((r) => r.checkIn >= hoyStr && r.checkIn <= manana);
+  const despues = delMei.length - pasadas.length - ya.length;
+  const lista = (l) => l.map((r) => esc(r.clienteNombre || 'huésped') + ' · entra ' + CV2.fmtFecha(r.checkIn)).join('<br>');
   let aviso = '';
-  if (inminentes.length) {
-    aviso += `<div class="marco" style="border-left:4px solid ${vencidos.length ? 'var(--rojo)' : '#b8860b'};
-        background:${vencidos.length ? '#fdecea' : '#fffaf0'};margin-bottom:10px;">
-      <b>${vencidos.length
-          ? vencidos.length + ' cobro(s) de Airbnb ya entraron y no están registrados'
-          : 'Airbnb paga hoy o mañana'}</b>
-      <p class="texto-gris" style="margin:5px 0 0;">
-        ${inminentes.map((r) => esc(r.clienteNombre || 'huésped') + ' · entra '
-            + CV2.fmtFecha(r.checkIn)).join('<br>')}
-      </p>
-      <p class="texto-gris" style="margin:6px 0 0;">El DARF vence el mismo día en que la
-      plataforma paga.${sinProcurador
-        ? ' <b style="color:var(--rojo);">Y todavía no hay procurador designado: no hay quién lo emita.</b>'
-        : ''}</p>
-    </div>`;
-  }
-  if (sinCubrir.length > inminentes.length) {
-    aviso += `<div class="marco aviso" style="margin-bottom:10px;">
-        <b>${sinCubrir.length - inminentes.length} reserva(s) de Airbnb más adelante</b>
-        <p class="texto-gris" style="margin:5px 0 0;">Todavía no entró plata por ellas.
-        Cuando entre, se registra acá.</p>
-      </div>`;
-  }
-
-  if (!liquidaciones.length) {
-    cont.innerHTML = aviso + '<div class="vacio">Todavía no se registró ningún cobro.</div>';
-    return;
-  }
-
-  cont.innerHTML = aviso + liquidaciones.map((l) => {
-    const n = netoDe(l);
-    const pagado = !!l.darf?.pagado;
-    const vencido = !pagado && venceEl(l) < CV2.hoyISO();
-
-    return `<div class="paso${pagado ? ' hecho' : ''}"
-        ${vencido ? 'style="border-left:4px solid var(--rojo);"' : ''}>
+  if (pasadas.length) aviso += `<div class="marco aviso"><b>${pasadas.length === 1 ? 'Un pago por registrar' : pasadas.length + ' pagos por registrar'}</b>
+      <p class="texto-gris" style="margin:5px 0 0;">${lista(pasadas)}</p>
+      <p class="texto-gris" style="margin:6px 0 0;">Los huéspedes ya entraron: fijate si el pago llegó a la cuenta de Esteban y registralo.</p></div>`;
+  if (ya.length) aviso += `<div class="marco aviso"><b>Airbnb paga en estos días</b><p class="texto-gris" style="margin:5px 0 0;">${lista(ya)}</p></div>`;
+  if (despues) aviso += `<p class="texto-gris" style="margin:0 0 8px;">Más adelante: ${despues} ${despues === 1 ? 'reserva' : 'reservas'} de Airbnb. Su pago se registra cuando llegue.</p>`;
+  $('cobros').innerHTML = aviso + (liquidaciones.length ? liquidaciones.map((l) => `<div class="paso">
       <div class="cab">
         <span class="material-icons" style="font-size:19px;color:var(--gris);">payments</span>
-        <b>${CV2.fmtFecha(l.fecha)} · ${CV2.fmtMonto(n, l.moneda || 'BRL')}</b>
-        ${vencido ? '<span class="chip" style="background:#fdecea;color:var(--rojo);">DARF vencido</span>'
-                  : pagado ? '<span class="chip">DARF pagado</span>'
-                           : '<span class="chip" style="background:#fdf1d8;color:#8a6206;">DARF pendiente</span>'}
-        ${D.flecha('liq:' + l.id, 'el cobro del ' + CV2.fmtFecha(l.fecha))}
+        <b>${CV2.fmtFecha(l.fecha)} · ${CV2.fmtMonto(netoDe(l), l.moneda || 'BRL')}</b>
+        <span class="chip">${l.fecha >= DESDE ? 'En el MEI' : 'Antes del MEI'}</span>
+        ${D.flecha('liq:' + l.id, 'el pago del ' + CV2.fmtFecha(l.fecha))}
       </div>
-      <div class="porque">El impuesto vence el ${CV2.fmtFecha(venceEl(l))}${vencido ? ' — <b style="color:var(--rojo);">ya pasó</b>' : ''}</div>
       ${D.pliegue('liq:' + l.id)}
-      <div style="display:flex;gap:6px;margin:9px 0 0 30px;flex-wrap:wrap;">
-        <button class="btn-ico" onclick="marcarDarf('${l.id}', ${!pagado})">
-          <span class="material-icons">${pagado ? 'undo' : 'check'}</span>
-          ${pagado ? 'Volver a pendiente' : 'DARF pagado'}
-        </button>
-      </div>
-    </div>`;
-  }).join('');
+    </div>`).join('') : '<div class="vacio">Todavía no se registró ningún pago.</div>');
 }
-
-window.marcarDarf = async (id, pagado) => {
-  try {
-    await updateDoc(doc(db, 'liquidaciones', id), {
-      darf: pagado ? { pagado: true, fecha: CV2.hoyISO(), por: u.nombre ?? '' } : { pagado: false },
-      actualizadoEn: serverTimestamp()
-    });
-    const l = liquidaciones.find((x) => x.id === id);
-    if (l) l.darf = pagado ? { pagado: true, fecha: CV2.hoyISO() } : { pagado: false };
-    renderCobros();
-    CV2.toast(pagado ? 'DARF marcado como pagado' : 'Vuelve a pendiente', 'success');
-  } catch (e) { CV2.toast('No se pudo: ' + (e.code ?? e.message), 'error'); }
-};
 
 window.borrarCobro = async (id) => {
   const l = liquidaciones.find((x) => x.id === id);
   if (!l) return;
-  if (!confirm('¿Borrar este cobro?\n\nTambién se borra el ingreso que generó en Dinero.')) return;
+  if (!confirm('¿Borrar este pago?\n\nTambién se borran el ingreso de Dinero y el depósito del MEI que se cargaron con él.')) return;
   try {
-    // El ingreso se va con él: si no, Dinero mostraría plata sin respaldo.
-    // Si ya entró en un balance cerrado la regla lo protege y esto falla —
-    // y está bien que falle: un cierre es historia y no se retoca.
-    if (l.movimientoId) await deleteDoc(doc(db, 'movimientos', l.movimientoId));
-    await deleteDoc(doc(db, 'liquidaciones', id));
+    // Los tres juntos o ninguno. Si el ingreso ya entró en un balance cerrado la regla lo protege y esto falla: está bien que falle.
+    const lote = writeBatch(db);
+    if (l.movimientoId) lote.delete(doc(db, 'movimientos', l.movimientoId));
+    if (l.depositoId) lote.delete(doc(db, 'mei_depositos', l.depositoId));
+    lote.delete(doc(db, 'liquidaciones', id));
+    await lote.commit();
     liquidaciones = liquidaciones.filter((x) => x.id !== id);
-    renderCobros();
+    renderCobros(); renderAnio();
     CV2.toast('Borrado', 'success');
   } catch (e) {
-    CV2.toast('No se pudo: ' + (e.code ?? e.message)
-      + (String(e.code ?? '').includes('permission') ? ' — puede estar sellado por un balance' : ''), 'error');
+    CV2.toast('No se pudo: ' + (e.code ?? e.message) + (String(e.code ?? '').includes('permission') ? ' (puede estar sellado por un balance)' : ''), 'error');
   }
 };
 
-// ── Alta de un cobro ──────────────────────────────────────────
+// ── Alta de un pago ───────────────────────────────────────────
 function abrirCobro() {
   $('cFecha').value = CV2.hoyISO();
-  $('cBruto').value = '';
-  $('cNeto').value = '';
-  $('cNota').value = '';
-  $('cCuenta').innerHTML = '<option value="">(sin definir)</option>'
-    + cuentas.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-  const libres = reservasAB.filter((r) => !cubiertas().has(r.id));
+  for (const i of ['cBruto', 'cNeto', 'cNota']) $(i).value = '';
+  $('cCuenta').innerHTML = '<option value="">(sin definir)</option>' + cuentas.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  const cub = cubiertas(), libres = reservasAB.filter((r) => !cub.has(r.id));
   $('cReservas').innerHTML = libres.length
     ? libres.map((r) => `<label style="display:flex;gap:8px;align-items:flex-start;padding:5px 2px;">
         <input type="checkbox" value="${r.id}" style="width:auto;margin-top:3px;">
         <span style="font-size:.85rem;">${esc(r.clienteNombre || '(sin nombre)')}<br>
           <span class="texto-gris">${CV2.fmtFecha(r.checkIn)} → ${CV2.fmtFecha(r.checkOut)}</span></span>
       </label>`).join('')
-    : '<div class="texto-gris" style="padding:6px;">No quedan reservas de Airbnb sin cobro.</div>';
+    : '<div class="texto-gris" style="padding:6px;">No quedan reservas de Airbnb sin pago.</div>';
   $('mCobro').showModal();
 }
 $('btnCobro').addEventListener('click', abrirCobro);
@@ -368,55 +272,44 @@ $('cCancelar').addEventListener('click', () => $('mCobro').close());
 
 $('cGuardar').addEventListener('click', async () => {
   const fecha = $('cFecha').value || CV2.hoyISO();
-  const bruto = nOf($('cBruto').value);
-  const neto = nOf($('cNeto').value);
-  if (!bruto && !neto) { CV2.toast('Cargá al menos uno de los dos montos', 'error'); return; }
+  const bruto = nOf($('cBruto').value), neto = nOf($('cNeto').value) || bruto;
+  if (!(neto > 0)) { CV2.toast('Cargá cuánto llegó', 'error'); return; }
   const reservas = [...$('cReservas').querySelectorAll('input:checked')].map((i) => i.value);
   if (!reservas.length) { CV2.toast('Elegí qué reservas cubre', 'error'); return; }
 
   $('cGuardar').disabled = true;
   try {
-    // Primero el ingreso en Dinero: es la plata que de verdad entró, y va
-    // por el NETO —lo que llegó a la cuenta—, no por el bruto. UN solo
-    // movimiento por transferencia: el banco muestra un crédito, no cinco.
-    const movRef = await addDoc(collection(db, 'movimientos'), {
-      fecha, tipo: 'entro',
-      monto: neto || bruto, moneda: 'BRL', montoBRL: neto || bruto,
-      categoria: 'Reservas',
-      cuenta: $('cCuenta').value || null,
-      uid: u.uid, nombre: 'Airbnb',
+    const movRef = doc(collection(db, 'movimientos')), liqRef = doc(collection(db, 'liquidaciones'));
+    const nota = $('cNota').value.trim() || null, sello = { creadoEn: serverTimestamp(), creadoPor: u.uid, creadoNombre: u.nombre ?? '' };
+    const lote = writeBatch(db);
+    // El ingreso va por lo que llegó de verdad. UN movimiento por transferencia: el banco muestra un crédito, no cinco.
+    lote.set(movRef, {
+      fecha, tipo: 'entro', monto: neto, moneda: 'BRL', montoBRL: neto, categoria: 'Reservas',
+      cuenta: $('cCuenta').value || null, uid: u.uid, nombre: 'Airbnb',
       detalle: 'Cobro de Airbnb · ' + reservas.length + ' reserva(s)',
-      comprobanteUrl: null, pendiente: null,
-      refTipo: 'liquidacion', refId: null,
-      creadoEn: serverTimestamp(), creadoPor: u.uid, creadoNombre: u.nombre ?? '',
-      actualizadoEn: serverTimestamp()
+      comprobanteUrl: null, pendiente: null, refTipo: 'liquidacion', refId: liqRef.id, ...sello, actualizadoEn: serverTimestamp()
     });
-
-    const liqRef = await addDoc(collection(db, 'liquidaciones'), {
-      fecha, bruto: bruto || null, neto: neto || null, moneda: 'BRL',
-      reservas, movimientoId: movRef.id,
-      darf: { pagado: false },
-      nota: $('cNota').value.trim() || null,
-      creadoEn: serverTimestamp(), creadoPor: u.uid, creadoNombre: u.nombre ?? ''
-    });
-    // Se cierra el vínculo en los dos sentidos recién ahora: el id de la
-    // liquidación no existe hasta que se creó.
-    await updateDoc(doc(db, 'movimientos', movRef.id), { refId: liqRef.id });
-
-    liquidaciones.unshift({
-      id: liqRef.id, fecha, bruto: bruto || null, neto: neto || null, moneda: 'BRL',
-      reservas, movimientoId: movRef.id, darf: { pagado: false },
-      nota: $('cNota').value.trim() || null
-    });
+    // El depósito del MEI: si ya estaba cargado (a mano o desde la captura de Airbnb), se marca recibido en vez de duplicarlo.
+    let depositoId = null;
+    if (fecha >= DESDE) {
+      const { existente, nuevo } = depositoDeCobro({ fecha, monto: neto, liqId: liqRef.id }, depositos);
+      if (existente) lote.update(doc(db, 'mei_depositos', existente.id), { fecha, estado: 'recibido', ref: nuevo.ref, actualizadoEn: serverTimestamp(), actualizadoPor: u.uid, actualizadoNombre: u.nombre ?? '' });
+      else { depositoId = nuevo.id; lote.set(doc(db, 'mei_depositos', nuevo.id), { ...paraGuardarDeposito(nuevo), ...sello }); }
+    }
+    const liq = { fecha, bruto: bruto || null, neto, moneda: 'BRL', reservas, movimientoId: movRef.id, depositoId, regimen: fecha >= DESDE ? 'mei' : 'anterior', nota };
+    lote.set(liqRef, { ...liq, ...sello });
+    await lote.commit();
+    liquidaciones.unshift({ id: liqRef.id, ...liq });
     liquidaciones.sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''));
     $('mCobro').close();
-    renderCobros();
-    CV2.toast('Cobro registrado · ingreso en Dinero', 'success');
-  } catch (e) { CV2.toast('No se pudo: ' + (e.code ?? e.message), 'error'); }
-  finally { $('cGuardar').disabled = false; }
+    renderCobros(); renderAnio();
+    CV2.toast(fecha >= DESDE ? 'Registrado: sumó en Dinero y en el MEI' : 'Registrado en Dinero', 'success');
+  } catch (e) {
+    CV2.toast('No se pudo guardar: ' + (e.code ?? e.message), 'error');
+  } finally { $('cGuardar').disabled = false; }
 });
 
-// ── Carga — AL FINAL ──────────────────────────────────────────
+// ── Suscripción AL FINAL ──────────────────────────────────────
 try {
   const s = await getDoc(ref);
   if (s.exists()) cfg = { ...cfg, ...s.data() };
@@ -424,8 +317,8 @@ try {
   console.warn('config/fiscal:', e);
   CV2.toast('No se pudo leer la configuración (' + (e.code ?? e.message) + ')', 'error');
 }
-renderSituacion();
 renderPasos();
+await renderAnio();
 
 try {
   const [sr, sl, sm] = await Promise.all([
@@ -434,21 +327,16 @@ try {
     getDocs(collection(db, 'movimientos'))
   ]);
   sr.forEach((d) => reservasAB.push({ id: d.id, ...d.data() }));
-  reservasAB = reservasAB
-    .filter((r) => r.estado === 'confirmada')
-    .sort((a, b) => (b.checkIn ?? '').localeCompare(a.checkIn ?? ''));
-
+  reservasAB = reservasAB.filter((r) => r.estado === 'confirmada').sort((a, b) => (b.checkIn ?? '').localeCompare(a.checkIn ?? ''));
   sl.forEach((d) => liquidaciones.push({ id: d.id, ...d.data() }));
   liquidaciones.sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''));
-
-  // Las cuentas son etiquetas dinámicas: salen de lo que ya existe en
-  // movimientos, igual que en Dinero (no hay catálogo).
+  // Las cuentas son etiquetas dinámicas: salen de lo que ya existe en movimientos, igual que en Dinero (no hay catálogo).
   const cs = new Set();
   sm.forEach((d) => { const c = d.data().cuenta; if (c) cs.add(c); });
   cuentas = [...cs].sort();
 } catch (e) {
   console.warn('cobros:', e);
-  CV2.toast('No se pudieron cargar los cobros (' + (e.code ?? e.message) + ')', 'error');
+  CV2.toast('No se pudieron cargar los pagos (' + (e.code ?? e.message) + ')', 'error');
 }
 renderCobros();
 </script>

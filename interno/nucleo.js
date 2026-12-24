@@ -394,39 +394,27 @@ CV2._listonAdmin = function () {
 // `soloAdmin: true`→ únicamente la cuenta CasaVerde.
 // `grupo`          → 'directo' va en la barra de abajo; el resto, en la
 //                    hoja de "Más", bajo el título de su grupo.
-// ── Trámites del impuesto sobre lo que entra por Airbnb ──────
-// Viven acá y no en fiscal.html porque el Inicio también los cuenta: si la
-// lista estuviera en la pantalla, el Inicio tendría una copia de las claves
-// y el día que se agregue un trámite el aviso quedaría contando de menos,
-// sin que nada falle a la vista.
-// El texto explica POR QUÉ importa cada uno: un trámite sin su motivo se
-// tilda para sacárselo de encima.
-// NO se guarda el CPF ni ningún documento: el sistema no lo necesita.
+// ── Impuestos: el MEI de Esteban (fiscal-2, 24-dic-2026) ──────
+// Mauro, 17-nov-2026: usar el MEI de Esteban, recibir los cobros en su cuenta y pagarle la mitad de la cuota. Los pasos viven acá
+// y no en fiscal.html porque el Inicio también los cuenta. El texto explica POR QUÉ importa cada uno.
+// NO se guarda el CPF ni ningún documento: el sistema no lo necesita. Este archivo es público: acá no van montos ni datos de nadie.
+CV2.MEI_DESDE = '2026-11-18';   // el día en que Airbnb dejó listo el cobro en la cuenta de Esteban
 CV2.PASOS_FISCALES = [
-  { k: 'regimen',
-    t: 'Confirmar el régimen con el contador',
-    d: 'No residente: 15% fijo, DARF 9478, vence el día de cada cobro. Residente: '
-     + 'carnê-leão progresivo (0 a 27,5%), DARF 0190, vence el último día hábil del mes '
-     + 'siguiente. El dinero entra con CPF a nombre de Mauro, y eso importa: si nunca se '
-     + 'formalizó la salida del país (DSDP) o la cuenta es de residente, la Receita puede '
-     + 'tratarlo como residente y correspondería el segundo régimen. Define a los demás.' },
-  { k: 'procurador',
-    t: 'Designar procurador en Brasil',
-    d: 'Si el régimen es de no residente, es quien paga el DARF y presenta la DIRF. '
-     + 'Sin procurador designado no hay quién haga el trámite.' },
-  { k: 'base',
-    t: 'Confirmar sobre qué monto se calcula',
-    d: 'Las fuentes no coinciden: unas dicen 15% sobre el bruto, otras que se admiten '
-     + 'deducciones. Cambia cuánto hay que pagar; conviene tenerlo por escrito.' },
-  { k: 'cuenta',
-    t: 'Verificar el tipo de cuenta bancaria',
-    d: 'Un no residente debería cobrar en cuenta de no residente (CDE). Cobrar en una '
-     + 'cuenta común de residente apunta en contra de la condición que se declara.' },
-  { k: 'calendario',
-    t: 'Fijar cuándo se emite cada DARF',
-    d: 'Para no residente el plazo NO es a fin de mes: vence el día en que la plataforma '
-     + 'paga, que suele ser el check-in, y puede haber más de un DARF en el mismo mes. '
-     + 'La mora es 1% mensual (tope 20%) más SELIC.' }
+  { k: 'mei_ocupacion',
+    t: 'Confirmar que el MEI tenga la ocupación de hospedaje',
+    d: 'Tiene que figurar «proprietário(a) de hospedaria independente» (CNAE 5590-6/99). Se ve y se cambia en el Portal do Empreendedor. '
+     + 'Cubre hospedaje con servicios (recibir, limpieza, ropa blanca); un alquiler solo, sin servicios, no entra en el MEI.' },
+  { k: 'mei_autorizacion',
+    t: 'Firmar la autorización para que Esteban administre las cabañas',
+    d: 'Un documento privado que diga que puede ofrecerlas y cobrar. Es lo que explica por qué el dinero entra a su nombre. '
+     + 'Conviene que lo mire un contador: las casas no son de Esteban, y ese es el punto menos claro de las reglas.' },
+  { k: 'mei_cuota',
+    t: 'Cargar la mitad de la cuota del MEI en Por pagar',
+    d: 'La cuota (DAS) vence el día 20 de cada mes y Casa Verde pone la mitad. Cargada en Por pagar una vez, con repetición mensual, avisa sola.' },
+  { k: 'mei_anteriores',
+    t: 'Ver qué corresponde por los cobros anteriores',
+    d: 'Los pagos de Airbnb de antes del 18/11/2026 entraron por la cuenta anterior y el MEI no los cubre. '
+     + 'Falta que alguien que sepa diga si hay algo que declarar por ellos.' }
 ];
 
 // 22-dic-2026 (menú en secciones, Mauro): «agrupar por secciones… o unir funcionalidades para que trabajen dentro de un mismo acceso».
@@ -1544,9 +1532,9 @@ function pagosPorHacer({ propios = [], honorarios = [], movimientos = [], liquid
     out.push({ origen: 'dinero', id: 'rep-' + k, tipo: 'devolucion', concepto: 'Reponer lo que adelantó',
       a: g.a, monto: g.monto, moneda: g.moneda, vence: null, desde: g.desde, href: './dinero.html' });
   }
-  // DARF: vence el día del cobro de Airbnb.
+  // DARF: sólo un cobro cargado con el régimen anterior (sin `regimen`); vence el día del cobro.
   for (const l of liquidaciones) {
-    if (l.darf?.pagado) continue;
+    if (l.darf?.pagado || l.regimen) continue;   // con el MEI no hay un impuesto por cada cobro (fiscal-2)
     // El monto lo calcula Impuestos con el régimen de config/fiscal: acá no
     // se repite esa cuenta, se muestra «ver en Impuestos» y no suma.
     out.push({ origen: 'fiscal', id: 'darf-' + (l.id || l.fecha), tipo: 'impuesto',

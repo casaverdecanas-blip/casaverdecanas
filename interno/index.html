@@ -522,15 +522,8 @@ if (CV2.puede('finanzas')) {
     agregar('dinero', 'Dinero pendiente', 'savings', './dinero.html', items);
   } catch (e) { console.warn('movimientos', e); }
 
-  // ── 6b · El impuesto de lo que entra por Airbnb ────────────
-  // Para un no residente el DARF 9478 vence EL MISMO DÍA en que la
-  // plataforma paga. No hay cierre de mes que valga: si el aviso esperara a
-  // que el cobro esté cargado, llegaría cuando el plazo ya corrió.
-  //
-  // Por eso el aviso se ADELANTA. Airbnb paga el día del check-in o el
-  // siguiente, así que un check-in de Airbnb es el anuncio de dos cosas a la
-  // vez: que va a entrar plata, y que ese mismo día vence su impuesto. Eso el
-  // sistema lo sabe sin que nadie cargue nada.
+  // ── 6b · Impuestos: el MEI de Esteban (fiscal-2) ────────────
+  // Airbnb paga el día del check-in o el siguiente: un check-in de Airbnb anuncia que va a entrar un pago que hay que registrar.
   try {
     const items = [];
     const masUnDia = (iso) => {
@@ -548,60 +541,44 @@ if (CV2.puede('finanzas')) {
     const s = await getDoc(doc(db, 'config', 'fiscal'));
     const pasos = s.exists() ? (s.data().pasos ?? {}) : {};
     const faltan = CV2.PASOS_FISCALES.filter((p) => !pasos[p.k]?.hecho);
-    const sinProcurador = !pasos.procurador?.hecho;
 
-    // 1 · Lo que está por entrar, o entró y no se registró.
+    // 1 · Los pagos de Airbnb a la cuenta de Esteban: por llegar, o por registrar. Con el MEI no hay un impuesto por cada
+    //     cobro (fiscal-2): registrarlo es lo que lleva la cuenta del límite del año, no una deuda vencida.
     const sr = await getDocs(query(collection(db, 'reservas'), where('origen', '==', 'airbnb')));
     const porCobrar = [];
     sr.forEach((d) => {
       const r = d.data();
       if (r.estado !== 'confirmada' || typeof r.checkIn !== 'string') return;
-      if (yaCobradas.has(d.id)) return;             // ya tiene su cobro cargado
-      if (r.checkIn > manana) return;               // todavía falta
+      if (r.checkIn < CV2.MEI_DESDE || r.checkIn > manana || yaCobradas.has(d.id)) return;
       porCobrar.push({ id: d.id, ...r });
     });
-    porCobrar.sort((a, b) => (a.checkIn ?? '').localeCompare(b.checkIn ?? ''));
-
+    porCobrar.sort((a, b) => a.checkIn.localeCompare(b.checkIn));
     for (const r of porCobrar) {
       const pasado = r.checkIn < hoy;
       items.push({
-        icono: 'schedule_send',
-        titulo: pasado
-          ? 'Cobro de Airbnb sin registrar · ' + (r.clienteNombre || 'huésped')
-          : 'Airbnb paga ' + (r.checkIn === hoy ? 'hoy' : 'mañana') + ' · ' + (r.clienteNombre || 'huésped'),
-        detalle: pasado
-          ? 'Entró el ' + CV2.fmtFecha(r.checkIn) + ' y el DARF vencía ese día. Registralo para saber cuánto se debe.'
-          : 'El DARF vence el mismo día que entra la plata'
-            + (sinProcurador ? ' — y todavía no hay procurador designado' : ''),
-        tono: (pasado || sinProcurador) ? 'urgente' : 'aviso', href: './fiscal.html'
+        icono: 'payments',
+        titulo: (pasado ? 'Pago de Airbnb por registrar · ' : 'Airbnb paga ' + (r.checkIn === hoy ? 'hoy' : 'mañana') + ' · ') + (r.clienteNombre || 'huésped'),
+        detalle: pasado ? 'Entró el ' + CV2.fmtFecha(r.checkIn) + '. Al registrarlo suma en Dinero y en el MEI.' : 'Va a la cuenta de Esteban. Registralo cuando llegue.',
+        tono: 'aviso', href: './fiscal.html'
       });
     }
 
-    // 2 · Cobros ya registrados con su DARF sin pagar.
-    const impagos = liqs.filter((l) => !l.darf?.pagado)
-      .sort((a, b) => (a.fecha ?? '').localeCompare(b.fecha ?? ''));
-    for (const l of impagos) {
-      const vencido = (l.fecha ?? '') < hoy;
-      items.push({
-        icono: 'receipt_long',
-        titulo: (vencido ? 'DARF vencido' : 'DARF por pagar')
-          + ' · ' + CV2.fmtMonto(Number(l.neto) || Number(l.bruto) || 0, l.moneda || 'BRL'),
-        detalle: 'Cobro del ' + CV2.fmtFecha(l.fecha)
-          + (vencido ? ' — la mora corre desde ese día' : ', vence hoy'),
-        tono: vencido ? 'urgente' : 'aviso', href: './fiscal.html'
-      });
-    }
+    // 2 · El límite del año del MEI, sólo si se está acercando (la cuenta es la de mei-core.js).
+    try {
+      const M = await import('./mei-core.js'), anio = Number(hoy.slice(0, 4));
+      const [ma, md] = await Promise.all([getDoc(doc(db, 'mei', String(anio))), getDocs(collection(db, 'mei_depositos'))]);
+      const deps = []; md.forEach((d) => deps.push(M.leerDeposito(d.data(), d.id)));
+      const r = M.resumen(M.leerAnio(ma.exists() ? ma.data() : null, anio), deps, hoy);
+      if (r.nivel !== 'ok') items.unshift({ icono: 'speed', titulo: 'MEI: ' + M.NIVELES[r.nivel].toLowerCase(),
+        detalle: Math.round(r.pct * 100) + ' % del límite de ' + anio, tono: r.nivel === 'atencion' ? 'aviso' : 'urgente', href: './mei.html' });
+    } catch (e) { console.warn('mei', e); }
 
-    // 3 · Los trámites, al final: son lo menos urgente salvo que ya haya
-    //     plata en camino y falte justo el procurador, que es quien paga.
+    // 3 · Lo que falta dejar en orden, al final: es lo menos urgente.
     if (faltan.length) {
       items.push({
         icono: 'gavel',
-        titulo: faltan.length + ' trámite(s) del impuesto sin resolver',
-        detalle: (sinProcurador && porCobrar.length)
-          ? 'Falta el procurador y ya hay un cobro en puerta: no hay quién emita el DARF'
-          : 'Hay que tenerlos listos antes de la primera declaración',
-        tono: (sinProcurador && porCobrar.length) ? 'urgente' : 'aviso', href: './fiscal.html'
+        titulo: faltan.length === 1 ? 'Un punto del MEI por resolver' : faltan.length + ' puntos del MEI por resolver',
+        detalle: faltan[0].t, tono: 'aviso', href: './fiscal.html'
       });
     }
 
