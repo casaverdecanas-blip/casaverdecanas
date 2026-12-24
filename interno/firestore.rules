@@ -14,6 +14,10 @@ rules_version = '2';
 //  nunca por fragmentos, y los casos especiales (config/integraciones)
 //  se excluyen a mano del bloque general.
 //
+//  CAMBIO 24-dic-2026 · v2 · CREAR MI CUENTA  [SOLICITUDES]
+//  solicitudes/{uid}: quien crea su cuenta desde el login deja su pedido; el
+//  perfil lo sigue creando sólo un administrador (Usuarios → «Piden entrar»).
+//
 //  CAMBIO 23-dic-2026 · VERSIÓN v1 Y LA SONDA  [SONDA]
 //  Desde acá este archivo tiene versión. /_reglas/{v} no tiene documentos: deja
 //  preguntarle a la base si ESTE texto está publicado (reglas-sonda.js del
@@ -188,7 +192,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v1-09649d85" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v2-a5b52024" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
 
     // ── Ayudantes ──────────────────────────────────────────────
@@ -386,6 +390,20 @@ service cloud.firestore {
     match /config/airbnb {
       allow get: if esAgente();
       allow create, update: if esAgente() && request.resource.data.ics is map;
+    }
+
+    // ── EL PEDIDO DE ACCESO (24-dic-2026, «Crear mi cuenta»; `alta.js` de datos). La persona crea SU cuenta y deja su pedido:
+    //    nombre, mail (el de la cuenta, no uno tipeado) y cuándo. NO da permiso: la ficha la sigue escribiendo sólo un
+    //    administrador, que después borra el pedido. Nadie lo edita. Una sesión anónima no tiene mail: no puede pedir.
+    match /solicitudes/{uid} {
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nombre', 'mail', 'creadoEn'])
+        && request.auth.token.email is string && request.resource.data.mail == request.auth.token.email
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() > 0 && request.resource.data.nombre.size() <= 60
+        && request.resource.data.creadoEn == request.time;
+      allow get: if request.auth != null && (request.auth.uid == uid || esAdmin() || esAgente());
+      allow list: if esAdmin() || esAgente();
+      allow delete: if esAdmin();
     }
 
     // ═══ PERSONAS ════════════════════════════════════════════
