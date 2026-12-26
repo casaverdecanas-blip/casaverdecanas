@@ -454,6 +454,7 @@ CV2.NAV = [
   // Opiniones ≠ Recuerdos: las opiniones son palabra ajena que se lee ANTES de decidir; los recuerdos, fotos de DESPUÉS.
   { id: 'editar', label: 'Editar el sitio', href: './editar.html', icono: 'edit_note', permiso: 'contenido', grupo: 'sitio' },
   { id: 'recomendados', label: 'Recomendaciones', href: './recomendados.html', icono: 'explore', permiso: ['recomendados', 'contenido'], grupo: 'sitio' },
+  { id: 'instagram', label: 'Instagram', href: './instagram.html', icono: 'photo_camera', permiso: 'contenido', grupo: 'sitio' },
   { id: 'opiniones', label: 'Opiniones', href: './opiniones.html', icono: 'reviews', permiso: 'contenido', grupo: 'sitio' },
   { id: 'cabanas', label: 'Datos de cabañas', href: './cabanas.html', icono: 'cottage', permiso: 'contenido', grupo: 'sitio', puerta: 'cabanas' },
   { id: 'inventario', label: 'Inventario', href: './inventario.html', icono: 'inventory_2', permiso: 'contenido', grupo: 'sitio', puerta: 'cabanas' },

@@ -14,6 +14,9 @@ rules_version = '2';
 //  nunca por fragmentos, y los casos especiales (config/integraciones)
 //  se excluyen a mano del bloque general.
 //
+//  CAMBIO 26-dic-2026 · v3 · INSTAGRAM  [INSTAGRAM]
+//  instagram/{id}: los posteos. Aprobar es de un administrador; el agente propone.
+//
 //  CAMBIO 24-dic-2026 · v2 · CREAR MI CUENTA  [SOLICITUDES]
 //  solicitudes/{uid}: quien crea su cuenta desde el login deja su pedido; el
 //  perfil lo sigue creando sólo un administrador (Usuarios → «Piden entrar»).
@@ -192,7 +195,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v2-a5b52024" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v3-68c4fa65" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
 
     // ── Ayudantes ──────────────────────────────────────────────
@@ -362,7 +365,8 @@ service cloud.firestore {
       // lee, MENOS los 'cierres' —inmutables para todos: son el registro de
       // los balances— y el historial, que tiene su propio bloque abajo.
       allow write: if esAgente() && !(coleccion in [
-        'config', 'avisos_contacto', 'cierres', '_historial'
+        'config', 'avisos_contacto', 'cierres', '_historial',
+        'instagram'   // propone y no aprueba: su bloque [INSTAGRAM] lo dice
       ]);
     }
     // El historial: antes de cada cambio, la herramienta del agente guarda
@@ -671,6 +675,38 @@ service cloud.firestore {
         && request.resource.data.orden is number
         && request.resource.data.oculta is bool;
       allow delete: if editaRecomendados();
+    }
+
+    // [INSTAGRAM] (instagram-1, 26-dic-2026). Los posteos: el equipo manda fotos o videos, se retocan en un chat, vuelven acá
+    // terminados, Flor o Mauro (admin) aprueban y una persona los publica. Mandar y corregir: 'contenido'. Aprobar, dar por
+    // publicado o descartar: SÓLO un admin. El agente propone ('aprobar') y no puede aprobar, ni tocar lo ya aprobado, ni borrar.
+    // Sin datos de huéspedes ni plata. El agente LEE por su comodín.
+    function posteoValido() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['estado', 'titulo', 'idea', 'texto', 'cambios', 'medios', 'originales', 'forma',
+                               'creadoPor', 'creadoNombre', 'creadoEn', 'atendidoPor', 'atendidoEn'])
+        && d.estado in ['material', 'aprobar', 'aprobado', 'publicado', 'descartado']
+        && d.medios is list && d.medios.size() >= 1 && d.medios.size() <= 10
+        && d.get('originales', []) is list && d.get('originales', []).size() <= 10
+        && d.get('titulo', '') is string && d.get('titulo', '').size() <= 80
+        && d.get('idea', '') is string && d.get('idea', '').size() <= 1000
+        && d.get('texto', '') is string && d.get('texto', '').size() <= 2200
+        && d.get('cambios', '') is string && d.get('cambios', '').size() <= 500
+        && d.get('forma', '4:5') in ['4:5', '1:1', '3:2'];
+    }
+    match /instagram/{id} {
+      allow read: if tiene('contenido');
+      allow create: if tiene('contenido') && posteoValido()
+        && request.resource.data.estado == 'material' && request.resource.data.creadoPor == request.auth.uid;
+      allow update: if tiene('contenido') && posteoValido()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['creadoPor', 'creadoNombre', 'creadoEn', 'originales'])
+        && (esAdmin()
+            || (resource.data.estado in ['material', 'aprobar']
+                && request.resource.data.estado in ['material', resource.data.estado]));
+      allow delete: if esAdmin() || (tiene('contenido') && resource.data.estado == 'material' && resource.data.creadoPor == request.auth.uid);
+      allow create: if esAgente() && posteoValido() && request.resource.data.estado == 'aprobar';
+      allow update: if esAgente() && posteoValido()
+        && resource.data.estado in ['material', 'aprobar'] && request.resource.data.estado in ['material', 'aprobar'];
     }
 
     // [POR-PAGAR] Lo que el negocio tiene que pagar y no pasa por otra

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CasaVerde 2.0 · Instagram</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="design-system.css">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a27">
+<style>
+  [hidden] { display:none !important; }
+  .filtros { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0 10px; }
+  .filtros button { border:1px solid var(--linea); background:#fff; border-radius:999px; padding:8px 13px; min-height:40px; font:inherit; font-size:.84rem; cursor:pointer; }
+  .filtros button.activo { background:var(--verde); border-color:var(--verde); color:#fff; }
+  .post { background:#fff; border:1px solid var(--linea); border-radius:var(--radio); padding:12px; margin:10px 0; box-shadow:var(--sombra); }
+  .post-cab { display:flex; align-items:center; gap:8px; } .post-cab > div { flex:1; min-width:0; } .post-cab b { display:block; overflow-wrap:anywhere; } .post-cab small { color:var(--gris); font-size:.78rem; }
+  .tira { display:flex; gap:8px; overflow-x:auto; margin:10px 0; padding-bottom:4px; scroll-snap-type:x proximity; }
+  .medio { position:relative; flex:none; scroll-snap-align:start; }
+  .medio img, .medio video { height:250px; width:auto; min-width:120px; max-width:78vw; border-radius:10px; display:block; background:var(--crema); object-fit:contain; }
+  .tira.chica .medio img, .tira.chica .medio video { height:110px; min-width:60px; }
+  .medio .n { position:absolute; left:6px; top:6px; background:rgba(20,30,18,.7); color:#fff; border-radius:999px; font-size:.7rem; padding:2px 8px; }
+  .medio button { position:absolute; top:4px; border:0; border-radius:50%; width:36px; height:36px; background:rgba(20,30,18,.7); color:#fff; padding:0; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .medio button .material-icons { font-size:19px; } .medio .q { right:4px; } .medio .ad { right:44px; }
+  .post textarea { width:100%; min-height:170px; font:inherit; font-size:.95rem; line-height:1.4; border:1px solid var(--linea); border-radius:10px; padding:10px; box-sizing:border-box; resize:vertical; }
+  .post .fijo { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.92rem; line-height:1.45; }
+  .pie { display:flex; justify-content:space-between; gap:8px; font-size:.75rem; color:var(--gris); margin:3px 0 0; } .pie .mal { color:#a33; font-weight:700; }
+  .acc { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; } .acc .btn { min-height:44px; }
+  .aviso { background:#fff6e0; border:1px solid #e8cf94; border-radius:10px; padding:8px 11px; font-size:.86rem; margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .vacio { text-align:center; color:var(--gris); padding:26px 10px; }
+  dialog { border:0; border-radius:14px; padding:16px; width:min(540px,94vw); max-height:92dvh; overflow-y:auto; box-shadow:0 10px 40px rgba(0,0,0,.25); }
+  dialog::backdrop { background:rgba(20,30,18,.45); } dialog textarea { width:100%; box-sizing:border-box; }
+  .botones { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div class="contenedor">
+  <h1>Instagram</h1>
+  <p class="texto-gris" style="margin-top:-6px;">Mandá fotos o videos con una idea. Se retocan en el chat con Claude y vuelven acá terminados, con el texto. Flor o Mauro aprueban, y una persona lo publica.</p>
+  <button class="btn btn-primario" id="nuevo"><span class="material-icons">add_a_photo</span> Mandar fotos o un video</button>
+  <div class="filtros" id="filtros"></div>
+  <div id="lista"><div class="vacio">Cargando…</div></div>
+</div>
+
+<dialog id="m">
+  <h2 style="margin:0 0 4px;">Mandar fotos o un video</h2>
+  <label>Fotos y videos <small class="texto-gris">(hasta 10; cada video, hasta 40 MB)</small></label>
+  <div class="tira chica" id="fMedios"></div>
+  <button type="button" class="btn" id="elegir"><span class="material-icons">photo_library</span> Elegir del teléfono</button>
+  <input type="file" accept="image/*,video/*" multiple id="inArch" hidden>
+  <p class="texto-gris" style="font-size:.8rem;margin:6px 0 0;" id="sube" role="status"></p>
+  <label for="fIdea">¿Qué querés contar?</label>
+  <textarea id="fIdea" rows="4" maxlength="1000" placeholder="La piscina recién abierta, para familias. Que se note lo cerca que está la playa."></textarea>
+  <p class="texto-gris" style="font-size:.8rem;">Si se reconoce a un huésped, mandala sólo con su permiso.</p>
+  <div class="botones"><button class="btn" id="bCancelar">Cancelar</button><button class="btn btn-primario" id="bMandar"><span class="material-icons">send</span> Mandar</button></div>
+</dialog>
+
+<dialog id="mc">
+  <h2 style="margin:0 0 4px;">Pedir un cambio</h2>
+  <label for="cTexto">¿Qué hay que cambiar?</label>
+  <textarea id="cTexto" rows="4" maxlength="500" placeholder="Que empiece con la foto de la piscina y el texto sea más corto."></textarea>
+  <div class="botones"><button class="btn" id="cCancelar">Cancelar</button><button class="btn btn-primario" id="cMandar">Pedirlo</button></div>
+</dialog>
+
+<script type="module">
+import { db, collection, onSnapshot, doc, addDoc, updateDoc, deleteDoc, serverTimestamp } from './firebase-init.js';
+import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
+import * as I from './instagram-core.js';
+
+CV2.registrarSW();
+window.__cvArranco = true;
+const u = await CV2.verificarAuth();
+CV2.renderNav('instagram');
+if (!CV2.puede('contenido')) { document.querySelector('.contenedor').innerHTML = '<p class="texto-gris">No tenés permiso para esta pantalla (se pide «Contenido del sitio»).</p>'; throw new Error('sin permiso'); }
+const $ = (id) => document.getElementById(id), esc = CV2.esc, admin = CV2.esAdmin();
+const FILTROS = [['aprobar', 'Para aprobar'], ['aprobado', 'Para publicar'], ['material', 'En retoque'], ['publicado', 'Publicados'], ['descartado', 'Descartados']];
+let posts = [], filtro = 'aprobar', eligio = false, nuevos = [], subiendo = 0, pidiendo = '';
+const local = {}, archivos = {};   // lo que se está escribiendo · las fotos ya bajadas para compartir (id → File[])
+const quien = () => CV2.usuario?.nombre || u?.email || '';
+const cuando = (t) => { const d = t?.toDate ? t.toDate() : t ? new Date(t) : null; return d && !isNaN(d) ? d.toLocaleDateString('es', { day: 'numeric', month: 'short' }) : ''; };
+const texto = (p) => (local[p.id] !== undefined ? local[p.id] : p.texto);
+const buscar = (id) => posts.find((x) => x.id === id);
+
+const D = detallador({ otros: { ig: (id) => { const p = buscar(id); return p && { texto: p.idea, datos: [
+  { k: 'Lo mandó', v: [p.creadoNombre, cuando(p.creadoEn)].filter(Boolean).join(', ') }, { k: 'Lleva', v: p.medios.filter((m) => !I.esVideo(m)).length + ' foto(s), ' + p.medios.filter(I.esVideo).length + ' video(s)' },
+  { k: 'Cambio pedido:', v: p.cambios }, { k: 'Último en tocarlo', v: [p.atendidoPor, cuando(p.atendidoEn)].filter(Boolean).join(', ') }] }; } } });
+D.enganchar($('lista'), () => pintar());
+
+function medio(p, m, i, edita) {
+  const v = I.esVideo(m), n = p.medios.length;
+  return `<div class="medio">${v ? `<video src="${esc(m)}" poster="${esc(I.miniatura(m))}" controls playsinline preload="none"></video>` : `<img src="${esc(I.miniatura(m, p.forma))}" alt="Foto ${i + 1} de ${n}" loading="lazy">`}
+    ${n > 1 ? `<span class="n">${i + 1}/${n}</span>` : ''}${edita && n > 1 ? `${i ? `<button class="ad" data-ad="${esc(p.id)}:${i}" aria-label="Pasar la ${i + 1} más adelante"><span class="material-icons">chevron_left</span></button>` : ''}<button class="q" data-q="${esc(p.id)}:${i}" aria-label="Quitar la ${i + 1}"><span class="material-icons">close</span></button>` : ''}</div>`;
+}
+function pie(t) { const h = I.hashtags(t).length; return `<span class="${h > I.MAX_HASHTAGS ? 'mal' : ''}">${h} de ${I.MAX_HASHTAGS} hashtags</span><span>${t.length} de ${I.MAX_TEXTO}</span>`; }
+const boton = (a, id, ico, t, clase = '') => `<button class="btn ${clase}" data-${a}="${esc(id)}">${ico ? `<span class="material-icons">${ico}</span> ` : ''}${t}</button>`;
+
+function tarjeta(p) {
+  const edita = p.estado === 'aprobar' || (p.estado === 'aprobado' && admin), id = p.id, t = texto(p);
+  let acc = '';
+  if (p.estado === 'aprobar') acc = (admin ? boton('aprobar', id, 'check', 'Aprobar', 'btn-primario') : '') + boton('cambio', id, 'edit', 'Pedir un cambio') + (admin ? boton('descartar', id, '', 'Descartar') : '');
+  if (p.estado === 'aprobado') acc = boton('compartir', id, 'share', archivos[id] ? 'Listo: abrir Instagram' : 'Copiar el texto y compartir', 'btn-primario') + boton('bajar', id, 'download', 'Guardar en el teléfono') + (admin ? boton('publicado', id, 'done_all', 'Ya lo publiqué') + boton('volver', id, '', 'Volver a revisar') : '');
+  if (p.estado === 'material') acc = admin || p.creadoPor === u.uid ? boton('borrar', id, 'delete', 'Borrar') : '';
+  if (p.estado === 'descartado' && admin) acc = boton('volver', id, '', 'Volver a revisar') + boton('borrar', id, 'delete', 'Borrar');
+  if (p.estado === 'publicado') acc = boton('copiar', id, 'content_copy', 'Copiar el texto');
+  const titulo = p.titulo || p.idea.split('\n')[0].slice(0, 70) || 'Sin título';
+  return `<div class="post"><div class="post-cab"><div><b>${esc(titulo)}</b><small>${esc([p.creadoNombre, cuando(p.creadoEn)].filter(Boolean).join(' · '))}</small></div>${D.flecha('ig:' + id, titulo)}</div>${D.pliegue('ig:' + id)}
+    ${p.estado === 'material' ? `<div class="aviso">${p.cambios ? '<b>Cambio pedido:</b> ' + esc(p.cambios) : 'Espera el retoque en el chat. Cuando esté, vuelve a «Para aprobar».'}</div>` : ''}
+    <div class="tira ${p.estado === 'aprobar' || p.estado === 'aprobado' ? '' : 'chica'}">${p.medios.map((m, i) => medio(p, m, i, edita)).join('')}</div>
+    ${edita ? `<textarea data-texto="${esc(id)}" maxlength="${I.MAX_TEXTO}" aria-label="Texto del posteo">${esc(t)}</textarea><div class="pie">${pie(t)}</div>` : p.texto ? `<div class="fijo">${esc(p.texto)}</div>` : ''}
+    ${acc ? `<div class="acc">${acc}</div>` : ''}</div>`;
+}
+const VACIO = { aprobar: 'No hay nada para aprobar.', aprobado: 'No hay nada para publicar.', material: 'No hay material esperando el retoque.', publicado: 'Todavía no se publicó ninguno.', descartado: 'Ninguno descartado.' };
+function pintar() {
+  if (!eligio) filtro = (FILTROS.find(([k]) => posts.some((p) => p.estado === k)) || FILTROS[0])[0];
+  $('filtros').innerHTML = FILTROS.map(([k, t]) => { const n = posts.filter((p) => p.estado === k).length; return `<button data-f="${k}" class="${k === filtro ? 'activo' : ''}" aria-pressed="${k === filtro}">${t}${n && k !== 'publicado' && k !== 'descartado' ? ` (${n})` : ''}</button>`; }).join('');
+  // No se repinta mientras alguien escribe: se perdería el cursor.
+  if (document.activeElement?.dataset?.texto) return;
+  const l = I.deEstado(posts, filtro);
+  $('lista').innerHTML = l.length ? l.map(tarjeta).join('') : `<div class="vacio">${VACIO[filtro]}</div>`;
+}
+async function guardar(id, campos) {
+  try { await updateDoc(doc(db, 'instagram', id), { ...campos, atendidoPor: quien(), atendidoEn: serverTimestamp() }); return true; }
+  catch (e) { console.warn(e); CV2.toast('No se pudo guardar' + (e.code === 'permission-denied' ? ' (¿están publicadas las reglas?).' : '.'), 'error'); return false; }
+}
+async function guardarTexto(p) { const t = local[p.id]; if (t === undefined || t === p.texto) return true; const ok = await guardar(p.id, { texto: t }); if (ok) { p.texto = t; delete local[p.id]; } return ok; }
+
+$('filtros').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; eligio = true; filtro = b.dataset.f; pintar(); };
+$('lista').addEventListener('input', (e) => { const t = e.target; if (!t.dataset.texto) return; local[t.dataset.texto] = t.value; t.nextElementSibling.innerHTML = pie(t.value); });
+// Con un respiro: guardar repinta la tarjeta, y si repinta entre apretar y soltar «Aprobar» se pierde ese toque.
+$('lista').addEventListener('focusout', (e) => { const p = e.target.dataset?.texto && buscar(e.target.dataset.texto); if (p) setTimeout(() => guardarTexto(p), 600); });
+
+async function bajarArchivos(p) {
+  return Promise.all(p.medios.map(async (m, i) => { const r = await fetch(I.paraPublicar(m, p.forma)); if (!r.ok) throw new Error('HTTP ' + r.status); return new File([await r.blob()], I.nombreArchivo(m, i), { type: I.esVideo(m) ? 'video/mp4' : 'image/jpeg' }); }));
+}
+/* El teléfono sólo deja abrir «compartir» enseguida de un toque. Si las fotos tardan en bajar, quedan listas y se pide un segundo toque. */
+async function compartir(p) {
+  const copia = navigator.clipboard?.writeText(texto(p)).then(() => true, () => false) ?? Promise.resolve(false);
+  try {
+    if (!archivos[p.id]) { CV2.toast('Preparando las fotos…'); archivos[p.id] = await bajarArchivos(p); }
+    if (!navigator.canShare?.({ files: archivos[p.id] })) { delete archivos[p.id]; guardarEnTelefono(p); return; }
+    await navigator.share({ files: archivos[p.id] }); delete archivos[p.id];
+    CV2.toast((await copia) ? 'El texto está copiado: pegalo en Instagram.' : 'Copiá el texto a mano y pegalo en Instagram.', 'ok');
+  } catch (e) {
+    if (e.name === 'NotAllowedError' && archivos[p.id]) CV2.toast('Ya están listas: tocá otra vez para abrir Instagram.', 'ok');
+    else if (e.name !== 'AbortError') { delete archivos[p.id]; console.warn(e); CV2.toast('No se pudo compartir. Usá «Guardar en el teléfono».', 'error'); }
+  }
+  pintar();
+}
+function guardarEnTelefono(p) {
+  p.medios.forEach((m, i) => setTimeout(() => { const a = document.createElement('a'); a.href = I.paraBajar(m, p.forma); a.download = I.nombreArchivo(m, i); a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); }, i * 900));
+  navigator.clipboard?.writeText(texto(p)).catch(() => {});
+  CV2.toast('Se guardan en Descargas y el texto queda copiado. En Instagram: nuevo posteo, elegilas en orden y pegá el texto.', 'ok');
+}
+
+$('lista').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
+  if (x.q || x.ad) {
+    const [id, n] = (x.q || x.ad).split(':'), p = buscar(id), i = Number(n), l = [...p.medios];
+    if (x.q) { if (!confirm('¿Quitar esta del posteo?')) return; l.splice(i, 1); } else l.splice(i - 1, 0, l.splice(i, 1)[0]);
+    delete archivos[id]; await guardar(id, { medios: l }); return;
+  }
+  const cual = ['aprobar', 'cambio', 'descartar', 'compartir', 'bajar', 'publicado', 'volver', 'borrar', 'copiar'].find((k) => x[k]), p = cual && buscar(x[cual]); if (!p) return;
+  if (cual === 'compartir') return compartir(p);
+  if (cual === 'bajar') return guardarEnTelefono(p);
+  if (cual === 'copiar') { try { await navigator.clipboard.writeText(p.texto); CV2.toast('Copiado.', 'ok'); } catch { CV2.toast('Mantené apretado el texto y copialo.', 'error'); } return; }
+  if (cual === 'cambio') { pidiendo = p.id; $('cTexto').value = ''; $('mc').showModal(); return; }
+  if (cual === 'borrar') { if (confirm('¿Borrarlo? No se puede deshacer.')) try { await deleteDoc(doc(db, 'instagram', p.id)); } catch { CV2.toast('No se pudo borrar.', 'error'); } return; }
+  if (cual === 'aprobar') {
+    const no = I.porQueNo({ ...p, texto: texto(p) }); if (no) { CV2.toast(no, 'error'); return; }
+    if (await guardarTexto(p) && await guardar(p.id, { estado: 'aprobado', cambios: '' })) CV2.toast('Aprobado. Está en «Para publicar».', 'ok');
+    return;
+  }
+  if (cual === 'publicado') { if (await guardarTexto(p) && await guardar(p.id, { estado: 'publicado' })) CV2.toast('Anotado como publicado.', 'ok'); return; }
+  await guardar(p.id, { estado: cual === 'volver' ? 'aprobar' : 'descartado' });
+});
+
+$('cCancelar').onclick = () => $('mc').close();
+$('cMandar').onclick = async () => {
+  const t = $('cTexto').value.trim(), p = buscar(pidiendo); if (!t || !p) { CV2.toast('Contá qué hay que cambiar.', 'error'); return; }
+  if (await guardarTexto(p) && await guardar(p.id, { estado: 'material', cambios: t })) { $('mc').close(); CV2.toast('Pedido. Vuelve acá cuando esté cambiado.', 'ok'); }
+};
+
+// ── Mandar material ──────────────────────────────────────────
+function pintarNuevos() {
+  $('fMedios').innerHTML = nuevos.map((m, i) => `<div class="medio"><img src="${esc(I.miniatura(m))}" alt="${I.esVideo(m) ? 'Video' : 'Foto'} ${i + 1}"><button class="q" type="button" data-nq="${i}" aria-label="Quitar"><span class="material-icons">close</span></button></div>`).join('');
+  $('sube').textContent = subiendo ? `Subiendo… faltan ${subiendo}.` : ''; $('elegir').disabled = $('bMandar').disabled = subiendo > 0;
+}
+$('nuevo').onclick = () => { if (!subiendo) { nuevos = []; $('fIdea').value = ''; } pintarNuevos(); $('m').showModal(); };
+$('bCancelar').onclick = () => $('m').close();
+$('elegir').onclick = () => { $('inArch').value = ''; $('inArch').click(); };
+$('fMedios').onclick = (e) => { const q = e.target.closest('[data-nq]'); if (q) { nuevos.splice(Number(q.dataset.nq), 1); pintarNuevos(); } };
+$('inArch').onchange = async (e) => {
+  const todos = [...e.target.files], entran = todos.slice(0, I.MAX_MEDIOS - nuevos.length), fallas = [];
+  subiendo = entran.length; pintarNuevos();
+  for (const f of entran) {
+    try { nuevos.push(/^video\//.test(f.type) ? await CV2.subirVideo(f, 'instagram') : await CV2.subirImagen(f, 'instagram')); }
+    catch (er) { console.warn(er); fallas.push(f.name + ': ' + (er.message || er)); }
+    subiendo--; pintarNuevos();
+  }
+  if (fallas.length) CV2.toast('No se pudo subir ' + fallas.join(' · '), 'error');
+  else if (entran.length < todos.length) CV2.toast('Entran hasta ' + I.MAX_MEDIOS + ' por posteo.', 'error');
+};
+$('bMandar').onclick = async () => {
+  if (!nuevos.length) { CV2.toast('Elegí al menos una foto o un video.', 'error'); return; }
+  $('bMandar').disabled = true;
+  try {
+    await addDoc(collection(db, 'instagram'), { estado: 'material', titulo: '', idea: $('fIdea').value.trim(), texto: '', cambios: '', medios: nuevos, originales: nuevos, forma: '4:5', creadoPor: u.uid, creadoNombre: quien(), creadoEn: serverTimestamp() });
+    nuevos = []; $('m').close(); eligio = true; filtro = 'material'; pintar(); CV2.toast('Mandado. Vuelve acá cuando esté retocado.', 'ok');
+  } catch (er) { console.warn(er); CV2.toast('No se pudo mandar (¿están publicadas las reglas?).', 'error'); }
+  $('bMandar').disabled = false;
+};
+
+onSnapshot(collection(db, 'instagram'), (s) => { posts = s.docs.map((d) => I.leerPosteo(d.data(), d.id)); pintar(); },
+  (e) => { console.warn(e); $('lista').innerHTML = '<div class="vacio">Faltan publicar las reglas (<code>interno/firestore.rules</code>).</div>'; });
+</script>
+</body>
+</html>

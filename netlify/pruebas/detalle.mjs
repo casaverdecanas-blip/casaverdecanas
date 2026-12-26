@@ -62,7 +62,7 @@ prueba("un pedido, un movimiento, un pago, un honorario, un rato y una cosa del 
 });
 // Una lista nueva entra acá, con su flechita, en la misma tanda.
 const CON_FLECHITA = ["hoy", "index", "actividades", "agenda", "calendario", "recorridos", "reservas", "dinero", "por-pagar", "honorarios", "gestion-sesiones", "balance", "fiscal", "informes-airbnb", "mei", "seguimiento",
-  "respuestas", "pedidos-alquiler", "recuerdos", "recomendados", "inventario", "cabanas", "usuarios", "obras"];
+  "respuestas", "pedidos-alquiler", "recuerdos", "recomendados", "instagram", "inventario", "cabanas", "usuarios", "obras"];
 prueba("todas las listas del panel la llevan, y cada flechita tiene dónde desplegarse", () => {
   for (const n of CON_FLECHITA) {
     const t = leer(n + ".html"); assert.match(t, /from '\.\/detalle-vista\.js'/, n); assert.match(t, /\bDC?\.enganchar\(/, n);

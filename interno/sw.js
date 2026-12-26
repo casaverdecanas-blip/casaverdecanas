@@ -11,7 +11,7 @@
 // (casaverde/SW-HISTORIA.md), desde el 20-dic-2026 (privacidad).
 // v172 (20-dic-2026) — documentación al repo privado; sólo comentarios.
 // v175 (20-dic-2026) — respuestas.html al shell (respuestas-1). La v174 fue de recuerdos-5 (recuerdo en un solo paso + enlace opcional).
-const VERSION = 'cv2-shell-v218';
+const VERSION = 'cv2-shell-v219';
 
 const SHELL = [
   './',
@@ -35,6 +35,8 @@ const SHELL = [
   './ingresos.html',
   './recomendados.html',
   './recomendados-core.js',
+  './instagram.html',
+  './instagram-core.js',
   './recorridos.html',
   './hoy.html',
   './hoy-core.js',
