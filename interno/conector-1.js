@@ -32,12 +32,14 @@ export const CONTRATO = 'conector-1';
 // actividades, para la solapa Compras de Timón). 23-dic: quitarComprados, responderDia y el grupo Dia
 // (lo del día, los recorridos, los pedidos y lo que espera a alguien: hoy-core, recorridos-core y pendientes). Se agregaron: sigue siendo conector-1.
 // 23-dic, más tarde: anotarCompra, anotarDetalle y el grupo Detalle (qué se cuenta de un ítem en su flechita: detalle-core).
+// 26-dic: crear, sePuedeMover, cambiarDia y Dia.vivas (anotar y mover una tarea del equipo desde Timón, y contar las mismas que acá).
 export const OFRECE = Object.freeze({
   Core: Object.freeze(['consultaActividades', 'limpiezaLatente', 'esLimpiezaEntrada',
-    'iniciar', 'finalizar', 'tildar', 'itemsDeCompra', 'compradosDe', 'tildarCompra', 'quitarComprados', 'responderDia', 'anotarCompra', 'anotarDetalle']),
+    'iniciar', 'finalizar', 'tildar', 'itemsDeCompra', 'compradosDe', 'tildarCompra', 'quitarComprados', 'responderDia', 'anotarCompra', 'anotarDetalle',
+    'crear', 'sePuedeMover', 'cambiarDia']),
   CV2: Object.freeze(['subirImagen', 'comprimirImagen', 'NETLIFY']),
   Dia: Object.freeze(['sinResponder', 'respondidas', 'textoRespuesta', 'puedeEsperar', 'HORAS',
-    'agendaPara', 'pendientesMios', 'pendientes', 'marcarPedido', 'avisosPorTimon']),
+    'agendaPara', 'pendientesMios', 'pendientes', 'marcarPedido', 'avisosPorTimon', 'vivas']),
   Detalle: Object.freeze(['datosDe', 'datosDeCompra', 'datosDeReserva', 'notaDeCompra', 'textoDe', 'fechaDicha'])
 });
 

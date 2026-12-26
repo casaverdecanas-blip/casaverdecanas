@@ -4,7 +4,9 @@
 //  ciclo con reprogramación de recurrentes y HONORARIOS
 //  PROPORCIONALES. Diseño heredado del v5.2 del sistema viejo,
 //  reescrito limpio. Fuente única: /sesiones/ y /honorarios/.
-//  Sello: core-6 (23-dic-2026) — anotarCompra y anotarDetalle: lo que se
+//  Sello: core-7 (26-dic-2026) — crear y cambiarDia: anotar una tarea del
+//  equipo y moverla de día también desde Timón.
+//  core-6 (23-dic-2026) — anotarCompra y anotarDetalle: lo que se
 //  escribe en la flechita de cada ítem, desde acá o desde Timón.
 //  core-5 (23-dic-2026) — responderDia: hecha (por mí o por otra
 //  persona), no hace falta, o queda para mañana (la pantalla hoy.html).
@@ -79,6 +81,40 @@ Core.anotarDetalle = async (actId, texto) => {
   if (!s.exists()) throw new Error('esa actividad ya no está');
   if (s.data().esCompra) throw new Error('en una compra, la descripción es la lista');
   return updateDoc(ref, { detalle: String(texto || '').trim().slice(0, 2000), actualizadoEn: serverTimestamp() });
+};
+
+// ── Anotar y mover, también desde Timón (core-7, 26-dic-2026) ─
+// Mauro: «que las herramientas puedan trabajar integradas porque algunos
+// prefieren sólo Casa Verde pero yo busco que en el fondo todo se integre en
+// Timón». Lo que se anota allá para Casa Verde nace ACÁ, con la forma del
+// formulario de actividades.html y a la vista del equipo; así lo ve también
+// quien no tiene Timón. No cobra honorario: eso lo marca una persona acá.
+const DIA = /^\d{4}-\d{2}-\d{2}$/, HORA = /^\d{2}:\d{2}$/;
+Core.crear = async (u, { titulo, detalle = '', dia = '', hora = '', parentId, esCompra = false, orden = 0 }) => {
+  const t = String(titulo ?? '').trim();
+  if (!t) throw new Error('falta el título');
+  if (!parentId) throw new Error('falta en qué grupo va');
+  const ref = await addDoc(collection(db, 'actividades'), {
+    titulo: t.slice(0, 200), detalle: String(detalle ?? '').trim().slice(0, 2000), tipo: 'normal', parentId,
+    alcance: 'equipo', competencias: [], prioridad: null, recurrenciaDias: 0, monto: 0, cobraHonorario: false,
+    fechaInicio: null, fechaVencimiento: DIA.test(dia) ? dia : null, hora: HORA.test(hora) ? hora : null, duracionHoras: null,
+    esCompra: !!esCompra, proveedor: null, hecho: false, estado: 'pendiente', sesionActualId: null, ultimoCierreEn: null,
+    orden: Number(orden) || 0, creadoPor: u.uid, creadoNombre: u.nombre ?? '', desde: 'timon',
+    creadoEn: serverTimestamp(), actualizadoEn: serverTimestamp()
+  });
+  return ref.id;
+};
+// El día de una limpieza (o un recambio) lo pone su reserva: no se mueve.
+Core.sePuedeMover = (act) => !!act && !act.hecho && !act.reservaId && !act.esCompra;
+Core.cambiarDia = async (actId, dia) => {
+  const ref = doc(db, 'actividades', actId), s = await getDoc(ref);
+  if (!s.exists()) throw new Error('esa actividad ya no está');
+  const act = s.data();
+  if (!Core.sePuedeMover(act)) throw new Error(act.reservaId ? 'el día lo pone la reserva' : 'esa no se puede mover');
+  const repite = Number(act.recurrenciaDias) > 0;
+  if (dia ? !DIA.test(dia) : repite) throw new Error('falta el día');
+  return updateDoc(ref, { ...(repite ? { fechaInicio: dia } : { fechaVencimiento: dia || null, ...(act.fechaInicio ? { fechaInicio: dia || null } : {}) }),
+    postergadaA: null, actualizadoEn: serverTimestamp() });
 };
 
 // «Quitar las realizadas» (core-5, Mauro, 23-dic-2026): saca de la lista lo ya

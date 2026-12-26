@@ -19,7 +19,7 @@ const ofreceCore = lista("Core"), ofreceCV2 = lista("CV2");
 prueba("dice su contrato: conector-1", () => assert.match(con, /export const CONTRATO = 'conector-1';/));
 prueba("ofrece lo que usa Tiempos hoy", () => {
   for (const n of ["consultaActividades", "limpiezaLatente", "iniciar", "finalizar", "tildar",
-    "itemsDeCompra", "compradosDe", "tildarCompra", "quitarComprados", "responderDia", "anotarCompra", "anotarDetalle"]) assert.ok(ofreceCore.includes(n), n);
+    "itemsDeCompra", "compradosDe", "tildarCompra", "quitarComprados", "responderDia", "anotarCompra", "anotarDetalle", "crear", "sePuedeMover", "cambiarDia"]) assert.ok(ofreceCore.includes(n), n);
   for (const n of ["subirImagen", "comprimirImagen", "NETLIFY"]) assert.ok(ofreceCV2.includes(n), n);
 });
 prueba("cada cosa del motor que ofrece existe en actividades-core.js", () => {
@@ -68,6 +68,27 @@ prueba("actividades.html usa las compras del motor, no una copia", () => {
   assert.match(act, /await Core\.tildarCompra\(actId, txt, tildado\);/);
   assert.doesNotMatch(act, /comprados: tildado \? arrayUnion/);
 });
+{
+  // core-7 (26-dic-2026): anotar y mover una tarea del equipo desde Timón, con el motor de verdad y una base de mentira.
+  const core = leer("actividades-core.js"), src = core.slice(core.indexOf("const DIA = /"), core.indexOf("// «Quitar las realizadas» (core-5"));
+  const base = {}, Core = {}; let n = 0;
+  new Function("Core", "db", "doc", "getDoc", "addDoc", "updateDoc", "collection", "serverTimestamp", src)(Core, 0, (_, c, id) => id, async (id) => ({ exists: () => !!base[id], data: () => base[id] }),
+    async (c, x) => { const id = "a" + ++n; base[id] = x; return { id }; }, async (id, x) => Object.assign(base[id], x), (_, c) => c, () => "ahora");
+  const u = { uid: "u1", nombre: "Ana" }, H = await import("../../interno/hoy-core.js");
+  const id = await Core.crear(u, { titulo: " Cambiar la canilla ", dia: "2026-12-28", parentId: "g", orden: 4 });
+  prueba("Core.crear: nace del equipo, pendiente, con todos los campos del formulario, y se espera ese día", () => {
+    const x = base[id]; assert.equal(x.titulo, "Cambiar la canilla"); assert.equal(x.alcance, "equipo"); assert.equal(x.cobraHonorario, false); assert.equal(x.creadoPor, "u1"); assert.ok(!Object.values(x).includes(undefined));
+    const form = leer("actividades.html").match(/const datos = \{\n    titulo,[\s\S]*?\n  \};/)[0]; for (const m of form.matchAll(/^    (\w+)[:,]/gm)) assert.ok(m[1] in x, "falta " + m[1]);
+    assert.equal(H.sinResponder([{ id: "g", titulo: "G" }, { id, ...x }], "otra", "2026-12-28").length, 1);
+  });
+  await Core.cambiarDia(id, "2026-12-30"); const movida = H.diaEsperado(base[id]); await Core.cambiarDia(id, ""); const sin = H.diaEsperado(base[id]);
+  base.r = { titulo: "Basura", recurrenciaDias: 3, fechaInicio: "2026-12-26", postergadaA: "2026-12-29" }; await Core.cambiarDia("r", "2026-12-27");
+  base.l = { titulo: "Limpieza", reservaId: "x", fase: "entrada", fechaVencimiento: "2026-12-28" };
+  const no = await Core.cambiarDia("l", "2026-12-30").then(() => "", (e) => e.message), falta = await Core.cambiarDia("r", "").then(() => "", (e) => e.message), sinGrupo = await Core.crear(u, { titulo: "x" }).then(() => "", (e) => e.message);
+  prueba("Core.cambiarDia: mueve, saca el día, la que se repite cambia su próxima vez, y la de una reserva no se toca", () => {
+    assert.equal(movida, "2026-12-30"); assert.equal(sin, ""); assert.equal(H.diaEsperado(base.r), "2026-12-27"); assert.match(no, /reserva/); assert.equal(base.l.fechaVencimiento, "2026-12-28"); assert.match(falta, /día/); assert.match(sinGrupo, /grupo/);
+  });
+}
 
 console.log(`\n${pasadas} pasadas, ${fallidas} fallidas`);
 process.exit(fallidas ? 1 : 0);
