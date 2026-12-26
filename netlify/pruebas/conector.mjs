@@ -44,11 +44,28 @@ prueba("cada cosa de Dia existe", () => { for (const n of lista("Dia")) assert.o
 }
 const Det = await import("../../interno/detalle-core.js");
 prueba("cada cosa de Detalle existe", () => { for (const n of lista("Detalle")) assert.equal(typeof Det[n], "function", "falta Detalle." + n); });
+{
+  const Q = await import("../../interno/para-timon.js"), nuc = leer("nucleo.js"), CV2 = {};
+  new Function("CV2", nuc.match(/^CV2\.NAV = \[[\s\S]*?^\];/m)[0] + nuc.match(/^CV2\.GRUPOS = \[[\s\S]*?^\];/m)[0])(CV2);
+  prueba("cada cosa de Mei y de Paginas existe", () => { for (const n of [...lista("Mei"), ...lista("Paginas")]) assert.ok(n in Q, "falta " + n); });
+  prueba("  el MEI lo ve quien dicen las reglas: administrador, permiso mei o finanzas", () => {
+    assert.ok(Q.puede({ rol: "admin" }) && Q.puede({ permisos: { mei: true } }) && Q.puede({ permisos: { finanzas: true } })); assert.ok(!Q.puede({ permisos: { reservas: true } }) && !Q.puede(null));
+    assert.match(leer("firestore.rules"), /function puedeMei\(\) \{\s*return tiene\('mei'\) \|\| tiene\('finanzas'\);/); });
+  prueba("  las pantallas de cada persona salen del menú, con su permiso; lo que ya está en Timón no se repite", () => {
+    const ids = (p) => Q.para(CV2, p).flatMap((g) => g.paginas.map((x) => x.id)), nadie = ids({}), e = ids({ permisos: { reservas: true, mei: true, contenido: true } }), a = ids({ rol: "admin" });
+    assert.ok(nadie.includes("calendario") && !nadie.includes("reservas") && !nadie.includes("usuarios")); assert.ok(e.includes("reservas") && e.includes("tarifas") && !e.includes("fiscal") && !e.includes("usuarios")); assert.ok(a.includes("usuarios"));
+    for (const n of ["mei", "hoy", "agenda", "inicio", "traducir"]) assert.ok(!a.includes(n), n); assert.ok(Q.para(CV2, {}).every((g) => g.nombre && g.paginas.every((x) => /^[a-z-]+\.html$/.test(x.href)))); });
+  const D = {}; const mod = { db: 0, doc: (_, c, i) => c + "/" + i, collection: (_, c) => c, where: (...x) => x, query: (c, ...w) => ({ c, w }), onSnapshot: (q, f) => { D[q.c || q] = f; return () => { D.dejo = (D.dejo || 0) + 1; }; } };
+  let r = null; const dejar = Q.escuchar(mod, "2026", "2026-12-26", (x) => { r = x; });
+  D["mei/2026"]({ exists: () => true, data: () => ({ limite: 1000, contarDesde: "2026-11-30", estimados: [{ tipo: "declarado", monto: 100 }] }) }); const antes = r;
+  D.mei_depositos({ docs: [{ id: "a", data: () => ({ fecha: "2026-12-05", monto: 300, estado: "recibido", origen: "airbnb" }) }, { id: "b", data: () => ({ fecha: "2026-12-30", monto: 50, estado: "esperado" }) }] }); dejar();
+  prueba("  el MEI se escucha y la cuenta es la de mei-core; se puede dejar de escuchar", () => { assert.equal(antes, null); assert.equal(r.r.acumulado, 400); assert.equal(r.r.restante, 600); assert.equal(r.r.enCamino, 50); assert.equal(D.dejo, 2); });
+}
 prueba("la app de Casa Verde se calla ANTES de programar nada cuando avisa Timón", () => { const a = leer("avisos-app.js"); assert.ok(a.indexOf("avisaTimon(eu.data()") > 0 && a.indexOf("avisaTimon(eu.data()") < a.indexOf("agendaDelDia(actividades, u.uid")); });
 prueba("sólo importa archivos de Casa Verde, y en diferido", () => {
   assert.doesNotMatch(con, /^import /m);
   const imps = [...con.matchAll(/import\('([^']+)'\)/g)].map((m) => m[1]).sort();
-  assert.deepEqual(imps, ["./actividades-core.js", "./detalle-core.js", "./firebase-init.js", "./hoy-core.js", "./nucleo.js", "./pendientes.js", "./recorridos-core.js"]);
+  assert.deepEqual(imps, ["./actividades-core.js", "./detalle-core.js", "./firebase-init.js", "./hoy-core.js", "./nucleo.js", "./para-timon.js", "./pendientes.js", "./recorridos-core.js"]);
 });
 
 prueba("compras (core-3): una por línea; sin líneas, el título es la cosa; lo que no es compra, nada", () => {
