@@ -5,7 +5,7 @@
 // se empalma; los precios sólo cuentan con número y moneda; las monedas no se suman; un pedido no vuelve atrás.
 import assert from "node:assert/strict";
 import { PARAMS, parametros, pendiente, altoMuesca, espesor, muros, montantes, cortes, materiales, presupuesto, stock,
-  gastado, control, puedePasar, leerPrecio, textoPedido } from "../../interno/obras-core.js";
+  modulo, placas, tirasPet, gastado, control, puedePasar, leerPrecio, textoPedido } from "../../interno/obras-core.js";
 
 let pasadas = 0, fallidas = 0;
 const prueba = (n, f) => { try { f(); pasadas++; console.log("  ✓ " + n); } catch (e) { fallidas++; console.log("  ✗ " + n + "\n      " + e.message); } };
@@ -44,6 +44,17 @@ prueba("los montantes van a no más de 60 cm, llegan a los extremos y ninguno ca
     for (let i = 1; i < ms.length; i++) assert.ok(ms[i].x - ms[i - 1].x <= 0.6 + 0.09, m.id + " separación " + (ms[i].x - ms[i - 1].x));
     for (const a of m.aberturas) for (const s of ms) assert.ok(!(s.x > a.x - 0.03 && s.x < a.x + a.w + 0.03), "montante sobre abertura en " + m.id);
   }
+});
+prueba("la unión de dos placas cae SIEMPRE en el centro de un montante y el PET de 60 entra sin que sobre hueco (26-dic)", () => {
+  for (const anchoM1 of [2.262, 2.25, 2.4, 3.1, 4.262]) for (const m of muros({ anchoM1 }).lista) {
+    const p = parametros({ anchoM1 }), ms = montantes(m, p), cols = placas(m, p).cols; let x = 0;
+    for (const c of cols.slice(0, -1)) { x += c.ancho; const s = ms.find((y) => Math.abs(y.x - x) < 1e-3); assert.ok(s && s.junta, `${m.id} ${anchoM1}: junta en ${x} sin montante`); }
+    for (const c of cols) { assert.ok(c.ancho <= 1.2001); cerca(c.tramos.reduce((a, b) => a + b, 0), c.alto); }
+    cerca(cols.reduce((a, c) => a + c.ancho, 0), m.L); assert.equal(ms.filter((y) => y.corrido).length, 0, m.id + " " + anchoM1);
+    for (const t of tirasPet(m, p)) assert.ok(t.luz <= 0.6001 && t.ancho >= t.luz - 1e-6, `${m.id}: espacio de ${t.luz}`);
+  }
+  assert.deepEqual(modulo(muros().m1, parametros()).xs, [0, 0.462, 1.062, 1.662, 2.262]);
+  assert.deepEqual(materiales({ anchoM1: 4.262 }).filas.find((f) => f.clave === "placa125").por[0], 8, "una tira angosta gasta una placa entera");
 });
 prueba("el montante va 1 cm más corto que el alto del muro en su lugar (el 2 sube con la pendiente)", () => {
   const M = muros(); const ms = montantes(M.m2, M.p);

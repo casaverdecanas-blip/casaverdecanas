@@ -133,9 +133,9 @@ function vGuia() {
       <li><b>Banda acústica</b> bajo las guías de piso y techo y en los montantes que tocan la pared lateral.</li>
       <li><b>Guías</b> de piso y techo (en el muro 2 la guía de techo sigue la pendiente, ${s.porciento.toFixed(2).replace('.', ',')} % = ${s.grados.toFixed(2).replace('.', ',')}°), fijadas con bucha cada 60 cm.</li>
       <li><b>Muescas</b> para los tirantes: <b>${cm(X.dm)} cm</b> de alto (9,5 / cos ${s.grados.toFixed(2).replace('.', ',')}° + espesor × tan) por 4 cm de ancho; la abertura de la cercha es de 4 × 9,5 a 2,645 del piso. Se cierran con un tramo de guía y sellador acústico.</li>
-      <li><b>Montantes</b> cada 60 cm o menos, 1 cm más cortos que el alto. Los que pasan de la barra de ${m(p.barra)} m se empalman con ${cm(p.empalme)} cm de solape. Ninguno cae sobre una abertura: se corre 4 cm.</li>
-      <li><b>PET</b> de 50 mm llenando el perfil, sin comprimirlo.</li>
-      <li><b>Placa de yeso</b> con tornillo cada 25 cm, juntas trabadas, sellador en el perímetro.</li>
+      <li><b>Montantes</b> a eje cada 60 cm exactos, en las posiciones del plano y 1 cm más cortos que el alto. Lo que no da 60 queda en las puntas. Así <b>la unión de dos placas cae en el centro de un montante</b> (17 mm de apoyo para cada una). Todos con el lomo hacia la derecha. Los que pasan de la barra de ${m(p.barra)} m se empalman con ${cm(p.empalme)} cm de solape. Ninguno cae sobre un tirante.</li>
+      <li><b>PET</b> de 50 mm en tiras de 60 cm: entre lomo y lomo hay 60 cm, así que toca de los dos lados, metido adentro del ala. Cortar cada tira 1 cm más larga que el alto, para que quede apenas comprimida y no se baje; y las angostas de las puntas, 1 cm más anchas que el hueco.</li>
+      <li><b>Placa de yeso</b> con tornillo cada 25 cm, el borde de fábrica en la unión y el cortado contra la pared, juntas horizontales trabadas, sellador en el perímetro.</li>
       <li><b>Juntas</b>: cinta, masilla, lijado. Nada del muro 1 se une al muro 2 (ni perfil, ni placa, ni masilla de lado a lado).</li>
     </ol>
   </div>
@@ -175,9 +175,16 @@ function svgMuro(mu, c, p, esp) {
   let s = `<svg viewBox="0 0 ${W + mg * 2} ${H + mg * 2 + 20}" role="img" aria-label="Plano de ${esc(mu.nombre)}">`;
   s += `<polygon points="${poly}" fill="#f3f6f1" stroke="#1f3f1b" stroke-width="2"/>`;
   for (const mo of c.montantes) {
-    s += `<line x1="${X0(mo.x)}" y1="${Y0(0)}" x2="${X0(mo.x)}" y2="${Y0(mo.len)}" stroke="${mo.corrido ? '#c0392b' : '#4a6b45'}" stroke-width="3"/>`;
+    s += `<line x1="${X0(mo.x)}" y1="${Y0(0)}" x2="${X0(mo.x)}" y2="${Y0(mo.len)}" stroke="${mo.corrido ? '#c0392b' : mo.junta ? '#1d5fa8' : '#4a6b45'}" stroke-width="${mo.junta ? 6 : 3}"/>`;
     s += `<text x="${X0(mo.x)}" y="${Y0(0) + 14}" font-size="10" text-anchor="middle" fill="#333">${m(mo.x)}</text>`;
     s += `<text x="${X0(mo.x) + 4}" y="${Y0(mo.len / 2)}" font-size="9" fill="#666" transform="rotate(-90 ${X0(mo.x) + 4} ${Y0(mo.len / 2)})" text-anchor="middle">${m(mo.len)}</text>`;
+  }
+  // Las placas: la junta vertical cae en el centro de un montante (azul); la horizontal va trabada (punteada).
+  let xc = 0;
+  for (const col of c.placas.cols) {
+    let z = 0;
+    for (const t of col.tramos.slice(0, -1)) { z += t; s += `<line x1="${X0(xc)}" y1="${Y0(z)}" x2="${X0(xc + col.ancho)}" y2="${Y0(z)}" stroke="#1d5fa8" stroke-width="2" stroke-dasharray="7 5"/>`; }
+    xc += col.ancho;
   }
   mu.aberturas.forEach((a, k) => {
     s += `<rect x="${X0(a.x)}" y="${Y0(a.z1)}" width="${a.w * esc2}" height="${(a.z1 - a.z0) * esc2}" fill="${a.tipo === 'agujero' ? '#e8c07a' : '#c98a4a'}" stroke="#7a4a1a"/>`;
@@ -192,14 +199,16 @@ function svgMuro(mu, c, p, esp) {
 function vPlano() {
   return X.lista.map((mu, i) => {
     const c = X.c[i];
-    return `<h3 style="margin:18px 0 4px">${esc(mu.nombre)} <small class="texto-gris">— ${m(mu.L)} × ${m(Math.max(mu.hI, mu.hD))} m · ${m(c.area)} m² · ${c.nMontantes} montantes (${c.corridos} corrido${c.corridos === 1 ? '' : 's'}, en rojo)</small></h3>
+    return `<h3 style="margin:18px 0 4px">${esc(mu.nombre)} <small class="texto-gris">— ${m(mu.L)} × ${m(Math.max(mu.hI, mu.hD))} m · ${m(c.area)} m² · ${c.nMontantes} montantes${c.corridos ? ` · <b style="color:var(--rojo)">${c.corridos} pisa una abertura (en rojo): resolver en obra</b>` : ''}</small></h3>
       <div class="plano">${svgMuro(mu, c, X.p, X.esp)}</div>
       <p class="texto-gris" style="font-size:.82rem;margin:0 0 6px">${mu.aberturas.map((a, k) => `<b>${k + 1}</b> ${esc(a.nombre)}: desde x ${m(a.x)} m, ${a.tipo === 'agujero' ? 'agujero de 4 × 9,5 cm con la base a ' + m(a.z0) + ' m del piso' : 'muesca de 4 × ' + cm(a.z1 - a.z0) + ' cm colgando del techo'}`).join(' · ')}</p>
       <div class="tabla-caja"><table class="t"><tr><th>Pieza</th><th class="n">Largo (m)</th></tr>
       ${c.guias.map((g) => `<tr><td>${esc(g.nombre)}</td><td class="n">${m(g.len)}</td></tr>`).join('')}
-      ${c.montantes.map((mo, k) => `<tr><td>Montante ${k + 1} · x ${m(mo.x)}${mo.corrido ? ' (corrido)' : ''}</td><td class="n">${m(mo.len)}${mo.len > X.p.barra ? ' · empalme' : ''}</td></tr>`).join('')}
+      ${c.montantes.map((mo, k) => `<tr><td>Montante ${k + 1} · x ${m(mo.x)}${mo.junta ? ' · <b style="color:#1d5fa8">unión de placas</b>' : ''}${mo.corrido ? ' · pisa una abertura' : ''}</td><td class="n">${m(mo.len)}${mo.len > X.p.barra ? ' · empalme' : ''}</td></tr>`).join('')}
+      ${c.placas.cols.map((q, k) => `<tr><td>Placa, columna ${k + 1} · ${m(q.ancho)} de ancho</td><td class="n">${q.tramos.map(m).join(' + ')} <small>(de abajo hacia arriba)</small></td></tr>`).join('')}
+      ${c.pet.map((q, k) => `<tr><td>PET, espacio ${k + 1} · ${q.entera ? 'tira entera de 60 cm' : 'cortar a ' + cm(q.ancho) + ' cm'} <small class="texto-gris">(entre lomos ${cm(q.luz)} cm)</small></td><td class="n">${m(q.alto)}</td></tr>`).join('')}
       </table></div>`;
-  }).join('') + '<p class="texto-gris" style="font-size:.8rem">Medidas en metros, de frente al muro, con el 0 en la pared de la izquierda. Los montantes son 1 cm más cortos que el alto: entran en las guías.</p>';
+  }).join('') + '<p class="texto-gris" style="font-size:.8rem">Medidas en metros, de frente al muro, con el 0 en la pared de la izquierda. Las posiciones son al CENTRO del montante (los de las puntas, contra la pared). En azul, el que lleva la unión de dos placas; punteada, la junta horizontal. Los montantes son 1 cm más cortos que el alto: entran en las guías.</p>';
 }
 
 // ═══ 3D (three.js, diferido) ═════════════════════════════

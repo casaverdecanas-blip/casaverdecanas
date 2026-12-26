@@ -1,6 +1,6 @@
 // ═════════════════════════════════════════════════
 //  obras-core.js — los dos falsos muros de aislación acústica: geometría, cortes, materiales, plata.
-//  Sello: obras-1 (13-dic-2026). Sin Firebase, sin DOM, sin three.js: lo importan la pantalla (obras.html) y su banco
+//  Sello: obras-2 (26-dic-2026: montantes a módulo de placa y de PET; obras-1, 13-dic-2026). Sin Firebase, sin DOM, sin three.js: lo importan la pantalla (obras.html) y su banco
 //  (netlify/pruebas/obras.mjs). Es la misma idea que calculo-geo.js de CasaYourte, a medida de Casa Verde.
 //
 //  Mauro, 13-dic-2026: «dos muros totalmente separados, no tienen ninguna conexión… 5 centímetros de espesor… del piso al techo…
@@ -21,14 +21,14 @@
 //  Los precios NO viven acá: van a obras/{id}.precios, cargados por quien compra. Cada moneda es su propio sistema (nunca se suman).
 // ═════════════════════════════════════════════════
 
-export const SELLO_OBRAS = 'obras-1';
+export const SELLO_OBRAS = 'obras-2';
 
 export const PARAMS = {
   tirB: 0.04, tirH: 0.095,   // sección del tirante (y del palo de la cercha)
   perfil: 0.048,             // perfilería liviana más chica (montante/guía de 48 mm)
   placa: 0.0125,             // placa de yeso estándar
   capas: 1,                  // capas de placa en la cara a la vista
-  sep: 0.60,                 // separación máxima entre montantes
+  sep: 0.60,                 // separación entre ejes de montantes: medio ancho de placa y el ancho del PET
   barra: 3.0,                // largo de barra de perfil
   empalme: 0.30,             // solape cuando una pieza pasa de la barra
   holgura: 0.01,             // el montante entra en las guías: va 1 cm más corto que el alto
@@ -91,22 +91,57 @@ export function muros(pIn = {}) {
   return { p, esp, dm, m1, m2, lista: [m1, m2] };
 }
 
-/** Posición de los montantes: parejos, a no más de `sep`, corridos si caen sobre una abertura. */
-export function montantes(m, p) {
-  const n = Math.ceil(m.L / p.sep);
-  const out = [];
-  for (let i = 0; i <= n; i++) {
-    let x = (m.L * i) / n, corrido = false;
-    for (const a of m.aberturas) {
-      if (x > a.x - 0.03 && x < a.x + a.w + 0.03) {
-        if (i === 0 || i === n) continue;               // los de los extremos no se corren
-        const antes = a.x - 0.04, despues = a.x + a.w + 0.04;
-        x = Math.abs(x - antes) <= Math.abs(despues - x) ? antes : despues; corrido = true;
-      }
-    }
-    out.push({ x: r4(x), len: r4(m.techo(x) - p.holgura), corrido });
+/* EL MÓDULO (obras-2, 26-dic-2026). Mauro: «que los montantes den apoyo… para que entre con un mínimo de compresión los aislantes de PET
+   que tienen 60 de ancho, y que coincida con las placas para que haya un montante en la unión de las dos placas». Hasta obras-1 se repartían
+   parejos en el ancho (cada 56,5 cm en el muro 1): la junta quedaba en el aire.
+   Ahora van a eje cada 60 cm exactos y la junta de placa cae en el CENTRO de un montante. Lo que no da un módulo entero queda en las puntas.
+   El arranque se elige para que ningún montante caiga sobre un tirante y para que haya la menor cantidad de placas a lo ancho. */
+export const ALA = 0.035;          // ala del montante: cada placa apoya la mitad en la junta
+const LIBRE = 0.03;                // del centro del montante al borde de una abertura
+const PUNTA_MIN = 0.15;            // un tramo más angosto no se puede atornillar bien
+export function modulo(m, p) {
+  const paso = p.placaAncho / Math.ceil(p.placaAncho / p.sep - 1e-9), L = m.L;
+  const armar = (a) => { const xs = [0]; for (let x = a; x < L - 1e-6; x += paso) xs.push(r4(x)); xs.push(r4(L)); return xs; };
+  const pisa = (x) => m.aberturas.some((a) => x > a.x - LIBRE && x < a.x + a.w + LIBRE);
+  const sirve = (xs) => !xs.slice(1, -1).some(pisa) && xs[1] >= PUNTA_MIN && L - xs.at(-2) >= PUNTA_MIN;
+  const resto = L % paso, pruebas = [resto, paso, (resto + paso) / 2];
+  for (let a = paso; a >= PUNTA_MIN; a -= 0.01) pruebas.push(a);
+  const xs = pruebas.map(armar).find(sirve) || armar(paso), cada = Math.round(p.placaAncho / paso);
+  // Las juntas: un montante de cada dos. De las formas de contarlas, la de menos placas a lo ancho y, a igualdad, la de tiras más anchas.
+  const formas = [];
+  for (let k = 0; k < cada; k++) {
+    const j = xs.slice(1, -1).filter((_, i) => i % cada === k), b = [0, ...j, r4(L)], col = b.slice(1).map((x, i) => r4(x - b[i]));
+    if (col.every((w) => w <= p.placaAncho + 1e-6)) formas.push({ juntas: j, columnas: col });
   }
-  return out;
+  formas.sort((a, b) => a.columnas.length - b.columnas.length || Math.min(...b.columnas) - Math.min(...a.columnas));
+  return { paso: r4(paso), xs, pisa, ...(formas[0] || { juntas: [], columnas: [r4(L)] }) };
+}
+
+/** Los montantes, con los que llevan la unión de dos placas marcados. `corrido` = no se pudo esquivar una abertura: hay que resolverlo en obra. */
+export function montantes(m, p) {
+  const M = modulo(m, p);
+  return M.xs.map((x, i) => ({ x, len: r4(m.techo(x) - p.holgura), junta: M.juntas.includes(x), corrido: i > 0 && i < M.xs.length - 1 && M.pisa(x) }));
+}
+
+/** Los cortes de placa: una columna por tira; la junta horizontal va trabada (una columna arranca con la entera abajo y la otra arriba). */
+export function placas(m, p) {
+  const M = modulo(m, p); let x = 0;
+  const cols = M.columnas.map((w, i) => {
+    const alto = Math.max(m.techo(x), m.techo(x + w)); x += w;
+    const t = []; for (let r = alto; r > 0.005; r -= p.placaAlto) t.push(r4(Math.min(r, p.placaAlto)));
+    return { ancho: w, alto: r4(alto), tramos: i % 2 ? t.reverse() : t };          // de abajo hacia arriba
+  });
+  return { cols, enteras: cortes(cols.flatMap((c) => c.tramos), p.placaAlto, 0).barras * p.capas };
+}
+
+/** Las tiras de aislante de 60 cm: con el lomo de cada montante hacia la derecha, cuánto hay de lomo a lomo y a cuánto se corta. */
+export const PET_ANCHO = 0.60;
+export function tirasPet(m, p) {
+  const xs = modulo(m, p).xs, n = xs.length - 1, lomo = (i) => (i === 0 || i === n ? xs[i] : xs[i] + ALA / 2);
+  return xs.slice(1).map((_, i) => {
+    const luz = r4(lomo(i + 1) - lomo(i)), entera = luz > PET_ANCHO - 0.03;
+    return { luz, ancho: entera ? PET_ANCHO : r4(luz + 0.01), entera, alto: r4(Math.max(m.techo(xs[i]), m.techo(xs[i + 1])) + 0.01) };
+  });
 }
 
 /** Piezas de perfil de un muro: guías (piso, techo, cierres de aberturas) y montantes. */
@@ -151,7 +186,7 @@ export function calcularMuro(m, p, esp) {
   return {
     id: m.id, nombre: m.nombre, area: a, perimetro: perim, largoTecho: pz.largoTecho,
     nMontantes: pz.montantes.length, corridos: pz.montantes.filter((x) => x.corrido).length,
-    montantes: pz.montantes, guias: pz.guias,
+    montantes: pz.montantes, guias: pz.guias, placas: placas(m, p), pet: tirasPet(m, p),
     perfilGuia: cortes(g, p.barra, p.empalme),
     perfilMontante: cortes(pz.montantes.map((x) => x.len), p.barra, p.empalme),
     fijaciones: Math.ceil(perim / p.sep) + 4,
@@ -166,16 +201,17 @@ export function materiales(pIn = {}) {
   const [c1, c2] = c;
   const col = (f) => c.map(f);
   const suma = (a) => a.reduce((s, x) => s + x, 0);
-  const placas = col((x) => Math.ceil((x.area * p.capas * (1 + p.desperdicio)) / (p.placaAncho * p.placaAlto)));
+  // Por cortes de verdad y no sólo por superficie: una tira angosta gasta una placa entera.
+  const nPlacas = col((x) => Math.max(x.placas.enteras, Math.ceil((x.area * p.capas * (1 + p.desperdicio)) / (p.placaAncho * p.placaAlto))));
   const filas = [
     { clave: 'guia48', rubro: 'Estructura', nombre: 'Guía de acero galvanizado 48 mm', unidad: `barra de ${p.barra} m`,
       por: col((x) => x.perfilGuia.barras), nota: 'Piso, techo y cierre de cada abertura. Pedir con los montantes del mismo calibre.' },
     { clave: 'montante48', rubro: 'Estructura', nombre: 'Montante de acero galvanizado 48 mm', unidad: `barra de ${p.barra} m`,
       por: col((x) => x.perfilMontante.barras), nota: `Alturas de hasta ${r4(Math.max(...c.flatMap((x) => x.montantes.map((y) => y.len))))} m: pasan de la barra, se empalman con ${p.empalme * 100} cm de solape (preguntar si hay de 4 m).` },
     { clave: 'pet50', rubro: 'Aislación', nombre: 'Lã de PET 50 mm (rellena el perfil de 48 mm)', unidad: 'm²',
-      por: col((x) => Math.ceil(x.area * 1.05)), nota: 'Rollo o manta; 5 % de recorte.' },
+      por: col((x) => Math.ceil(x.pet.reduce((t, y) => t + y.alto * PET_ANCHO, 0) - 1e-9)), nota: 'Rollo o manta de 60 cm de ancho: una tira entera por cada espacio entre montantes.' },
     { clave: 'placa125', rubro: 'Cierre', nombre: `Placa de yeso estándar 12,5 mm (${p.placaAncho} × ${p.placaAlto} m)`, unidad: 'placa',
-      por: placas, nota: `${p.capas} capa(s) en la cara a la vista, ${Math.round(p.desperdicio * 100)} % de recorte. Si el cliente prefiere RU/RF por humedad, otra fila.` },
+      por: nPlacas, nota: `${p.capas} capa(s) en la cara a la vista, ${Math.round(p.desperdicio * 100)} % de recorte. Si el cliente prefiere RU/RF por humedad, otra fila.` },
     { clave: 'tornillo25', rubro: 'Fijaciones', nombre: 'Tornillo punta aguja placa-perfil 25 mm', unidad: 'un',
       por: col((x) => Math.ceil(x.area * p.capas * 25 * 1.05)), nota: 'Unos 25 por m² de placa.' },
     { clave: 'tornillo13', rubro: 'Fijaciones', nombre: 'Tornillo punta aguja perfil-perfil 13 mm (cabeza lenteja)', unidad: 'un',
