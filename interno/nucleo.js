@@ -476,6 +476,8 @@ CV2.NAV = [
 
   // ── Administración ──
   { id: 'obras', label: 'Obras', href: './obras.html', icono: 'construction', permiso: ['obras', 'finanzas'], grupo: 'admin' },
+  // La cocina privada es de la casa: no se publica ni es un espacio común. Su inventario es la misma pantalla, parada en ese lugar.
+  { id: 'cocina-privada', label: 'Cocina privada', href: './inventario.html?p=cocina', icono: 'kitchen', permiso: 'contenido', grupo: 'admin' },
   { id: 'usuarios', label: 'Usuarios', href: './usuarios.html', icono: 'group', permiso: null, soloAdmin: true, grupo: 'admin' },
   { id: 'diagnostico', label: 'Diagnóstico', href: './diagnostico.html', icono: 'troubleshoot', permiso: null, soloAdmin: true, grupo: 'admin' },
 

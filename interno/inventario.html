@@ -79,6 +79,8 @@
 
   .vacio { text-align: center; color: var(--gris); padding: 28px 12px; }
   .vacio .material-icons { font-size: 54px; color: var(--linea); }
+  .vacio .acciones .material-icons { font-size: 22px; color: inherit; }
+  .busca button[hidden] { display: none; }
   .vacio h3 { margin: 6px 0; color: var(--tinta); }
   .vacio .acciones { display: flex; flex-direction: column; gap: 8px; max-width: 320px; margin: 14px auto 0; }
 
@@ -203,7 +205,7 @@
 
 <div class="contenedor">
   <h1>Inventario</h1>
-  <p class="sub">Lo que hay en cada cabaña y en los espacios comunes (parrilla, piscina, living…): cuántos hay, en qué estado están y qué
+  <p class="sub">Lo que hay en cada cabaña, en los espacios comunes (parrilla, piscina, living…) y en la cocina privada: cuántos hay, en qué estado están y qué
   hay que arreglar. Tocá un ítem para ver o cambiar todo; el − y el + cambian la cantidad. Todo se guarda solo.</p>
 
   <div id="sinReglas" hidden><b>Falta publicar las reglas de Firestore.</b> Esta pantalla guarda en una colección nueva
@@ -234,6 +236,8 @@
   <button class="fab mas" id="btnMas" aria-label="Más opciones"><span class="material-icons">more_horiz</span></button>
   <button class="fab" id="btnAgregar"><span class="material-icons">add</span> Agregar ítem</button>
 </div>
+
+<input type="file" accept="image/*" multiple id="masFotos" hidden>
 
 <!-- ═══ Agregar / editar un ítem ═══ -->
 <dialog id="dItem">
@@ -347,13 +351,13 @@ import { detallador } from './detalle-vista.js';
 import { datosDeInventario } from './detalle-core.js';
 import { seControla, SECCIONES, ESTADOS, estadoDe, leerInventario, paraGuardar, agrupar, parsearLineas, faltantesDe, repetido, sugerirSeccion,
   sugeridosFaltantes, miniatura, resumen, idNuevo, seccionCanonica, clave, filtrar, pendientes, necesitaAtencion,
-  anotarMantenimiento, resolverMantenimiento, claveLugar, paraRepararEn } from './inventario-core.js';
+  anotarMantenimiento, resolverMantenimiento, claveLugar, paraRepararEn, PRIVADOS, deFotos, POR_IDENTIFICAR } from './inventario-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
 // replace y no href, por el mismo motivo que en cabanas.html (el rebote del botón Atrás).
 if (!CV2.puede('contenido')) { location.replace('./index.html'); throw new Error('sin permiso de contenido'); }
-CV2.renderNav('inventario');
+CV2.renderNav(new URLSearchParams(location.search).has('p') ? 'cocina-privada' : 'inventario');
 
 const $ = (id) => document.getElementById(id);
 const esc = CV2.esc;
@@ -362,7 +366,7 @@ const esc = CV2.esc;
 let lugares = [];        // cabañas activas + espacios comunes: { key, tipo, id, nombre, raw }
 let invs = new Map();    // inventarios/{key} tal como llegan de la base
 let lug = null;          // el lugar elegido
-let tipo = 'cabana';     // la pestaña: 'cabana' | 'espacio'
+let tipo = 'cabana';     // la pestaña: 'cabana' | 'espacio' | 'privado'
 let items = [];          // el inventario del lugar elegido, en la forma rica
 let buscar = '', filtro = 'todo';
 let cerradas = new Set(); try { cerradas = new Set(JSON.parse(sessionStorage.getItem('inv-cerradas') || '[]')); } catch {}
@@ -434,7 +438,7 @@ async function elegir(key) {
 function pintarCabeceras() {
   const por = (t) => lugares.filter((l) => l.tipo === t);
   const reparar = (t) => por(t).reduce((s, l) => s + resumen(itemsAhora(l)).reparar, 0);
-  const tabs = [['cabana', 'cottage', 'Cabañas'], ['espacio', 'deck', 'Espacios comunes']].filter(([t]) => por(t).length);
+  const tabs = [['cabana', 'cottage', 'Cabañas'], ['espacio', 'deck', 'Comunes'], ['privado', 'lock', 'De la casa']].filter(([t]) => por(t).length);
   $('tipos').innerHTML = tabs.length > 1 ? tabs.map(([t, ic, tx]) => { const r = reparar(t);
     return `<button role="tab" data-t="${t}" class="${tipo === t ? 'on' : ''}" aria-selected="${tipo === t}"><span class="material-icons">${ic}</span>${tx}${r ? `<span class="n" title="Para reparar">${r}</span>` : ''}</button>`; }).join('') : '';
   $('cabs').innerHTML = por(tipo).map((l) => {
@@ -491,9 +495,10 @@ function pintar() {
     lista.innerHTML = `<div class="vacio"><span class="material-icons">inventory_2</span>
       <h3>${esc(lug.nombre)} no tiene inventario cargado</h3>
       <p>${cab ? 'Cargá lo que tiene la cabaña: sirve para controlar la entrada y la salida de cada huésped y para saber en qué estado está cada cosa.'
-        : 'Cargá lo que hay en este espacio (utensilios, equipos, muebles…) para saber qué hay y en qué estado está.'}</p>
+        : 'Cargá lo que hay acá (utensilios, equipos, muebles…) para saber qué hay y en qué estado está.'}${lug.tipo === 'privado' ? ' Es de uso de la casa: no se publica en el sitio.' : ''}</p>
       <div class="acciones">
-        <button class="btn btn-primario" data-acc="nuevo"><span class="material-icons">add</span> Agregar un ítem</button>
+        <button class="btn btn-primario" data-acc="fotos"><span class="material-icons">photo_library</span> Subir fotos para identificar</button>
+        <button class="btn" data-acc="nuevo"><span class="material-icons">add</span> Agregar un ítem</button>
         <button class="btn" data-acc="varios"><span class="material-icons">playlist_add</span> Cargar varios de una vez</button>
         <button class="btn" data-acc="copiar"><span class="material-icons">content_copy</span> Copiar de otro lugar</button>
       </div></div>`;
@@ -515,7 +520,7 @@ function pintar() {
       <div class="filas">${g.items.map((x) => `
         <div class="fila e-${x.estado} ${necesitaAtencion(x) && x.estado !== 'reparar' ? 'e-reparar' : ''} ${x.cantidad === 0 ? 'cero' : ''}" data-id="${esc(x.id)}" data-con-detalle>
           ${pintarFoto(x)}
-          <div class="nombre" data-editar="${esc(x.id)}"><b>${esc(x.item)}</b>${pintarEstado(x)}${x.control === false ? '<small>no va al control</small>' : ''}${x.cantidad === 0 ? '<small>cantidad 0: tocá el + o editá</small>' : ''}</div>
+          <div class="nombre" data-editar="${esc(x.id)}"><b>${esc(x.item)}</b>${pintarEstado(x)}${x.control === false && lug.tipo !== 'privado' ? '<small>no va al control</small>' : ''}${x.cantidad === 0 ? '<small>cantidad 0: tocá el + o editá</small>' : ''}</div>
           <div class="cant">
             <button data-menos="${esc(x.id)}" aria-label="Menos"><span class="material-icons">remove</span></button>
             <input type="text" inputmode="numeric" maxlength="4" value="${x.cantidad}" data-cant="${esc(x.id)}" aria-label="Cantidad de ${esc(x.item)}">
@@ -585,7 +590,7 @@ $('avisoBtn').addEventListener('click', () => { if (alDeshacer) alDeshacer(); $(
 $('btnAgregar').addEventListener('click', () => accion('nuevo'));
 $('btnMas').addEventListener('click', () => {
   const total = paraRepararEn(lugares.map((l) => ({ ...l, items: itemsAhora(l) }))).length;
-  const opciones = [['varios', 'playlist_add', 'Cargar varios de una vez'], ['copiar', 'content_copy', 'Copiar de otro lugar'],
+  const opciones = [['fotos', 'photo_library', 'Subir fotos para identificar'], ['varios', 'playlist_add', 'Cargar varios de una vez'], ['copiar', 'content_copy', 'Copiar de otro lugar'],
     ['pendientes', 'build', total ? `Ver todo lo que hay para reparar (${total})` : 'Ver todo lo que hay para reparar']];
   const hoja = document.createElement('dialog');
   hoja.innerHTML = `<div class="in"><div class="cab"><h2>Más opciones</h2><button data-x aria-label="Cerrar"><span class="material-icons">close</span></button></div>
@@ -601,6 +606,7 @@ function accion(a) {
   if (a === 'nuevo') return abrirItem(null);
   if (a === 'nuevo-busca') return abrirItem(null, buscar);
   if (a === 'varios') return abrirVarios();
+  if (a === 'fotos') return $('masFotos').click();
   if (a === 'copiar') return abrirCopiar();
   if (a === 'pendientes') return abrirPendientes();
 }
@@ -659,6 +665,7 @@ function avisoRepetido() {
   if (r) $('iRepetido').innerHTML = `Ya hay «${esc(r.item)}» en ${esc(formSec)} (${r.cantidad}). Podés guardarlo igual, o <b>editar el que ya está</b>.`;
 }
 let controlAMano = false;
+const sinNombre = (x) => !x || x.seccion === POR_IDENTIFICAR;   // una foto por identificar se completa como un ítem nuevo
 $('iControl').addEventListener('change', () => { controlAMano = true; });
 function abrirItem(x, nombreInicial) {
   editando = x || null;
@@ -666,11 +673,12 @@ function abrirItem(x, nombreInicial) {
   $('iNombre').value = x ? x.item : (nombreInicial || '');
   $('iDesc').value = x ? (x.descripcion || '') : '';
   $('iMantTxt').value = '';
-  controlAMano = !!x; $('iControl').checked = x ? x.control !== false : seControla(nombreInicial || '');
+  controlAMano = !sinNombre(x); $('iControl').checked = x ? x.control !== false : seControla(nombreInicial || '');
   formSec = x ? x.seccion : (nombreInicial ? sugerirSeccion(nombreInicial) : (ultimaSeccion || (lug && lug.tipo === 'espacio' ? 'Parrilla y quincho' : 'Cocina')));
-  formCant = x ? x.cantidad : 1; formFoto = x ? (x.foto || '') : ''; secElegidaAMano = !!x;
+  formCant = x ? x.cantidad : 1; formFoto = x ? (x.foto || '') : ''; secElegidaAMano = !sinNombre(x);
   formEstado = x ? x.estado : 'bien'; formMant = x ? (x.mantenimiento || []).map((m) => ({ ...m })) : []; formRev = x ? (x.revisado || '') : '';
   $('iBorrar').hidden = !x; $('iOtro').hidden = !!x;
+  $('iControlFila').style.display = lug && lug.tipo === 'privado' ? 'none' : '';   // ahí no entra ni sale nadie
   pintarForm(); avisoRepetido();
   $('dItem').showModal();
   $('dItem').querySelector('.cuerpo').scrollTop = 0;
@@ -679,7 +687,7 @@ function abrirItem(x, nombreInicial) {
 $('iNombre').addEventListener('input', () => {
   if (!controlAMano) $('iControl').checked = seControla($('iNombre').value);
   // Mientras escribe, la sección se sugiere sola (hasta que la elija a mano).
-  if (!editando && !secElegidaAMano) { const s = sugerirSeccion($('iNombre').value); if (s !== 'Otros' || !$('iNombre').value) { if (s !== formSec) { formSec = s; pintarForm(); } } }
+  if (sinNombre(editando) && !secElegidaAMano) { const s = sugerirSeccion($('iNombre').value); if (s !== 'Otros' || !$('iNombre').value) { if (s !== formSec) { formSec = s; pintarForm(); } } }
   avisoRepetido();
 });
 $('iNombre').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); guardarItem(false); } });
@@ -751,6 +759,24 @@ async function fotoRapida(x) {
   if (url) { x.foto = url; cambio(); CV2.toast('✓ Foto agregada', 'success'); }
 }
 
+// ═══ Varias fotos juntas, para identificar después ═══
+$('masFotos').addEventListener('change', async (ev) => {
+  const fotos = [...ev.target.files]; ev.target.value = '';
+  if (!fotos.length || !lug) return;
+  const key = lug.key; let subidas = 0, mal = 0;
+  // De a una, y cada una se guarda apenas sube: si se corta la señal, las anteriores ya están.
+  for (const f of fotos) {
+    avisar(`Subiendo ${subidas + mal + 1} de ${fotos.length}… no cierres esta pantalla`, null);
+    try {
+      const url = await CV2.subirImagen(f, 'inventario');
+      if (!lug || lug.key !== key) await elegir(key);
+      items.push(...deFotos([url], items)); cambio(); subidas++;
+    } catch (e) { console.error(e); mal++; }
+  }
+  await escribir();
+  avisar(`✓ ${plural(subidas, 'foto subida', 'fotos subidas')}` + (mal ? ` · ${plural(mal, 'no se pudo subir', 'no se pudieron subir')}: volvé a elegirlas` : ''), null);
+});
+
 // ═══ Agregar varios de una vez ═══
 let varSec = null;
 function pintarVarios() {
@@ -779,7 +805,7 @@ function abrirCopiar() {
   const otros = lugares.filter((l) => l.key !== lug.key);
   $('cLista').innerHTML = otros.length ? otros.map((l) => {
     const f = faltantesDe(paraCopiar(l), items).length;
-    return `<button data-o="${esc(l.key)}" ${f ? '' : 'disabled style="opacity:.55"'}><b>${esc(l.nombre)}</b><small>${l.tipo === 'espacio' ? 'Espacio común · ' : ''}${f ? plural(f, 'ítem que acá falta', 'ítems que acá faltan') : (itemsAhora(l).length ? 'No tiene nada que acá falte' : 'Sin inventario cargado')}</small></button>`;
+    return `<button data-o="${esc(l.key)}" ${f ? '' : 'disabled style="opacity:.55"'}><b>${esc(l.nombre)}</b><small>${l.tipo === 'espacio' ? 'Espacio común · ' : l.tipo === 'privado' ? 'De la casa · ' : ''}${f ? plural(f, 'ítem que acá falta', 'ítems que acá faltan') : (itemsAhora(l).length ? 'No tiene nada que acá falte' : 'Sin inventario cargado')}</small></button>`;
   }).join('') : '<p class="sub">No hay otro lugar.</p>';
   $('cCopiar').disabled = true; $('cCopiarTxt').textContent = 'Copiar';
   $('dCopiar').showModal();
@@ -823,12 +849,13 @@ function rearmar() {
   lugares = [
     ...cabanasRaw.filter(act).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)).map((c) => ({ key: claveLugar('cabana', c.id), tipo: 'cabana', id: c.id, nombre: nombreDe(c), raw: c })),
     ...espaciosRaw.filter(act).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)).map((e) => ({ key: claveLugar('espacio', e.id), tipo: 'espacio', id: e.id, nombre: nombreDe(e), raw: e })),
+    ...PRIVADOS.map((p) => ({ key: claveLugar('privado', p.id), tipo: 'privado', id: p.id, nombre: p.nombre, raw: p })),
   ];
   if (!lugares.length) { lug = null; items = []; return pintar(); }
   if (!lug) {
     const q = new URLSearchParams(location.search);
     let guardado = null; try { guardado = localStorage.getItem('inv-lugar'); } catch {}
-    const pedido = q.get('c') ? claveLugar('cabana', q.get('c')) : (q.get('e') ? claveLugar('espacio', q.get('e')) : null);
+    const pedido = q.get('c') ? claveLugar('cabana', q.get('c')) : q.get('e') ? claveLugar('espacio', q.get('e')) : (q.get('p') ? claveLugar('privado', q.get('p')) : null);
     lug = lugares.find((l) => l.key === pedido) || lugares.find((l) => l.key === guardado) || lugares[0];
     tipo = lug.tipo; items = itemsDe(lug); pintar();
     if (q.get('nuevo') === '1') abrirItem(null);

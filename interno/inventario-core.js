@@ -2,7 +2,8 @@
 //  CASAVERDE 2.0 — inventario-core.js
 //  Lo que sabe la pantalla «Inventario» (inventario.html), sin Firebase ni
 //  DOM: así lo prueba `node netlify/pruebas/inventario.mjs`.
-//  Sello: inventario-3 (23-dic-2026: `control: false`, lo que no se controla al entrar y al salir)
+//  Sello: inventario-4 (26-dic-2026: lugares PRIVADOS de la casa —la cocina privada— y las fotos por identificar)
+//  inventario-3 (23-dic-2026: `control: false`, lo que no se controla al entrar y al salir)
 //  inventario-2 (26-nov-2026: espacios comunes, descripción, estado y mantenimiento)
 //  inventario-1 (26-nov-2026)
 //
@@ -33,7 +34,7 @@
 //  hasta hoy) se lee igual: sus ítems se acomodan en secciones por su categoría o por su nombre.
 // ════════════════════════════════════════════════════════════
 
-export const SELLO_INVENTARIO = 'inventario-3';
+export const SELLO_INVENTARIO = 'inventario-4';
 
 // Las secciones, en el orden en que se muestran. Las que una cabaña suma por su
 // cuenta («Quincho», «Cuarto de juegos»…) van después, por orden alfabético.
@@ -241,7 +242,20 @@ export function resolverMantenimiento(x, mid, hecho, hoy) {
 }
 
 /** El id del documento de un lugar: «cabana-c1», «espacio-piscina». */
-export const claveLugar = (tipo, id) => (tipo === 'espacio' ? 'espacio-' : 'cabana-') + id;
+export const claveLugar = (tipo, id) => (tipo === 'espacio' ? 'espacio-' : tipo === 'privado' ? 'privado-' : 'cabana-') + id;
+
+/**
+ * Los lugares PRIVADOS de la casa. NUNCA van a `cabanas/` ni a `espacios_comunes/`: esas dos las publica el sitio.
+ * Por eso la lista vive acá y su inventario, sólo en `inventarios/privado-<id>` (privada, permiso `contenido`).
+ */
+export const PRIVADOS = [{ id: 'cocina', nombre: 'Cocina privada' }];
+
+/** Fotos subidas juntas, sin saber todavía qué son: un ítem por foto, aparte de todo y fuera del control hasta que se identifique. */
+export const POR_IDENTIFICAR = 'Por identificar';
+export function deFotos(urls, items, nuevoId = idNuevo) {
+  const n = items.reduce((m, x) => { const k = /^Foto (\d+)$/.exec(x.item); return k ? Math.max(m, Number(k[1])) : m; }, 0);
+  return urls.map((foto, i) => ({ id: nuevoId(), item: 'Foto ' + (n + i + 1), cantidad: 1, seccion: POR_IDENTIFICAR, foto, estado: 'bien', control: false }));
+}
 
 /** Todo lo que pide atención en varios lugares: [{ lugar, item }] en el orden de los lugares. */
 export function paraRepararEn(lugares) {

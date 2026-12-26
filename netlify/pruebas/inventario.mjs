@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { seControla, leerInventario, paraGuardar, simplificar, agrupar, ordenar, parsearLineas, faltantesDe, repetido,
   sugerirSeccion, seccionCanonica, sugeridosFaltantes, miniatura, resumen, SECCIONES, clave, ESTADOS, pendientes,
-  necesitaAtencion, filtrar, anotarMantenimiento, resolverMantenimiento, claveLugar, paraRepararEn } from "../../interno/inventario-core.js";
+  necesitaAtencion, filtrar, anotarMantenimiento, resolverMantenimiento, claveLugar, paraRepararEn, PRIVADOS, deFotos, paraGuardar as guardarInv } from "../../interno/inventario-core.js";
 
 let pasadas = 0, fallidas = 0;
 const prueba = (n, f) => { try { f(); pasadas++; console.log("  ✓ " + n); } catch (e) { fallidas++; console.log("  ✗ " + n + "\n      " + e.message); } };
@@ -137,6 +137,17 @@ prueba("filtrar y resumir por estado; buscar también en la descripción; juntar
   const r = resumen(a); assert.equal(r.reparar, 2); assert.equal(r.desgaste, 1); assert.equal(r.baja, 1);
   assert.deepEqual(paraRepararEn([{ nombre: "Piscina", items: a }, { nombre: "Vacío", items: [] }]).map((p) => p.item.id), ["1", "3"]);
   assert.equal(claveLugar("cabana", "c1"), "cabana-c1"); assert.equal(claveLugar("espacio", "piscina"), "espacio-piscina");
+});
+prueba("la cocina privada tiene su lugar, no se publica y se llega desde Administración", () => {
+  const r = (f) => fs.readFileSync(new URL("../../interno/" + f, import.meta.url), "utf8");
+  assert.equal(claveLugar("privado", "cocina"), "privado-cocina"); assert.ok(PRIVADOS.some((p) => p.id === "cocina"));
+  assert.match(r("nucleo.js"), /href: '\.\/inventario\.html\?p=cocina'[^}]*grupo: 'admin'/);
+  assert.match(r("inventario.html"), /if \(l\.tipo === 'cabana'\) lote\.update\(doc\(db, 'cabanas'/, "sólo una cabaña escribe en lo público");
+});
+prueba("las fotos por identificar siguen la cuenta y no van al control", () => {
+  const a = deFotos(["https://a/1.jpg", "https://a/2.jpg"], [{ item: "Foto 3" }]);
+  assert.deepEqual(a.map((x) => x.item), ["Foto 4", "Foto 5"]);
+  const g = guardarInv(a); assert.equal(g.items.length, 2); assert.equal(g.items[0].seccion, "Por identificar"); assert.deepEqual(g.inventarioBase, []);
 });
 prueba("la pantalla está cableada: nav, caché, cabanas.html ya no edita el inventario y el control lleva a la pantalla", () => {
   const r = (f) => fs.readFileSync(new URL("../../interno/" + f, import.meta.url), "utf8");
