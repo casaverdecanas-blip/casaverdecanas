@@ -34,6 +34,13 @@
 // de AGENTE (sha256 de «agente:<base>:<uid>»: el uid no se escribe en ningún
 // repositorio). No puede despertar con «llamadas»: no llama a nadie.
 //
+// ── UNA CASA APARTE (26-dic-2026) ─────────────────────────────────
+// Mauro, para Esteban: «que le pueda despertar las notificaciones que se
+// precisen para los trabajos o mensajes y alertas». Quien no es de la familia
+// tiene su propio Timón (`casas/{uid}`) y su propio tema
+// (`pizarra-tiempos-casa-<uid>`): lo de la familia no lo despierta a él ni lo
+// suyo a la familia, salvo un MENSAJE, que es entre los dos.
+//
 // ── QUIÉN LLAMA ───────────────────────────────────────────────────
 //   La Pizarra (Android) no manda cabecera Origin: no es un navegador. Un
 //   navegador sí, y tiene que ser de la lista. La garantía no es el origen
@@ -59,10 +66,24 @@ export const huellaAgente = (base, uid) => crypto.createHash("sha256").update(`a
 export const esAgente = (base, uid, lista = AGENTE) => !!uid && !!lista[base] && lista[base] === huellaAgente(base, uid);
 export const temaDe = (base) => `pizarra-${base}`;
 
+export const casaValida = (u) => typeof u === "string" && /^[A-Za-z0-9]{6,128}$/.test(u);
+export const temaDeCasa = (uid) => `${temaDe("tiempos")}-casa-${uid}`;
+/** A qué temas va. `propia`: quien llama tiene su casa (y no es de la familia); `casa`: la familia o el agente le avisan a esa casa. */
+export function temasDe(base, que, { propia = "", casa = "" } = {}) {
+  if (propia) return que === "mensajes" ? [temaDeCasa(propia), temaDe(base)] : [temaDeCasa(propia)];
+  return [casa ? temaDeCasa(casa) : temaDe(base)];
+}
+/** Su ficha de casa, leída con su propio token (reglas v31): existe o no. */
+async function tieneCasa(uid, idToken, deps) {
+  const r = await (deps.fetch || fetch)(`https://firestore.googleapis.com/v1/projects/${BASES.tiempos.proyecto}/databases/(default)/documents/casas/${encodeURIComponent(uid)}`,
+    { headers: { Authorization: `Bearer ${idToken}` } });
+  return !!r.ok;
+}
+
 /** El aviso, sin contenido: qué cambió, de qué base y quién (para que su propio teléfono no se avise a sí mismo). */
-export function mensajeFCM(base, que, uid) {
+export function mensajeFCM(base, que, uid, tema = temaDe(base)) {
   return { message: {
-    topic: temaDe(base),
+    topic: tema,
     data: { que, base, de: String(uid || "") },
     // Alta prioridad: el teléfono dormido lo recibe en el acto. Un aviso viejo
     // no sirve (la próxima pasada de 10 minutos ya lo trajo): vence a los 10.
@@ -128,7 +149,8 @@ export async function manejar(event, deps = {}) {
 
   let pedido;
   try { pedido = JSON.parse(event.body || "{}"); } catch (e) { return respuesta(400, origen, { error: "no es JSON" }); }
-  const { base, que } = pedido;
+  const { base, que } = pedido, casa = pedido.casa || "";
+  if (casa && (base !== "tiempos" || !casaValida(casa) || que === "llamadas")) return respuesta(400, origen, { error: "casa desconocida" });
   if (!BASES_PIZARRA.includes(base)) return respuesta(400, origen, { error: "base desconocida" });
   if (!QUE.includes(que)) return respuesta(400, origen, { error: "qué cambió: desconocido" });
 
@@ -138,18 +160,20 @@ export async function manejar(event, deps = {}) {
   catch (e) { anotar(`${base}/${que}: token rechazado (${e.message})`); return respuesta(401, origen, { error: e.message }); }
   const agente = esAgente(base, quien.uid, deps.agente);
   if (agente && que === "llamadas") return respuesta(403, origen, { error: "el agente no llama" });
-  const ficha = agente ? { ok: true } : await fichaActiva(base, quien.uid, token, deps);
+  let ficha = agente ? { ok: true } : await fichaActiva(base, quien.uid, token, deps), propia = "";
+  if (!ficha.ok && base === "tiempos" && casaValida(quien.uid) && que !== "llamadas" && await tieneCasa(quien.uid, token, deps)) { ficha = { ok: true }; propia = quien.uid; }
   if (!ficha.ok) { anotar(`${base}/${que}: sin ficha activa`); return respuesta(403, origen, { error: "sin ficha activa en " + BASES[base].nombre }); }
-  if (frenar(`${quien.uid}|${base}|${que}`, deps.ahora)) return respuesta(202, origen, { ok: true, frenado: true });
+  if (frenar(`${quien.uid}|${base}|${que}${casa && !propia ? "|" + casa : ""}`, deps.ahora)) return respuesta(202, origen, { ok: true, frenado: true });
 
   const env = deps.env || process.env;
   if (!env.FCM_CUENTA) return respuesta(503, origen, { error: "falta FCM_CUENTA en Netlify" });
   try {
     const acc = await tokenDeAcceso(env, deps);
-    const r = await (deps.fetch || fetch)(`https://fcm.googleapis.com/v1/projects/${PROYECTO_AVISOS}/messages:send`, {
+    const rs = await Promise.all(temasDe(base, que, { propia, casa }).map((tema) => (deps.fetch || fetch)(`https://fcm.googleapis.com/v1/projects/${PROYECTO_AVISOS}/messages:send`, {
       method: "POST", headers: { Authorization: `Bearer ${acc}`, "Content-Type": "application/json" },
-      body: JSON.stringify(mensajeFCM(base, que, quien.uid)),
-    });
+      body: JSON.stringify(mensajeFCM(base, que, quien.uid, tema)),
+    })));
+    const r = rs.find((x) => !x.ok) || rs[0];
     if (!r.ok) {
       let detalle = ""; try { detalle = String(await r.text()).slice(0, 300); } catch (e) {}
       anotar(`${base}/${que}: FCM contestó ${r.status} ${detalle}`);

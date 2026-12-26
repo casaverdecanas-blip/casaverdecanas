@@ -62,6 +62,19 @@ await prueba("sin ficha activa, con token de otra base o sesión anónima: no de
   assert.equal((await manejar(ev("casaverde", "tareas", token("casaverde-20", { firebase: { sign_in_provider: "anonymous" } })), deps())).statusCode, 401);
   assert.equal(avisos().length, 0);
 });
+await prueba("una casa aparte de Timón: despierta lo suyo, un mensaje llega a los dos, y la familia le avisa sólo a esa casa", async () => {
+  const temas = () => avisos().map((a) => JSON.parse(a.op.body).message.topic), E = "uidDeEsteban1";
+  // Con la regla v31: no es miembro (404) y su casa existe.
+  const casa = () => { const d = deps(null), f = d.fetch; return { ...d, fetch: async (u, o) => (u.includes("/casas/" + E) ? (llamadas.push({ url: u, op: o }), { ok: true, json: async () => ({ fields: {} }) }) : f(u, o)) }; };
+  const pide = (que, tok, d, mas = {}) => manejar({ httpMethod: "POST", headers: { Authorization: "Bearer " + tok }, body: JSON.stringify({ base: "tiempos", que, ...mas }) }, d);
+  llamadas = []; assert.equal((await pide("tareas", token("tiempos-71d42", { sub: E }), casa())).statusCode, 200); assert.deepEqual(temas(), ["pizarra-tiempos-casa-" + E]);
+  llamadas = []; assert.equal((await pide("mensajes", token("tiempos-71d42", { sub: E }), casa())).statusCode, 200); assert.deepEqual(temas(), ["pizarra-tiempos-casa-" + E, "pizarra-tiempos"]);
+  llamadas = []; assert.equal((await pide("alertas", token("tiempos-71d42", { sub: E }), casa(), { casa: "otraCasa" })).statusCode, 200); assert.deepEqual(temas(), ["pizarra-tiempos-casa-" + E], "no despierta la de otro");
+  llamadas = []; assert.equal((await pide("llamadas", token("tiempos-71d42", { sub: E }), casa())).statusCode, 403); assert.equal(avisos().length, 0);
+  llamadas = []; assert.equal((await pide("mensajes", token("tiempos-71d42"), deps(), { casa: E })).statusCode, 200); assert.deepEqual(temas(), ["pizarra-tiempos-casa-" + E]);
+  llamadas = []; for (const c of ["a/b", "' in topics", "x", 7]) assert.equal((await pide("mensajes", token("tiempos-71d42"), deps(), { casa: c })).statusCode, 400);
+  assert.equal(avisos().length, 0);
+});
 await prueba("el agente, sin ficha, despierta en SU base; no llama, no vale en otra base y otro sin ficha sigue afuera", async () => {
   llamadas = []; olvidarAcceso();
   const agente = { tiempos: huellaAgente("tiempos", "uid-del-agente") };
