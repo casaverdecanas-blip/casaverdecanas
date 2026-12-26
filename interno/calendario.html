@@ -74,6 +74,7 @@ import { db, collection, query, onSnapshot, getDocs } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
 import { detallador } from './detalle-vista.js';
 import { RCore } from './reservas-core.js';
+import { anteriorDe, siguienteDe } from './continuidad-core.js';
 import { lugaresDelCalendario, renglonesDelDia } from './calendario-core.js';
 
 CV2.registrarSW();
@@ -145,8 +146,9 @@ D.enganchar($('diaDetalle'), () => renderDia());
 function renderDia() {
   const d = diaSel;
   $('diaTitulo').textContent = CV2.fmtFecha(d);
-  const entradas = reservas.filter((r) => r.estado === 'confirmada' && r.checkIn === d);
-  const salidas = reservas.filter((r) => (r.estado === 'confirmada' || r.estado === 'finalizada') && r.checkOut === d);
+  const entradas = reservas.filter((r) => r.estado === 'confirmada' && r.checkIn === d && !anteriorDe(r, reservas));
+  const siguen = reservas.filter((r) => r.estado === 'confirmada' && r.checkIn === d && anteriorDe(r, reservas));   // la misma gente, con otra reserva
+  const salidas = reservas.filter((r) => (r.estado === 'confirmada' || r.estado === 'finalizada') && r.checkOut === d && !siguienteDe(r, reservas));
   const encasa = activasEn(d).filter((r) => r.checkIn !== d);
 
   // El calendario dice SOLO lo que es siempre cierto: quién entra, quién sale
@@ -171,6 +173,8 @@ function renderDia() {
     `<b>${esc(r.clienteNombre)}</b> deja ${esc(nomCab(r.cabanaId))} a las ${r.horaSalida ?? '10:00'}`);
   for (const r of entradas) h += fila(r, 'login', 'var(--ok)',
     `<b>${esc(r.clienteNombre)}</b> entra a ${esc(nomCab(r.cabanaId))} a las ${r.horaEntrada ?? '14:00'} · ${r.adultos}p${r.bebes ? ' + ' + r.bebes + ' 👶' : ''}${r.mascotas ? ' · 🐾' : ''}${r.llegadaEstimada ? ' · llega ~' + esc(r.llegadaEstimada) : ''}${(r.pedidos ?? []).some((x) => x.estado !== 'resuelto') ? ' · 📌 pedidos' : ''}`);
+  for (const r of siguen) h += fila(r, 'link', 'var(--verde)',
+    `<b>${esc(r.clienteNombre)}</b> sigue en ${esc(nomCab(r.cabanaId))} hasta el ${CV2.fmtFecha(r.checkOut)}: no hay check-out · ${r.adultos + (r.ninos || 0)}p`);
   for (const r of encasa) h += fila(r, 'home', 'var(--verde)',
     `${esc(r.clienteNombre)} en ${esc(nomCab(r.cabanaId))} (hasta ${CV2.fmtFecha(r.checkOut)})`);
 

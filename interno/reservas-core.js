@@ -11,6 +11,7 @@ import {
   serverTimestamp, Timestamp, getDocs, query, where
 } from './firebase-init.js';
 import { planRecambios } from './recambio-core.js';
+import { anteriorDe, planContinuidad } from './continuidad-core.js';
 
 export const RCore = {};
 
@@ -389,7 +390,7 @@ RCore.materializarPendientes = async (reservas, cabanas, u) => {
     && typeof r.checkIn === 'string'
     && r.checkIn >= hoy);
   if (!porVenir.length) return { creadas: 0, actualizadas: 0, borradas: 0 };
-  return RCore.sincronizarLimpiezas(porVenir, cabanas, u);
+  return RCore.sincronizarLimpiezas(porVenir, cabanas, u, reservas);
 };
 
 /**
@@ -404,7 +405,8 @@ RCore.materializarPendientes = async (reservas, cabanas, u) => {
  * Idempotente (IDs deterministas + merge). Anular borra lo no hecho.
  * Mantiene el nombre sincronizarLimpiezas por compatibilidad de llamadas.
  */
-RCore.sincronizarLimpiezas = async (reservas, cabanas, u) => {
+// `todas` son TODAS las reservas: sin ellas no se sabe si una continúa a otra.
+RCore.sincronizarLimpiezas = async (reservas, cabanas, u, todas = reservas) => {
   await asegurarProyecto(u);
   const hoy = hoyISO();
   let creadas = 0, actualizadas = 0, borradas = 0;
@@ -443,7 +445,8 @@ RCore.sincronizarLimpiezas = async (reservas, cabanas, u) => {
       // ciclo, así que adelantar la creación no mueve ningún saldo.
       // El CONTROL DE SALIDA ya NO nace acá: lo crea "terminar la limpieza"
       // como hijo de esta actividad (ver actividades.html).
-      if (r.checkIn >= hoy) {
+      // Si continúa a la anterior (la misma gente), no hay limpieza de entrada.
+      if (r.checkIn >= hoy && !anteriorDe(r, todas)) {
         await upsert('limp-' + r.id,
           {
             titulo: 'Limpieza ' + cab + ' · entrada ' + r.checkIn,
@@ -466,6 +469,7 @@ RCore.sincronizarLimpiezas = async (reservas, cabanas, u) => {
     }
   }
   await RCore.sincronizarRecambios(reservas, cabanas, u);
+  await RCore.sincronizarContinuidad(todas, cabanas, u);
   return { creadas, actualizadas, borradas };
 };
 
@@ -485,4 +489,24 @@ RCore.sincronizarRecambios = async (reservas, cabanas, u) => {
     // Borrar es de quien la creó o de un administrador: si no se puede, lo hace la ronda.
     for (const id of p.borrar) await deleteDoc(doc(db, 'actividades', id)).catch((e) => console.warn('recambio', id, e));
   } catch (e) { console.warn('recambios:', e); }
+};
+
+/**
+ * Continuidad (continuidad-1, 26-dic-2026): cuando la misma gente sigue en el
+ * mismo alojamiento con otra reserva, entre una y otra no hay control de salida
+ * ni limpieza. La cuenta es de continuidad-core.js. Se leen sólo las tareas
+ * abiertas; antes de crear una se mira que no exista ya hecha.
+ */
+RCore.sincronizarContinuidad = async (todas, cabanas, u) => {
+  try {
+    const s = await getDocs(query(collection(db, 'actividades'), where('alcance', '==', 'equipo'), where('hecho', '==', false), where('fase', 'in', ['entrada', 'salida', 'interno'])));
+    const p = planContinuidad(todas, s.docs.map((d) => ({ id: d.id, ...d.data() })), (id) => nomCab(cabanas, id), hoyISO());
+    for (const x of p.crear) {
+      const ref = doc(db, 'actividades', x.id);
+      if (!(await getDoc(ref)).exists()) { await asegurarProyecto(u); await setDoc(ref, baseActividad(u, { ...x.datos, actualizadoEn: serverTimestamp() })); }
+    }
+    for (const x of p.corregir) await setDoc(doc(db, 'actividades', x.id), { ...x.datos, actualizadoEn: serverTimestamp() }, { merge: true });
+    // Borrar es de quien la creó o de un administrador: si no se puede, lo hace la ronda.
+    for (const id of p.borrar) await deleteDoc(doc(db, 'actividades', id)).catch((e) => console.warn('continuidad', id, e));
+  } catch (e) { console.warn('continuidad:', e); }
 };

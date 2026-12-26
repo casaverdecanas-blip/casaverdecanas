@@ -174,6 +174,10 @@
     <div><label>Hora de salida</label><input id="fHoraOut" type="time" value="10:00"></div>
   </div>
   <p class="texto-gris" id="calcNoches" style="margin:6px 0 0;"></p>
+  <!-- Continuidad (26-dic-2026): aparece sólo si en ese alojamiento termina otra reserva ese mismo día. -->
+  <label id="boxSigue" class="oculto" style="display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:10px 12px;border:1px solid var(--linea);border-radius:10px;background:var(--crema);font-weight:400;">
+    <input id="fSigue" type="checkbox" style="width:auto;margin-top:3px;"><span><b>Es la misma gente que ya está</b><br><small id="sigueDe"></small></span>
+  </label>
 
   <div class="fila2c">
     <div><label>Adultos</label><input id="fAdultos" type="number" min="1" step="1" value="2" inputmode="numeric"></div>
@@ -360,6 +364,7 @@ import {
 import { CV2 } from './nucleo.js';
 import { flechaSola, detallador } from './detalle-vista.js';
 import { RCore } from './reservas-core.js';
+import { anteriorDe, siguienteDe, pegadaAntes } from './continuidad-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -443,6 +448,12 @@ const nombreVisible = (t) => {
   const m = /^Airbnb\s*·\s*(HM[A-Z0-9]+)\s*(.*)$/i.exec(String(t || '').trim());
   return m ? { nombre: m[2].trim() || 'Huésped de Airbnb', codigo: 'Airbnb · ' + m[1].toUpperCase() } : { nombre: String(t || ''), codigo: '' };
 };
+
+// Todas las reservas, con ésta como acaba de quedar (la suscripción puede no haberla traído todavía).
+const conTodas = (r) => [...reservas.filter((x) => x.id !== r.id), r];
+// «Sigue de…» y «después sigue…»: la misma gente en dos reservas pegadas.
+const chipSigue = (r) => { const a = anteriorDe(r, reservas), s = siguienteDe(r, reservas);
+  return (a ? `<span class="cv-mini">🔗 ya estaba desde el ${CV2.fmtFecha(a.checkIn)}</span>` : '') + (s ? `<span class="cv-mini">🔗 sigue hasta el ${CV2.fmtFecha(s.checkOut)}</span>` : ''); };
 
 // Solapamiento de fechas en la misma cabaña (solo confirmadas)
 const conflicto = (cabanaId, ci, co, ignorarId) =>
@@ -622,6 +633,7 @@ function render() {
               </span>
               <span class="est ${r.estado}">${r.estado}</span>
               ${CV2.puede('reservas') ? `<button class="cv-nodo-mas" onclick="editar('${r.id}')" title="Editar esta cabaña"><span class="material-icons">edit</span></button>` : ''}
+              ${CV2.puede('reservas') && r.estado === 'confirmada' && !siguienteDe(r, reservas) ? `<button class="cv-nodo-mas" onclick="seguir('${r.id}')" title="Se quedan más, con un acuerdo nuevo" aria-label="Se quedan más, con un acuerdo nuevo"><span class="material-icons">link</span></button>` : ''}
               ${CV2.puede('reservas') && r.estado !== 'anulada' ? `<button class="cv-nodo-mas" onclick="cambiarEstado('${r.id}','anulada')" title="Anular esta cabaña"><span class="material-icons" style="color:var(--rojo);">cancel</span></button>` : ''}
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 0 2px;">
@@ -667,6 +679,8 @@ function render() {
             ? `<button class="btn-ico" style="border-color:var(--verde);color:var(--verde-osc);" onclick="abrirPago('${a.clave}')"><span class="material-icons">attach_money</span> Pago${a.esGrupo ? ' del acuerdo' : ''}</button>` : ''}
           ${CV2.puede('reservas') && a.rs.some((r) => r.estado !== 'anulada')
             ? `<button class="btn-ico" onclick="agregarCabana('${a.clave}')"><span class="material-icons">add_home</span> Otra cabaña</button>` : ''}
+          ${CV2.puede('reservas') && a.rs.length === 1 && r0.estado === 'confirmada' && !siguienteDe(r0, reservas)
+            ? `<button class="btn-ico" onclick="seguir('${r0.id}')"><span class="material-icons">link</span> Se quedan más</button>` : ''}
           ${CV2.puede('reservas') && a.rs.length > 1
             ? `<button class="btn-ico" onclick="editarAcuerdo('${a.clave}')"><span class="material-icons">payments</span> Editar el acuerdo</button>` : ''}
           ${CV2.puede('reservas') && a.rs.some((r) => r.estado !== 'anulada')
@@ -707,7 +721,7 @@ function marcasHuesped(rs) {
 function fichaHuesped(r, esGrupo) {
   const tel = telefonoDe(r);
   const dig = tel.replace(/\D/g, '');
-  const chips = [];
+  const chips = [chipSigue(r)];
   if (tel) chips.push(`<span class="cv-mini">📞 <a href="https://wa.me/${dig}" target="_blank" rel="noopener">${esc(tel)}</a>${r.contacto?.canal ? ' · ' + esc(r.contacto.canal) : ''}</span>`);
   else if (r.estado !== 'finalizada') chips.push('<span class="cv-mini falta-tel">📞 sin teléfono · pedíselo</span>');
   if (r.llegadaEstimada) chips.push(`<span class="cv-mini">⏰ llega ~${esc(r.llegadaEstimada)}</span>`);
@@ -845,7 +859,7 @@ window.cambiarEstado = async (id, nuevo, sinPreguntar) => {
     CV2.toast(`Reserva ${nuevo}`, 'success');
     // Limpieza automática: confirmar la crea, anular la borra (si no se hizo)
     try {
-      const s = await RCore.sincronizarLimpiezas([{ ...r, estado: nuevo }], cabanas, u);
+      const s = await RCore.sincronizarLimpiezas([{ ...r, estado: nuevo }], cabanas, u, conTodas({ ...r, estado: nuevo }));
       if (s.creadas) CV2.toast(`🧹 Limpieza creada para el ${CV2.fmtFecha(r.checkIn)}`, 'info');
       else if (nuevo === 'confirmada') CV2.toast(`La limpieza aparecerá una semana antes del ${CV2.fmtFecha(r.checkIn)}`, 'info');
       if (s.borradas) CV2.toast('🧹 Limpieza cancelada', 'info');
@@ -864,6 +878,20 @@ const calcN = () => {
   $('calcNoches').textContent = n > 0 ? `= ${n} noche(s)` : '⚠ la salida debe ser después de la entrada';
 };
 ['fIn', 'fOut'].forEach((i) => $(i).addEventListener('input', calcN));
+
+// ── ¿Continúa a la reserva que estaba? ──
+let sigueTocado = false;
+const borrador = () => ({ id: editId, estado: 'confirmada', cabanaId: $('fCabana').value, checkIn: $('fIn').value, checkOut: $('fOut').value,
+  clienteId: $('fCliente').value.startsWith('__') ? null : $('fCliente').value || null,
+  grupoId: (editId ? reservas.find((x) => x.id === editId)?.grupoId : grupoDestino) || null });
+function verSigue() {
+  const b = borrador(), p = pegadaAntes(b, reservas);
+  $('boxSigue').classList.toggle('oculto', !p); if (!p) return;
+  $('sigueDe').textContent = `${nombreVisible(p.clienteNombre).nombre}, del ${CV2.fmtFecha(p.checkIn)} al ${CV2.fmtFecha(p.checkOut)}. Si la marcás, ese día no hay check-out ni limpieza de entrada.`;
+  if (!sigueTocado) $('fSigue').checked = !!anteriorDe({ ...b, continuaDe: reservas.find((x) => x.id === editId)?.continuaDe }, reservas);
+}
+$('fSigue').addEventListener('change', () => { sigueTocado = true; });
+['fIn', 'fCabana', 'fCliente'].forEach((i) => $(i).addEventListener('change', verSigue));
 
 function abrirModal(r, base) {
   editId = r?.id ?? null;
@@ -889,13 +917,13 @@ function abrirModal(r, base) {
     $('fNombre').classList.add('oculto');
   }
   $('fNombre').value = r?.clienteNombre ?? b?.clienteNombre ?? '';
-  $('fCabana').value = r?.cabanaId ?? (cabanas[0]?.id ?? '');
+  $('fCabana').value = r?.cabanaId ?? b?.cabanaId ?? (cabanas[0]?.id ?? '');
   $('fIn').value = r?.checkIn ?? b?.checkIn ?? '';
   $('fOut').value = r?.checkOut ?? b?.checkOut ?? '';
   $('fHoraIn').value = r?.horaEntrada ?? b?.horaEntrada ?? '14:00';
   $('fHoraOut').value = r?.horaSalida ?? b?.horaSalida ?? '10:00';
-  $('fAdultos').value = r?.adultos ?? 2;
-  $('fNinos').value = r?.ninos ?? 0;
+  $('fAdultos').value = r?.adultos ?? b?.adultos ?? 2;
+  $('fNinos').value = r?.ninos ?? b?.ninos ?? 0;
   // ¿Se pide el precio en este formulario?
   //   · reserva nueva suelta      → sí, es la de siempre
   //   · editando una cabaña sola  → sí, el acuerdo es ella
@@ -903,7 +931,7 @@ function abrirModal(r, base) {
   //   · editando una de varias    → NO, se edita en el acuerdo
   const aDeR = r ? acuerdoDe(r.grupoId || r.id) : null;
   const soloUna = !aDeR || aDeR.rs.length === 1;
-  pidePrecio = !b && soloUna;
+  pidePrecio = (!b || !!b.sigue) && soloUna;   // la que sigue tiene su acuerdo, y su precio
   $('boxMoneda').classList.toggle('oculto', !pidePrecio);
   $('boxTotal').classList.toggle('oculto', !pidePrecio);
   if ($('pistaAcuerdo')) $('pistaAcuerdo').classList.toggle('oculto', !pidePrecio || !!editId);
@@ -925,9 +953,11 @@ function abrirModal(r, base) {
   // Abierto si ya hay algo que mostrar: así se ve sin tocar, y una reserva
   // nueva no arranca con un formulario el doble de largo.
   $('boxHuesped').open = !!(r && (r.bebes || r.mascotas || r.llegadaEstimada || r.contacto?.telefono || r.contacto?.canal || r.contacto?.idioma || r.pedidos?.length));
+  if (b?.sigue) $('mTit').textContent = 'Sigue la misma gente';
+  sigueTocado = !!b?.sigue; $('fSigue').checked = !!b?.sigue; verSigue();
   calcN();
   $('modal').showModal();
-  $('fNombre').focus();
+  $(b?.sigue ? 'fOut' : 'fNombre').focus();
 }
 
 $('fCliente').addEventListener('change', async () => {
@@ -995,6 +1025,13 @@ window.agregarCabana = (clave) => {
     contacto: base.contacto   // el mismo huésped: el mismo teléfono
   });
 };
+// La misma gente se queda más, con un acuerdo NUEVO: otra reserva pegada a ésta y marcada como continuidad.
+window.seguir = (id) => {
+  const r = reservas.find((x) => x.id === id); if (!r) return;
+  grupoDestino = null; grupoOrigen = null;
+  abrirModal(null, { sigue: true, clienteId: r.clienteId, clienteNombre: r.clienteNombre, cabanaId: r.cabanaId, checkIn: r.checkOut, checkOut: '',
+    horaEntrada: r.horaEntrada, horaSalida: r.horaSalida, moneda: monedaAcuerdo(acuerdoDe(r.grupoId || r.id)), estado: r.estado, contacto: r.contacto, adultos: r.adultos, ninos: r.ninos });
+};
 $('mCancelar').addEventListener('click', () => $('modal').close());
 // El acuerdo destino no puede sobrevivir al cierre del modal: si quedara,
 // la próxima reserva nueva entraría a un acuerdo ajeno sin que nadie lo pida.
@@ -1046,6 +1083,9 @@ $('mGuardar').addEventListener('click', async () => {
     pedidos: pedidosEd.filter((p) => p.texto.trim()).map((p) => ({ ...p, texto: p.texto.trim() })),
     actualizadoEn: serverTimestamp()
   };
+  // Vacío a propósito cuando se destildó: dice que NO es la misma gente. Sin otra reserva pegada no se guarda nada.
+  const pegada = pegadaAntes(borrador(), reservas);
+  datos.continuaDe = pegada ? ($('fSigue').checked ? pegada.id : '') : null;
   const precio = Math.max(0, parseFloat($('fTotal').value) || 0);
   const monedaSel = $('fMonedaRes').value;
 
@@ -1079,7 +1119,7 @@ $('mGuardar').addEventListener('click', async () => {
       CV2.toast('Guardada', 'success');
       // Si cambió fecha/cabaña, la limpieza se realinea sola
       const rPrev = reservas.find((x) => x.id === editId);
-      try { await RCore.sincronizarLimpiezas([{ ...rPrev, ...datos, id: editId }], cabanas, u); }
+      try { await RCore.sincronizarLimpiezas([{ ...rPrev, ...datos, id: editId }], cabanas, u, conTodas({ ...rPrev, ...datos, id: editId })); }
       catch (e2) { console.warn('limpiezas:', e2); }
     } else {
       // El acuerdo SIEMPRE existe, aunque sea de una sola cabaña: así la plata
@@ -1135,8 +1175,9 @@ $('mGuardar').addEventListener('click', async () => {
       if (estado === 'confirmada') {
         try {
           const s = await RCore.sincronizarLimpiezas(
-            [{ ...datos, id: nuevaRef.id, estado }], cabanas, u);
-          if (s.creadas) CV2.toast(`🧹 Limpieza creada para el ${CV2.fmtFecha(ci)}`, 'info');
+            [{ ...datos, id: nuevaRef.id, estado, grupoId: gid }], cabanas, u, conTodas({ ...datos, id: nuevaRef.id, estado, grupoId: gid }));
+          if (datos.continuaDe) CV2.toast('Marcada como continuidad: sin check-out ni limpieza en el medio', 'info');
+          else if (s.creadas) CV2.toast(`🧹 Limpieza creada para el ${CV2.fmtFecha(ci)}`, 'info');
           else CV2.toast(`La limpieza aparecerá una semana antes del ${CV2.fmtFecha(ci)}`, 'info');
         } catch (e2) {
           console.warn('limpiezas:', e2);
@@ -1571,7 +1612,7 @@ async function decidirCambio(id, aplicar) {
       // reservas-ical-10: si falla, se DICE. El 18-oct Florencia confirmó el
       // cambio de Natalia, la reserva cambió y la limpieza y la disponibilidad
       // pública se quedaron en las fechas viejas sin un solo aviso.
-      try { await RCore.sincronizarLimpiezas([nuevo], cabanas, u); }
+      try { await RCore.sincronizarLimpiezas([nuevo], cabanas, u, conTodas(nuevo)); }
       catch (e2) {
         console.warn('limpiezas:', e2);
         CV2.toast('La reserva cambió, pero la limpieza y la disponibilidad no se movieron (' + (e2.code ?? e2.message) + '). Abrí Reservas de nuevo.', 'error');

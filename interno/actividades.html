@@ -874,6 +874,7 @@ function marcaDe(it, esRaiz) {
   if (it.reservaId && it.fase === 'salida') return '📤 ';
   if (it.reservaId && it.fase === 'entrada') return '🧹 ';
   if (it.reservaId && it.fase === 'recambio') return '🧺 ';
+  if (it.reservaId && it.fase === 'interno') return '🔗 ';
   return '';
 }
 

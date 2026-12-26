@@ -108,6 +108,7 @@ import {
 import { CV2 } from './nucleo.js';
 import { Core } from './actividades-core.js';
 import { detallador } from './detalle-vista.js';
+import { anteriorDe, siguienteDe } from './continuidad-core.js';
 
 CV2.registrarSW();
 // Se apaga el reloj de guardia de arriba apenas se sabe que el módulo corre.
@@ -432,13 +433,13 @@ if (CV2.puede('reservas')) {
         tono: 'aviso', href: aReserva(g[0]),
         nuevo: esNuevo(g[0].creadoEn), cuando: haceCuanto(g[0].creadoEn)
       }));
-    porAcuerdo(rs.filter((r) => r.estado === 'confirmada' && r.checkIn === hoy))
+    porAcuerdo(rs.filter((r) => r.estado === 'confirmada' && r.checkIn === hoy && !anteriorDe(r, rs)))
       .forEach((g) => items.push({
         icono: 'login', titulo: 'Llega hoy: ' + (g[0].clienteNombre || ''),
         detalle: 'Check-in ' + CV2.fmtFecha(g[0].checkIn) + cuantas(g),
         tono: 'ok', href: aReserva(g[0])
       }));
-    porAcuerdo(rs.filter((r) => r.estado === 'confirmada' && r.checkOut === hoy))
+    porAcuerdo(rs.filter((r) => r.estado === 'confirmada' && r.checkOut === hoy && !siguienteDe(r, rs)))
       .forEach((g) => items.push({
         icono: 'logout', titulo: 'Se va hoy: ' + (g[0].clienteNombre || ''),
         detalle: 'Check-out ' + CV2.fmtFecha(g[0].checkOut) + cuantas(g),

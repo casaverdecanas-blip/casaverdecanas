@@ -20,9 +20,27 @@
   .medio { position:relative; flex:none; scroll-snap-align:start; }
   .medio img, .medio video { height:250px; width:auto; min-width:120px; max-width:78vw; border-radius:10px; display:block; background:var(--crema); object-fit:contain; }
   .tira.chica .medio img, .tira.chica .medio video { height:110px; min-width:60px; }
-  .medio .n { position:absolute; left:6px; top:6px; background:rgba(20,30,18,.7); color:#fff; border-radius:999px; font-size:.7rem; padding:2px 8px; }
   .medio button { position:absolute; top:4px; border:0; border-radius:50%; width:36px; height:36px; background:rgba(20,30,18,.7); color:#fff; padding:0; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-  .medio button .material-icons { font-size:19px; } .medio .q { right:4px; } .medio .ad { right:44px; }
+  .medio button .material-icons { font-size:19px; } .medio .q { right:4px; }
+  /* La vista previa: cómo se va a ver en el teléfono de quien lo mira. */
+  .ig { max-width:470px; margin:10px auto 0; border:1px solid var(--linea); border-radius:12px; overflow:hidden; background:#fff; color:#111; }
+  .ig-cab { display:flex; align-items:center; gap:9px; padding:9px 11px; font-size:.86rem; line-height:1.2; }
+  .ig-cab img { width:34px; height:34px; border-radius:50%; } .ig-cab b { display:block; } .ig-cab small { font-size:.74rem; color:#555; }
+  .ig-car { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; background:#eee; } .ig-car::-webkit-scrollbar { display:none; }
+  .ig-foto { position:relative; flex:0 0 100%; scroll-snap-align:start; scroll-snap-stop:always; }
+  .ig-foto > img, .ig-foto > video { width:100%; display:block; object-fit:cover; background:#ddd; }
+  .ig-n { position:absolute; right:10px; top:10px; background:rgba(0,0,0,.6); color:#fff; border-radius:999px; font-size:.74rem; padding:4px 10px; }
+  .ig-ed { display:flex; gap:6px; flex-wrap:wrap; padding:8px 11px; background:var(--crema); border-bottom:1px solid var(--linea); }
+  .ig-ed button { border:1px solid var(--linea); background:#fff; border-radius:8px; min-height:40px; padding:4px 10px; font:inherit; font-size:.82rem; display:inline-flex; align-items:center; gap:4px; cursor:pointer; }
+  .ig-ed .material-icons { font-size:18px; } .ig-ed button:disabled { opacity:.35; }
+  .ig-pts { display:flex; justify-content:center; gap:5px; padding:9px 0 0; } .ig-pts i { width:6px; height:6px; border-radius:50%; background:#cfcfcf; } .ig-pts i.on { background:#3a7bd5; }
+  .ig-ico { display:flex; gap:14px; padding:6px 11px 2px; } .ig-ico .material-icons { font-size:25px; } .ig-ico .fin { margin-left:auto; }
+  .ig-txt { padding:4px 11px 12px; font-size:.92rem; line-height:1.4; white-space:pre-wrap; overflow-wrap:anywhere; } .ig-txt .h { color:#1f4e8c; }
+  .ig-txt button { border:0; background:none; padding:4px 2px; font:inherit; color:#666; cursor:pointer; }
+  .ig-escribir { padding:4px 11px 12px; }
+  .perfil { max-width:470px; margin:0 auto 14px; } .perfil h2 { font-size:.95rem; margin:14px 0 6px; } .perfil div { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; }
+  .perfil button { border:0; padding:0; background:var(--crema); cursor:pointer; aspect-ratio:3/4; overflow:hidden; } .perfil img { width:100%; height:100%; object-fit:cover; display:block; }
+  .lugares { display:flex; gap:8px; margin-top:8px; } .lugares label { display:flex; align-items:center; gap:6px; margin:0; min-height:40px; } .lugares input { width:auto; }
   .post textarea { width:100%; min-height:170px; font:inherit; font-size:.95rem; line-height:1.4; border:1px solid var(--linea); border-radius:10px; padding:10px; box-sizing:border-box; resize:vertical; }
   .post .fijo { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.92rem; line-height:1.45; }
   .pie { display:flex; justify-content:space-between; gap:8px; font-size:.75rem; color:var(--gris); margin:3px 0 0; } .pie .mal { color:#a33; font-weight:700; }
@@ -38,7 +56,7 @@
 <div id="nav"></div>
 <div class="contenedor">
   <h1>Instagram</h1>
-  <p class="texto-gris" style="margin-top:-6px;">Mandá fotos o videos con una idea. Se retocan en el chat con Claude y vuelven acá terminados, con el texto. Flor o Mauro aprueban, y una persona lo publica.</p>
+  <p class="texto-gris" style="margin-top:-6px;">Mandá fotos o videos con una idea. Se retocan en el chat con Claude y vuelven acá terminados, con el texto. Flor o Mauro aprueban, y una persona lo publica. Lo que espera se ve <b>como va a salir en Instagram</b> y se corrige ahí mismo.</p>
   <button class="btn btn-primario" id="nuevo"><span class="material-icons">add_a_photo</span> Mandar fotos o un video</button>
   <div class="filtros" id="filtros"></div>
   <div id="lista"><div class="vacio">Cargando…</div></div>
@@ -62,6 +80,15 @@
   <label for="cTexto">¿Qué hay que cambiar?</label>
   <textarea id="cTexto" rows="4" maxlength="500" placeholder="Que empiece con la foto de la piscina y el texto sea más corto."></textarea>
   <div class="botones"><button class="btn" id="cCancelar">Cancelar</button><button class="btn btn-primario" id="cMandar">Pedirlo</button></div>
+</dialog>
+
+<dialog id="mr">
+  <h2 style="margin:0 0 4px;">Texto sobre la foto</h2>
+  <img id="rVista" alt="Así queda" style="width:100%;max-height:46dvh;object-fit:contain;border-radius:10px;background:var(--crema);">
+  <label for="rTexto">Texto <small class="texto-gris">(corto; vacío = sin texto)</small></label>
+  <input id="rTexto" maxlength="70" placeholder="Voltar da praia, sem pressa">
+  <div class="lugares" id="rLugar"><label><input type="radio" name="lugar" value="arriba"> Arriba</label><label><input type="radio" name="lugar" value="medio"> Al medio</label><label><input type="radio" name="lugar" value="abajo"> Abajo</label></div>
+  <div class="botones"><button class="btn" id="rCancelar">Cancelar</button><button class="btn btn-primario" id="rGuardar">Guardar</button></div>
 </dialog>
 
 <script type="module">
@@ -89,16 +116,34 @@ const D = detallador({ otros: { ig: (id) => { const p = buscar(id); return p && 
   { k: 'Cambio pedido:', v: p.cambios }, { k: 'Último en tocarlo', v: [p.atendidoPor, cuando(p.atendidoEn)].filter(Boolean).join(', ') }] }; } } });
 D.enganchar($('lista'), () => pintar());
 
-function medio(p, m, i, edita) {
-  const v = I.esVideo(m), n = p.medios.length;
-  return `<div class="medio">${v ? `<video src="${esc(m)}" poster="${esc(I.miniatura(m))}" controls playsinline preload="none"></video>` : `<img src="${esc(I.miniatura(m, p.forma))}" alt="Foto ${i + 1} de ${n}" loading="lazy">`}
-    ${n > 1 ? `<span class="n">${i + 1}/${n}</span>` : ''}${edita && n > 1 ? `${i ? `<button class="ad" data-ad="${esc(p.id)}:${i}" aria-label="Pasar la ${i + 1} más adelante"><span class="material-icons">chevron_left</span></button>` : ''}<button class="q" data-q="${esc(p.id)}:${i}" aria-label="Quitar la ${i + 1}"><span class="material-icons">close</span></button>` : ''}</div>`;
+const CUENTA = 'casaverdecanasvieiras';
+const mira = {}, abierto = {}, escribe = {};   // por posteo: qué foto se está viendo · si se tocó «más» · si se está corrigiendo el texto
+const pintado = (t) => esc(t).replace(/(^|\s)(#[\p{L}\p{N}_]+)/gu, '$1<span class="h">$2</span>');
+function medio(p, m, i) {
+  return `<div class="medio">${I.esVideo(m) ? `<video src="${esc(m)}" poster="${esc(I.miniatura(m))}" controls playsinline preload="none"></video>` : `<img src="${esc(I.miniatura(m, p.forma))}" alt="Foto ${i + 1} de ${p.medios.length}" loading="lazy">`}</div>`;
+}
+/* Cómo se va a ver en Instagram, y se corrige ahí mismo: el texto, lo escrito sobre la foto, el orden y cuáles van. Las fotos son las que
+   salen (el mismo recorte y el mismo texto encima), no una aproximación. */
+function vista(p, edita) {
+  const n = p.medios.length, k = Math.min(mira[p.id] || 0, n - 1), t = texto(p), c = I.recortado(t), id = esc(p.id), raz = (p.forma || '4:5').replace(':', '/');
+  return `<div class="ig"><div class="ig-cab"><img src="apple-touch-icon.png" alt=""><span><b>${CUENTA}</b><small>Canasvieiras, Florianópolis</small></span></div>
+    <div class="ig-car" data-car="${id}" tabindex="0" aria-label="Fotos del posteo">${p.medios.map((m, i) => `<div class="ig-foto">${I.esVideo(m) ? `<video src="${esc(m)}" poster="${esc(I.miniatura(m))}" style="aspect-ratio:${raz}" controls playsinline preload="none"></video>` : `<img src="${esc(I.miniatura(m, p.forma))}" style="aspect-ratio:${raz}" alt="${esc(I.rotuloDe(m).texto || 'Foto ' + (i + 1) + ' de ' + n)}" ${i ? 'loading="lazy"' : ''}>`}${n > 1 ? `<span class="ig-n">${i + 1}/${n}</span>` : ''}</div>`).join('')}</div>
+    ${edita ? `<div class="ig-ed" data-herr="${id}">${herramientas(p, k)}</div>` : ''}
+    ${n > 1 ? `<div class="ig-pts" data-pts="${id}" aria-hidden="true">${p.medios.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+    <div class="ig-ico" aria-hidden="true"><span class="material-icons">favorite_border</span><span class="material-icons">chat_bubble_outline</span><span class="material-icons">send</span><span class="material-icons fin">bookmark_border</span></div>
+    ${edita && escribe[p.id] ? `<div class="ig-escribir"><textarea data-texto="${id}" maxlength="${I.MAX_TEXTO}" aria-label="Texto del posteo">${esc(t)}</textarea><div class="pie">${pie(t)}</div><button class="btn" data-listo="${id}" style="margin-top:8px;">Ver cómo queda</button></div>`
+      : `<div class="ig-txt"><b>${CUENTA}</b> ${pintado(abierto[p.id] ? t : c.texto)}${c.sigue ? ` <button data-mas="${id}">${abierto[p.id] ? 'menos' : '… más'}</button>` : ''}</div>${edita ? `<div class="ig-ed" style="border:0;border-top:1px solid var(--linea);"><button data-escribir="${id}"><span class="material-icons">edit</span> Corregir el texto</button></div>` : ''}`}</div>`;
+}
+function herramientas(p, k) {
+  const m = p.medios[k], n = p.medios.length, d = `${esc(p.id)}:${k}`; if (!m) return '';
+  return (I.esVideo(m) ? '' : `<button data-rot="${d}"><span class="material-icons">title</span> ${I.rotuloDe(m).texto ? 'Cambiar el texto de la foto' : 'Escribir sobre la foto'}</button>`)
+    + (n > 1 ? `<button data-ad="${d}" ${k ? '' : 'disabled'} aria-label="Mover esta foto antes"><span class="material-icons">arrow_back</span></button><button data-at="${d}" ${k < n - 1 ? '' : 'disabled'} aria-label="Mover esta foto después"><span class="material-icons">arrow_forward</span></button><button data-q="${d}"><span class="material-icons">delete_outline</span> Sacarla</button>` : '');
 }
 function pie(t) { const h = I.hashtags(t).length; return `<span class="${h > I.MAX_HASHTAGS ? 'mal' : ''}">${h} de ${I.MAX_HASHTAGS} hashtags</span><span>${t.length} de ${I.MAX_TEXTO}</span>`; }
 const boton = (a, id, ico, t, clase = '') => `<button class="btn ${clase}" data-${a}="${esc(id)}">${ico ? `<span class="material-icons">${ico}</span> ` : ''}${t}</button>`;
 
 function tarjeta(p) {
-  const edita = p.estado === 'aprobar' || (p.estado === 'aprobado' && admin), id = p.id, t = texto(p);
+  const edita = p.estado === 'aprobar' || (p.estado === 'aprobado' && admin), id = p.id;
   let acc = '';
   if (p.estado === 'aprobar') acc = (admin ? boton('aprobar', id, 'check', 'Aprobar', 'btn-primario') : '') + boton('cambio', id, 'edit', 'Pedir un cambio') + (admin ? boton('descartar', id, '', 'Descartar') : '');
   if (p.estado === 'aprobado') acc = boton('compartir', id, 'share', archivos[id] ? 'Listo: abrir Instagram' : 'Copiar el texto y compartir', 'btn-primario') + boton('bajar', id, 'download', 'Guardar en el teléfono') + (admin ? boton('publicado', id, 'done_all', 'Ya lo publiqué') + boton('volver', id, '', 'Volver a revisar') : '');
@@ -106,10 +151,9 @@ function tarjeta(p) {
   if (p.estado === 'descartado' && admin) acc = boton('volver', id, '', 'Volver a revisar') + boton('borrar', id, 'delete', 'Borrar');
   if (p.estado === 'publicado') acc = boton('copiar', id, 'content_copy', 'Copiar el texto');
   const titulo = p.titulo || p.idea.split('\n')[0].slice(0, 70) || 'Sin título';
-  return `<div class="post"><div class="post-cab"><div><b>${esc(titulo)}</b><small>${esc([p.creadoNombre, cuando(p.creadoEn)].filter(Boolean).join(' · '))}</small></div>${D.flecha('ig:' + id, titulo)}</div>${D.pliegue('ig:' + id)}
+  return `<div class="post" id="p-${esc(id)}"><div class="post-cab"><div><b>${esc(titulo)}</b><small>${esc([p.creadoNombre, cuando(p.creadoEn)].filter(Boolean).join(' · '))}</small></div>${D.flecha('ig:' + id, titulo)}</div>${D.pliegue('ig:' + id)}
     ${p.estado === 'material' ? `<div class="aviso">${p.cambios ? '<b>Cambio pedido:</b> ' + esc(p.cambios) : 'Espera el retoque en el chat. Cuando esté, vuelve a «Para aprobar».'}</div>` : ''}
-    <div class="tira ${p.estado === 'aprobar' || p.estado === 'aprobado' ? '' : 'chica'}">${p.medios.map((m, i) => medio(p, m, i, edita)).join('')}</div>
-    ${edita ? `<textarea data-texto="${esc(id)}" maxlength="${I.MAX_TEXTO}" aria-label="Texto del posteo">${esc(t)}</textarea><div class="pie">${pie(t)}</div>` : p.texto ? `<div class="fijo">${esc(p.texto)}</div>` : ''}
+    ${p.estado === 'aprobar' || p.estado === 'aprobado' ? vista(p, edita) : `<div class="tira chica">${p.medios.map((m, i) => medio(p, m, i)).join('')}</div>${p.texto ? `<div class="fijo">${esc(p.texto)}</div>` : ''}`}
     ${acc ? `<div class="acc">${acc}</div>` : ''}</div>`;
 }
 const VACIO = { aprobar: 'No hay nada para aprobar.', aprobado: 'No hay nada para publicar.', material: 'No hay material esperando el retoque.', publicado: 'Todavía no se publicó ninguno.', descartado: 'Ninguno descartado.' };
@@ -119,7 +163,16 @@ function pintar() {
   // No se repinta mientras alguien escribe: se perdería el cursor.
   if (document.activeElement?.dataset?.texto) return;
   const l = I.deEstado(posts, filtro);
-  $('lista').innerHTML = l.length ? l.map(tarjeta).join('') : `<div class="vacio">${VACIO[filtro]}</div>`;
+  // Con lo que espera, primero la grilla del perfil: cómo quedan juntas las tapas.
+  const perfil = (filtro === 'aprobar' || filtro === 'aprobado') && l.length > 1 ? `<div class="perfil"><h2>Así se verían en el perfil</h2><div>${l.map((p) => `<button data-ir="${esc(p.id)}" aria-label="Ver ${esc(p.titulo || 'el posteo')}"><img src="${esc(I.miniatura(p.medios[0], p.forma))}" alt=""></button>`).join('')}</div></div>` : '';
+  $('lista').innerHTML = l.length ? perfil + l.map(tarjeta).join('') : `<div class="vacio">${VACIO[filtro]}</div>`;
+  for (const c of $('lista').querySelectorAll('[data-car]')) { if (mira[c.dataset.car]) c.scrollLeft = mira[c.dataset.car] * c.clientWidth; c.addEventListener('scroll', () => pasar(c), { passive: true }); }
+}
+/** Al pasar de foto, los puntos y los botones son los de la que se ve. */
+function pasar(c) {
+  const id = c.dataset.car, k = Math.round(c.scrollLeft / (c.clientWidth || 1)); if (k === (mira[id] || 0)) return; mira[id] = k;
+  const h = $('lista').querySelector(`[data-herr="${CSS.escape(id)}"]`), pts = $('lista').querySelector(`[data-pts="${CSS.escape(id)}"]`);
+  if (h) h.innerHTML = herramientas(buscar(id), k); if (pts) [...pts.children].forEach((x, i) => x.classList.toggle('on', i === k));
 }
 async function guardar(id, campos) {
   try { await updateDoc(doc(db, 'instagram', id), { ...campos, atendidoPor: quien(), atendidoEn: serverTimestamp() }); return true; }
@@ -157,9 +210,16 @@ function guardarEnTelefono(p) {
 
 $('lista').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
-  if (x.q || x.ad) {
-    const [id, n] = (x.q || x.ad).split(':'), p = buscar(id), i = Number(n), l = [...p.medios];
-    if (x.q) { if (!confirm('¿Quitar esta del posteo?')) return; l.splice(i, 1); } else l.splice(i - 1, 0, l.splice(i, 1)[0]);
+  if (x.ir) { document.getElementById('p-' + x.ir)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (x.mas) { abierto[x.mas] = !abierto[x.mas]; pintar(); return; }
+  if (x.escribir) { escribe[x.escribir] = true; pintar(); $('lista').querySelector(`[data-texto="${CSS.escape(x.escribir)}"]`)?.focus(); return; }
+  if (x.listo) { const p = buscar(x.listo); if (await guardarTexto(p)) { escribe[p.id] = false; abierto[p.id] = true; pintar(); } return; }
+  const con = x.q || x.ad || x.at || x.rot;
+  if (con) {
+    const [id, n] = con.split(':'), p = buscar(id), i = Number(n), l = [...p.medios];
+    if (x.rot) { abrirRotulo(p, i); return; }
+    if (x.q) { if (!confirm('¿Sacar esta foto del posteo?')) return; l.splice(i, 1); mira[id] = Math.min(i, l.length - 1); }
+    else { const j = i + (x.at ? 1 : -1); l.splice(j, 0, l.splice(i, 1)[0]); mira[id] = j; }
     delete archivos[id]; await guardar(id, { medios: l }); return;
   }
   const cual = ['aprobar', 'cambio', 'descartar', 'compartir', 'bajar', 'publicado', 'volver', 'borrar', 'copiar'].find((k) => x[k]), p = cual && buscar(x[cual]); if (!p) return;
@@ -176,6 +236,21 @@ $('lista').addEventListener('click', async (e) => {
   if (cual === 'publicado') { if (await guardarTexto(p) && await guardar(p.id, { estado: 'publicado' })) CV2.toast('Anotado como publicado.', 'ok'); return; }
   await guardar(p.id, { estado: cual === 'volver' ? 'aprobar' : 'descartado' });
 });
+
+// ── El texto escrito sobre una foto ──────────────────────────
+let rot = null, espera;
+const lugarElegido = () => document.querySelector('#rLugar input:checked')?.value || 'abajo';
+const verRotulo = () => { clearTimeout(espera); espera = setTimeout(() => { if (rot) $('rVista').src = I.miniatura(I.conRotulo(rot.m, $('rTexto').value, lugarElegido()), rot.forma); }, 700); };   // un respiro: cada versión se arma en la nube
+function abrirRotulo(p, i) {
+  const m = p.medios[i], r = I.rotuloDe(m); rot = { id: p.id, i, m, forma: p.forma };
+  $('rTexto').value = r.texto; document.querySelector(`#rLugar input[value="${r.lugar}"]`).checked = true; $('rVista').src = I.miniatura(m, p.forma); $('mr').showModal();
+}
+$('rTexto').oninput = verRotulo; $('rLugar').onchange = verRotulo; $('rCancelar').onclick = () => $('mr').close();
+$('rGuardar').onclick = async () => {
+  const p = buscar(rot.id); if (!p || p.medios[rot.i] !== rot.m) { CV2.toast('Las fotos cambiaron mientras escribías: abrilo otra vez.', 'error'); $('mr').close(); return; }
+  const l = [...p.medios]; l[rot.i] = I.conRotulo(rot.m, $('rTexto').value, lugarElegido()); mira[p.id] = rot.i; delete archivos[p.id];
+  if (await guardar(p.id, { medios: l })) $('mr').close();
+};
 
 $('cCancelar').onclick = () => $('mc').close();
 $('cMandar').onclick = async () => {
