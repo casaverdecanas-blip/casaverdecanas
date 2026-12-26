@@ -470,7 +470,8 @@ import {
 import { CV2 } from './nucleo.js';
 import { Core } from './actividades-core.js';
 import { datosDe, textoDe } from './detalle-core.js';
-import { detallador } from './detalle-vista.js';
+import { detallador, botonEncargarse } from './detalle-vista.js';
+import { textoEncargados } from './hoy-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -905,7 +906,7 @@ function nodoHTML(id) {
       <span class="cv-caret">${tieneHijos ? (ab ? '▾' : '▸') : ''}</span>
       ${star ? '<span class="material-icons estrella" style="font-size:17px;flex:none;">star</span>' : ''}
       <span class="cv-nodo-tit">${marcaDe(it, esRaiz)}${esc(it.titulo)}
-        ${it.detalle ? `<small>${esc(it.detalle)}</small>` : ''}</span>
+        ${!it.hecho && textoEncargados(it, CV2.usuario?.uid) ? `<small><b>${esc(textoEncargados(it, CV2.usuario?.uid))}</b></small>` : ''}${it.detalle ? `<small>${esc(it.detalle)}</small>` : ''}</span>
       ${miCrono ? `<span class="crono">⏱ <span class="crono-t" data-ini="${crono.inicioMs}">0:00:00</span></span>` : ''}
       <span class="cv-sem" style="background:${s.c}" title="${esc(s.t)}"></span>
       ${D.flecha('a:' + id, it.titulo)}
@@ -1092,7 +1093,7 @@ window.abrirDetalle = (id) => {
   if (it.alcance === 'personal') chips.push('<span class="cv-mini">🔒 solo yo</span>');
   if (it.alcance === 'asignados') chips.push('<span class="cv-mini">👥 ' + (it.competencias ?? []).length + ' asignado(s)</span>');
   if (hijos.length) chips.push('<span class="cv-mini">' + hijos.length + ' sub-ítem(s)</span>');
-  $('dChips').innerHTML = chips.join('');
+  $('dChips').innerHTML = chips.join('') + botonEncargarse(it);
 
   $('dCompra').innerHTML = it.esCompra ? listaCompraHTML(it) : '';
 

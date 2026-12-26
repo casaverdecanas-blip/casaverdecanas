@@ -34,13 +34,14 @@ export const CONTRATO = 'conector-1';
 // 23-dic, más tarde: anotarCompra, anotarDetalle y el grupo Detalle (qué se cuenta de un ítem en su flechita: detalle-core).
 // 26-dic: crear, sePuedeMover, cambiarDia y Dia.vivas (anotar y mover una tarea del equipo desde Timón, y contar las mismas que acá).
 // 26-dic, más tarde: los grupos Mei (el control del MEI, para mirarlo) y Paginas (las pantallas de cada persona): para-timon.js.
+// 26-dic, a la noche: Core.encargarse y, en Dia, encargados, meEncargo, textoEncargados y turnoDe (cada uno elige de qué se encarga).
 export const OFRECE = Object.freeze({
   Core: Object.freeze(['consultaActividades', 'limpiezaLatente', 'esLimpiezaEntrada',
     'iniciar', 'finalizar', 'tildar', 'itemsDeCompra', 'compradosDe', 'tildarCompra', 'quitarComprados', 'responderDia', 'anotarCompra', 'anotarDetalle',
-    'crear', 'sePuedeMover', 'cambiarDia']),
+    'crear', 'sePuedeMover', 'cambiarDia', 'encargarse']),
   CV2: Object.freeze(['subirImagen', 'comprimirImagen', 'NETLIFY']),
   Dia: Object.freeze(['sinResponder', 'respondidas', 'textoRespuesta', 'puedeEsperar', 'HORAS',
-    'agendaPara', 'pendientesMios', 'pendientes', 'marcarPedido', 'avisosPorTimon', 'vivas']),
+    'agendaPara', 'pendientesMios', 'pendientes', 'marcarPedido', 'avisosPorTimon', 'vivas', 'encargados', 'meEncargo', 'textoEncargados', 'turnoDe']),
   Detalle: Object.freeze(['datosDe', 'datosDeCompra', 'datosDeReserva', 'notaDeCompra', 'textoDe', 'fechaDicha']),
   Mei: Object.freeze(['puede', 'escuchar', 'NIVELES', 'ORIGENES']),
   Paginas: Object.freeze(['para'])

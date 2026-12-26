@@ -2,7 +2,7 @@
 // Lo que importa (23-dic-2026): cada tarea esperada para hoy queda a la vista hasta que ALGUIEN contesta, y el teléfono avisa sólo los días con algo.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { diaEsperado, vivas, sinResponder, respondidas, textoRespuesta, puedeEsperar, agendaDelDia, sumar } from "../../interno/hoy-core.js";
+import { textoEncargados, turnoDe, diaEsperado, vivas, sinResponder, respondidas, textoRespuesta, puedeEsperar, agendaDelDia, sumar } from "../../interno/hoy-core.js";
 const leer = (r) => fs.readFileSync(new URL("../../interno/" + r, import.meta.url), "utf8");
 let pasadas = 0, fallidas = 0;
 const prueba = (n, f) => { try { f(); pasadas++; console.log("  ✓ " + n); } catch (e) { fallidas++; console.log("  ✗ " + n + "\n      " + e.message); } };
@@ -44,7 +44,7 @@ prueba("lo respondido hoy se ve con quién lo hizo y quién lo dijo", () => {
 prueba("el teléfono avisa a la mañana y a la tarde, sólo los días con algo, y abre hoy.html", () => {
   const g = agendaDelDia(A, "ana", HOY);
   assert.deepEqual(g.map((x) => [x.id, x.h, x.dias[0]]), [["dia-2026-12-23-m", 9, 3], ["dia-2026-12-23-t", 18, 3], ["dia-2026-12-24-m", 9, 4], ["dia-2026-12-24-t", 18, 4]]);
-  assert.equal(g[0].titulo, "Para hoy: 5 tareas"); assert.match(g[0].texto, /Barrer el patio, Limpieza Loft.* y 1 más\. Mirá si alguien/);
+  assert.equal(g[0].titulo, "Para hoy: 5 tareas"); assert.match(g[0].texto, /Barrer el patio, Limpieza Loft.* y 1 más\. Elegí de cuál te encargás/);
   assert.ok(g.every((x) => x.ruta === "hoy.html" && x.texto.length <= 240 && x.titulo.length <= 80));
   assert.deepEqual(agendaDelDia([], "ana", HOY), []); assert.equal(sumar("2026-12-31", 1), "2027-01-01");
 });
@@ -60,7 +60,8 @@ prueba("la base la escribe el motor, con las cuatro respuestas; la pantalla no t
 const FALSO = `
 const D = globalThis.__D, val = (v, viejo) => v && v.__u ? [...new Set([...(viejo || []), ...v.__u])] : v && v.__r ? (viejo || []).filter((x) => !v.__r.includes(x)) : v;
 const db = {}, doc = (_, c, id) => ({ k: c + "/" + id }), collection = (_, c) => c, snap = (r) => ({ exists: () => !!D[r.k], data: () => D[r.k], id: r.k.split("/")[1] });
-const getDoc = async (r) => snap(r), setDoc = async (r, d) => { D[r.k] = { ...d }; }, updateDoc = async (r, d) => { for (const k in d) D[r.k][k] = val(d[k], D[r.k][k]); };
+const getDoc = async (r) => snap(r), setDoc = async (r, d) => { D[r.k] = { ...d }; }, updateDoc = async (r, d) => { for (const k in d) { const [a, b] = k.split('.'); if (b) { D[r.k][a] = { ...(D[r.k][a] || {}), [b]: d[k] }; if (d[k] && d[k].__x) delete D[r.k][a][b]; } else D[r.k][k] = val(d[k], D[r.k][k]); } };
+const deleteField = () => ({ __x: 1 });
 let n = 0; const addDoc = async (c, d) => { const id = "n" + (++n); D[c + "/" + id] = d; return { id }; }, deleteDoc = async () => {};
 const query = (c) => c, where = () => 0, limit = () => 0, or = () => 0, and = () => 0, sum = () => 0, getDocs = async () => ({ docs: [], empty: true, size: 0, forEach() {} }), getAggregateFromServer = async () => ({ data: () => ({ horas: 0, h: 0, total: 0 }) });
 const serverTimestamp = () => 1, Timestamp = { now: () => ({ toMillis: () => 1 }) }, arrayUnion = (...x) => ({ __u: x }), arrayRemove = (...x) => ({ __r: x });
@@ -86,6 +87,24 @@ await pruebaA("motor: no hace falta y mañana, sin sesión; la que se repite vue
   await Core.responderDia("r", ANA, { estado: "manana" }); assert.equal(D["actividades/r"].fechaInicio, sumar(HOYT, 1)); assert.equal(D["actividades/r"].respuestasDia.length, 2);
   await Core.responderDia("v", ANA, { estado: "manana" }); assert.equal(D["actividades/v"].fechaVencimiento, HOYT); assert.equal(diaEsperado(D["actividades/v"]), sumar(HOYT, 1));
   await Core.responderDia("n", ANA, { estado: "no-hace-falta" }); assert.equal(D["actividades/n"].hecho, true); assert.equal(D["actividades/n"].noHizoFalta, true); assert.equal(ses().length, 0);
+});
+prueba("quién se encarga: se dice con nombres, y primero va lo mío, después lo libre", () => {
+  const q = (o) => ({ seEncarga: o });
+  assert.equal(textoEncargados({}, "ana"), ""); assert.equal(textoEncargados(q({ ana: "Ana" }), "ana"), "Te encargás vos"); assert.equal(textoEncargados(q({ beto: "Beto Paz" }), "ana"), "Se encarga Beto");
+  assert.equal(textoEncargados(q({ ana: "Ana", beto: "Beto", caro: "Caro" }), "ana"), "Se encargan Beto, Caro y vos"); assert.deepEqual([q({ ana: "Ana" }), {}, q({ beto: "B" }), { seEncarga: null }].map((x) => turnoDe(x, "ana")), [0, 1, 2, 1]);
+  const una = [{ id: "a", titulo: "Pasto", fechaVencimiento: HOY, seEncarga: { beto: "Beto" } }];
+  assert.deepEqual(agendaDelDia(una, "ana", HOY).map((x) => x.h), [18]); assert.deepEqual(agendaDelDia(una, "beto", HOY).map((x) => x.h), [9, 18]);
+  assert.equal(sinResponder(una, "ana", HOY).length, 1);   // tomada por otra persona, sigue a la vista y se puede contestar
+});
+await pruebaA("motor: cada uno se anota y se borra; otro la puede hacer igual, y la que se repite vuelve libre", async () => {
+  const BETO = { uid: "beto", nombre: "Beto" };
+  poner({ "actividades/r": { titulo: "Regar", recurrenciaDias: 3, fechaInicio: HOYT }, "actividades/u": { titulo: "Foco", seEncarga: null } });
+  await Core.encargarse("r", ANA); await Core.encargarse("r", BETO); assert.deepEqual(D["actividades/r"].seEncarga, { ana: "Ana", beto: "Beto" });
+  await Core.encargarse("r", ANA, false); assert.deepEqual(D["actividades/r"].seEncarga, { beto: "Beto" });
+  await Core.responderDia("r", ANA, { estado: "manana" }); assert.deepEqual(D["actividades/r"].seEncarga, { beto: "Beto" });
+  await Core.responderDia("r", ANA, { estado: "hecha" }); assert.equal(D["actividades/r"].seEncarga, null); assert.equal(D["actividades/r"].respuestaDia.quien, "Ana");
+  await Core.encargarse("u", BETO); await Core.responderDia("u", ANA, { estado: "hecha", quien: BETO }); assert.equal(D["actividades/u"].hechoPor, "beto");
+  await assert.rejects(Core.encargarse("r", { uid: "x" }), /falta tu nombre/);
 });
 await pruebaA("motor: quitar las realizadas deja lo que falta, guarda lo comprado y cierra la compra si estaba todo", async () => {
   poner({ "actividades/c": { titulo: "Cocina", esCompra: true, detalle: "jarra\nplatos\nespátula", comprados: ["jarra", "platos"] }, "actividades/t": { titulo: "Pilas", esCompra: true, comprados: ["Pilas"] },

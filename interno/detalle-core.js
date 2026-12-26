@@ -1,4 +1,4 @@
-// detalle-core.js — Qué se cuenta de un ítem cuando se despliega su flechita. Sello: detalle-2 (23-dic-2026).
+// detalle-core.js — Qué se cuenta de un ítem cuando se despliega su flechita. Sello: detalle-3 (26-dic-2026): quién se encarga.
 // Puro: sin Firebase ni DOM. Lo usan las listas de Casa Verde (detalle-vista.js) y Timón (conector-1.js, grupo `Detalle`): lo que se sabe de
 // una actividad, de una cosa para comprar o de una reserva se arma ACÁ una sola vez, y las dos apps muestran lo mismo.
 //
@@ -7,7 +7,7 @@
 // actividades y tareas» (PROTOCOLO-INTERFAZ § 16). Cada dato es { k, v }: un rótulo corto y lo que dice. Lo vacío no sale.
 // Sin montos, teléfonos ni correos: eso vive en su pantalla, con su permiso.
 
-import { textoRespuesta } from './hoy-core.js';
+import { textoRespuesta, encargados } from './hoy-core.js';
 
 const esISO = (s) => /^\d{4}-\d{2}-\d{2}/.test(String(s ?? ''));
 const isoDe = (t) => { if (esISO(t)) return String(t).slice(0, 10); const ms = t?.toMillis ? t.toMillis() : Number(t) || 0; if (!ms) return ''; const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -46,6 +46,7 @@ export function datosDe(it, { porId = {}, cabanas = {}, nombres = {}, hoy = '' }
     { k: 'Se repite', v: ciclo ? (ciclo === 1 ? 'todos los días' : 'cada ' + ciclo + ' días') : '' },
     { k: 'Dónde:', v: donde(it, cabanas) },
     { k: 'Quién:', v: quien(it, nombres) },
+    { k: encargados(it).length > 1 ? 'Se encargan' : 'Se encarga', v: it.hecho ? '' : encargados(it).map((x) => x.nombre).join(' y ') },
     { k: 'Es parte de', v: rutaDe(it, porId) },
     { k: 'Adentro tiene', v: pasos.map((x) => x.titulo).filter(Boolean).slice(0, 6).join(', ') + (pasos.length > 6 ? ' y ' + (pasos.length - 6) + ' más' : '') },
     { k: 'La última vez:', v: [fechaDicha(it.ultimaRealizacion, hoy), it.ultimaRealizacionNombre].filter(Boolean).join(', ') },

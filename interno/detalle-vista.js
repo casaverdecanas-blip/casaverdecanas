@@ -1,4 +1,4 @@
-// detalle-vista.js — La flechita que despliega el detalle AHÍ MISMO, debajo del renglón. Sello: detalle-vista-2 (23-dic-2026).
+// detalle-vista.js — La flechita que despliega el detalle AHÍ MISMO, debajo del renglón. Sello: detalle-vista-3 (26-dic-2026): «Me encargo yo» en toda actividad.
 // Es la misma en todas las listas de Casa Verde (y la misma idea que en Timón, PROTOCOLO-INTERFAZ § 16): una abierta por vez, adentro lo que se
 // sabe del ítem (detalle-core.js) y el lugar para escribir lo que falte. Una lista la usa así:
 //   const D = detallador({ actividades: () => acts, … });   D.flecha(clave, titulo)   D.pliegue(clave)   D.enganchar(contenedor, repintar)
@@ -10,6 +10,7 @@
 import { db, doc, getDoc } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
 import { Core } from './actividades-core.js';
+import { meEncargo } from './hoy-core.js';
 import { datosDe, datosDeCompra, datosDeReserva, notaDeCompra, textoDe } from './detalle-core.js';
 
 const esc = (x) => CV2.esc(x);
@@ -20,6 +21,17 @@ const flechaIco = '<span class="material-icons" aria-hidden="true">expand_more</
 const rotuloDe = (abierta, titulo) => ' aria-expanded="' + !!abierta + '" aria-label="' + (abierta ? 'Cerrar' : 'Ver') + ' el detalle: ' + esc(titulo) + '"';
 /** La misma flechita para una tarjeta que ya se despliega al tocarla: el toque lo atiende la tarjeta. */
 export const flechaSola = (abierta, titulo) => '<button type="button" class="cv-flecha"' + rotuloDe(abierta, titulo) + '>' + flechaIco + '</button>';
+
+/** «Me encargo yo» / «Ya no me encargo»: cada uno se anota a sí mismo; hacerla o contestarla sigue abierto a todos. Lo atiende este módulo en
+ *  cualquier pantalla que lo dibuje (un solo escucha para la página). */
+export const botonEncargarse = (it) => (!it || it.hecho || it.eliminado || it.alcance === 'personal' || !CV2.usuario ? '' : '<button type="button" class="btn" data-encargarse="' + esc(it.id) + '" data-si="' + (meEncargo(it, CV2.usuario.uid) ? '' : '1') + '">' + (meEncargo(it, CV2.usuario.uid) ? 'Ya no me encargo' : 'Me encargo yo') + '</button>');
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest?.('[data-encargarse]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation(); b.disabled = true;
+  try { await Core.encargarse(b.dataset.encargarse, CV2.usuario, !!b.dataset.si); CV2.toast(b.dataset.si ? 'Te encargás vos. El equipo lo ve.' : 'Quedó libre.', 'success'); }
+  catch (x) { CV2.toast('No se pudo guardar: ' + (x.message || x), 'error'); }
+  b.disabled = false;
+}, true);
 
 export function detallador({ actividades = () => [], reservas: listaReservas = () => [], otros = {}, enlaceReserva = null, cabanas = () => ({}), nombres = () => ({}), hoy = () => CV2.hoyISO(), abrirCon = null }) {
   let abierta = '', editando = false, repintarLista = null, enEspera = null;
@@ -70,7 +82,7 @@ export function detallador({ actividades = () => [], reservas: listaReservas = (
       if (!(it.reservaId in reservas)) { reservas[it.reservaId] = null; traerReserva(it.reservaId); }
       if (reservas[it.reservaId]) datos.unshift(...datosDeReserva(reservas[it.reservaId], o));
     }
-    return h + renglones(datos) + e.abajo + (abrirCon ? abrirCon(id) : '<a href="' + esc(CV2.hrefDe('actividad', id, { volver: true })) + '">Abrir la actividad</a>');
+    return h + renglones(datos) + (compra ? '' : botonEncargarse(it)) + e.abajo + (abrirCon ? abrirCon(id) : '<a href="' + esc(CV2.hrefDe('actividad', id, { volver: true })) + '">Abrir la actividad</a>');
   }
   const pliegue = (k) => (abierta === k ? '<div class="cv-pliegue" data-pliegue="' + esc(k) + '">' + adentro(k) + '</div>' : '');
   const escribiendo = () => !!document.activeElement?.closest?.('.cv-pliegue textarea');

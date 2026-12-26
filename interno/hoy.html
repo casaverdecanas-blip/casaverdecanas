@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CasaVerde 2.0 · Tareas de hoy</title>
-<!-- hoy.html — qué se esperaba hacer hoy y qué pasó con cada cosa. Sello: hoy-2 (23-dic-2026): la flechita con el detalle. hoy-1 (23-dic-2026).
+<!-- hoy.html — qué se esperaba hacer hoy y qué pasó con cada cosa. Sello: hoy-3 (26-dic-2026): cada uno elige de qué se encarga. hoy-2 (23-dic-2026): la flechita con el detalle. hoy-1 (23-dic-2026).
      Los avisos del teléfono (9:00 y 18:00, avisos-app.js) abren acá. La cuenta vive en hoy-core.js; lo que se escribe, en Core.responderDia. -->
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 <link rel="stylesheet" href="design-system.css">
@@ -29,6 +29,9 @@
   .tarea input { margin-top:10px; width:100%; }
   .dicho { padding:9px 2px; border-bottom:1px solid var(--linea); font-size:.9rem; }
   .dicho small { display:block; color:var(--gris); font-size:.8rem; }
+  .encarga { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; font-size:.95rem; }
+  .encarga b { font-weight:600; }
+  .encarga button { min-height:44px; flex:none; }
   .vacio { text-align:center; color:var(--gris); padding:26px 10px; }
 </style>
 </head>
@@ -47,7 +50,7 @@ import { CV2 } from './nucleo.js';
 import { Core } from './actividades-core.js';
 import * as H from './hoy-core.js';
 import { sincronizar } from './avisos-app.js';
-import { detallador } from './detalle-vista.js';
+import { detallador, botonEncargarse } from './detalle-vista.js';
 import { LO_LAVA } from './recambio-core.js';
 
 CV2.registrarSW();
@@ -70,6 +73,7 @@ function tarjeta(t) {
   const control = Core.esLimpiezaEntrada(t) && !t.controlEntradaHecho;
   return `<article class="tarea" data-id="${esc(t.id)}"><div class="cab"><h3>${esc(t.titulo || 'Sin título')}</h3>${D.flecha('a:' + t.id, t.titulo)}</div>
     <p class="de">${[rutaDe(t), t.hora && 'a las ' + t.hora].filter(Boolean).map((x) => esc(x) + ' · ').join('')}<span class="${t.atraso ? 'tarde' : ''}">${esc(cuando)}</span></p>
+    <div class="encarga"><span>${H.encargados(t).length ? '<b>' + esc(H.textoEncargados(t, u.uid)) + '</b>' : 'Todavía no se anotó nadie'}</span>${botonEncargarse(t)}</div>
     ${D.pliegue('a:' + t.id)}
     <input type="text" maxlength="200" placeholder="Comentario (si hace falta)" aria-label="Comentario" value="${esc(notas[t.id] || '')}">
     ${eligiendo === t.id
@@ -88,9 +92,9 @@ function pintar() {
   if (!cargado || guardando) return;
   const foco = document.activeElement;
   if (D.escribiendo() || (foco && foco.matches && foco.matches('.tarea input'))) return;   // no se le borra a quien escribe
-  const faltan = H.sinResponder(acts, u.uid, hoy()), dichas = H.respondidas(acts, u.uid, hoy());
+  const faltan = H.sinResponder(acts, u.uid, hoy()).sort((a, b) => H.turnoDe(a, u.uid) - H.turnoDe(b, u.uid)), dichas = H.respondidas(acts, u.uid, hoy());
   $('sub').textContent = faltan.length
-    ? (faltan.length === 1 ? 'Queda 1 sin responder. ' : 'Quedan ' + faltan.length + ' sin responder. ') + 'Con que conteste una persona alcanza.'
+    ? (faltan.length === 1 ? 'Queda 1 sin responder. ' : 'Quedan ' + faltan.length + ' sin responder. ') + 'Elegí de cuál te encargás. Igual, cualquiera puede hacerla o decir quién la hizo.'
     : 'Todo respondido por hoy.';
   $('lista').innerHTML = faltan.map(tarjeta).join('') || '<div class="vacio"><span class="material-icons">task_alt</span><br>No falta ninguna respuesta.</div>';
   $('tDichas').hidden = !dichas.length;

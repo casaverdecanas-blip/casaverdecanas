@@ -231,6 +231,7 @@ import { db, doc, getDoc, setDoc, deleteField, serverTimestamp, onSnapshot } fro
 import { Core } from './actividades-core.js';
 import { CV2 } from './nucleo.js';
 import { detallador } from './detalle-vista.js';
+import { textoEncargados, meEncargo } from './hoy-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -340,7 +341,7 @@ function marca(it) {
 }
 function esMia(it) {
   if (esLimpieza(it)) return true;
-  if (it.creadoPor === u.uid) return true;
+  if (it.creadoPor === u.uid || meEncargo(it, u.uid)) return true;
   return Array.isArray(it.competencias) && it.competencias.indexOf(u.uid) !== -1;
 }
 
@@ -452,6 +453,7 @@ function pastillaHTML(it, dia, tr) {
     + '<a class="pas-txt" href="./actividades.html?a=' + encodeURIComponent(it.id) + '&editar=1&volver=agenda">'
     + '<b>' + marca(it) + esc(it.titulo || '(sin título)') + '</b>'
     + '<small>' + esc(s.t)
+    + (textoEncargados(it, CV2.usuario?.uid) ? ' · ' + esc(textoEncargados(it, CV2.usuario?.uid)) : '')
     + (largo ? ' · <span class="chip">día ' + cual + '/' + total + '</span>' : '')
     + (tr.movida ? ' · <span class="chip mio">movida por vos</span>' : '')
     + (tr.flotante ? ' · <span class="chip">sin fecha · queda en hoy</span>' : '')

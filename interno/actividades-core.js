@@ -4,7 +4,9 @@
 //  ciclo con reprogramación de recurrentes y HONORARIOS
 //  PROPORCIONALES. Diseño heredado del v5.2 del sistema viejo,
 //  reescrito limpio. Fuente única: /sesiones/ y /honorarios/.
-//  Sello: core-7 (26-dic-2026) — crear y cambiarDia: anotar una tarea del
+//  Sello: core-8 (26-dic-2026) — encargarse: cada uno elige de qué se
+//  ocupa; cualquiera puede igual hacerla o contestarla.
+//  core-7 (26-dic-2026) — crear y cambiarDia: anotar una tarea del
 //  equipo y moverla de día también desde Timón.
 //  core-6 (23-dic-2026) — anotarCompra y anotarDetalle: lo que se
 //  escribe en la flechita de cada ítem, desde acá o desde Timón.
@@ -359,6 +361,15 @@ Core.tildar = async (actId, u) => {
   return { recurrente: ciclo > 0, proxima: ciclo > 0 ? sumarDias(hoyISO(), ciclo) : null, controlSalida };
 };
 
+// ── De qué se encarga cada uno (core-8, 26-dic-2026) ─────────
+// Cada persona se anota o se borra a SÍ misma, con su nombre; nadie anota a
+// otro. No cambia quién la ve ni quién puede contestarla (hoy-core.js).
+Core.encargarse = async (actId, u, si = true) => {
+  const nombre = String(u.nombre || '').trim();
+  if (si && !nombre) throw new Error('falta tu nombre en la ficha');
+  return updateDoc(doc(db, 'actividades', actId), { ['seEncarga.' + u.uid]: si ? nombre : deleteField(), actualizadoEn: serverTimestamp() });
+};
+
 // ── La respuesta del día (core-5, 23-dic-2026) ───────────────
 // Mauro: «mínimamente alguien debe dejar un comentario de no es necesaria,
 // de ya lo hizo tal o yo. O queda para mañana». Una sola función para las
@@ -393,7 +404,7 @@ Core.responderDia = async (actId, u, r) => {
   if (r.estado === 'no-hace-falta') {
     // Sin sesión ni honorario: no se trabajó. La que se repite vuelve en su
     // próximo ciclo; la única se cierra diciendo que no hizo falta.
-    if (ciclo > 0) { await updateDoc(ref, { ...anotar, fechaInicio: sumarDias(hoy, ciclo), estado: 'pendiente' }); return {}; }
+    if (ciclo > 0) { await updateDoc(ref, { ...anotar, fechaInicio: sumarDias(hoy, ciclo), estado: 'pendiente', seEncarga: null }); return {}; }
     await updateDoc(ref, { ...anotar, hecho: true, estado: 'finalizada', noHizoFalta: true, hechoPor: u.uid, hechoEn: Timestamp.now(), sesionActualId: null });
     return { controlSalida: await Core.abrirControlDeSalida(act, actId, u) };
   }
@@ -496,6 +507,7 @@ async function _cerrarCiclo(actId, act, u, conCrono) {
       hecho: false,
       hechoPor: null,
       hechoEn: null,
+      seEncarga: null,   // la próxima vez se elige de nuevo
       fechaInicio: sumarDias(hoyISO(), ciclo)
     });
   } else {

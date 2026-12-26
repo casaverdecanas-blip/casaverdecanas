@@ -1,4 +1,4 @@
-// hoy-core.js — «Tareas de hoy»: qué se espera para hoy y qué se contestó. Sello: hoy-1 (23-dic-2026).
+// hoy-core.js — «Tareas de hoy»: qué se espera para hoy y qué se contestó. Sello: hoy-core-2 (26-dic-2026): quién se encarga.
 // Puro: sin Firebase ni DOM (lo usan interno/hoy.html, interno/avisos-app.js, el Inicio y el banco netlify/pruebas/hoy.mjs).
 //
 // Mauro, 23-dic-2026: «Tiene que haber un recordatorio para las tareas que se esperan ser realizadas ese día. Se hace la notificación en
@@ -8,6 +8,23 @@
 // Una tarea del día queda SIN RESPUESTA hasta que alguien dice una de cuatro cosas: la hice yo, la hizo otra persona, no hace falta o
 // queda para mañana. Lo contestado vive en la misma actividad: `respuestaDia` (la última) y `respuestasDia` (las últimas 20). Lo que se
 // escribe en la base lo hace el motor (Core.responderDia, actividades-core.js); acá sólo está la cuenta.
+
+// hoy-core-2 (26-dic-2026, Mauro: «que cada uno pueda elegir de qué tareas quiere hacerse cargo… pero cualquiera en cualquier momento puede
+// realizarla o puede decir si alguien más la hizo»). Encargarse es un AVISO al equipo, no un permiso: `seEncarga` es un mapa uid → nombre en la
+// actividad (dos personas anotándose a la vez no se pisan), y contestar sigue abierto a todos. No es `competencias` (eso decide quién la VE).
+/** Quiénes se anotaron: [{ uid, nombre }], por nombre. */
+export const encargados = (it) => Object.entries(it?.seEncarga || {}).filter(([, n]) => n).map(([uid, nombre]) => ({ uid, nombre: String(nombre) })).sort((a, b) => a.nombre.localeCompare(b.nombre));
+export const meEncargo = (it, uid) => !!(it?.seEncarga || {})[uid];
+/** «Te encargás vos», «Se encarga Flor», «Se encargan Flor y vos» o ''. */
+export function textoEncargados(it, uid = '') {
+  const l = encargados(it), otros = l.filter((x) => x.uid !== uid).map((x) => x.nombre.trim().split(/\s+/)[0]), yo = otros.length < l.length;
+  if (!l.length) return '';
+  if (yo && !otros.length) return 'Te encargás vos';
+  const n = yo ? [...otros, 'vos'] : otros;
+  return (n.length > 1 ? 'Se encargan ' : 'Se encarga ') + (n.length > 1 ? n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1] : n[0]);
+}
+/** Primero lo mío, después lo que nadie tomó y al final lo que ya tomó otra persona. */
+export const turnoDe = (it, uid) => (meEncargo(it, uid) ? 0 : encargados(it).length ? 2 : 1);
 
 export const RESPUESTAS = { hecha: 'Hecha', 'no-hace-falta': 'No hace falta', manana: 'Queda para mañana' };
 export const HORAS = [[9, 0], [18, 0]];          // a la mañana, qué hay; a la tarde, qué quedó sin contestar
@@ -72,9 +89,10 @@ export function agendaDelDia(actividades, uid, hoy) {
     const d = sumar(hoy, i);
     const l = i === 0 ? hoySin : todas.filter((x) => x.dia === d).map((x) => x.a);
     if (!l.length) continue;
-    const cuantas = l.length === 1 ? '1 tarea' : l.length + ' tareas';
-    out.push({ id: 'dia-' + d + '-m', h: HORAS[0][0], m: HORAS[0][1], dias: [diaSemana(d)], titulo: 'Para hoy: ' + cuantas,
-      texto: (titulos(l) + '. Mirá si alguien ya se encargó y dejá tu respuesta.').slice(0, 240), ruta: 'hoy.html' });
+    // A la mañana no suena lo que ya tomó otra persona; a la tarde sí, si nadie lo contestó.
+    const lm = l.filter((x) => turnoDe(x, uid) < 2), cuantas = lm.length === 1 ? '1 tarea' : lm.length + ' tareas';
+    if (lm.length) out.push({ id: 'dia-' + d + '-m', h: HORAS[0][0], m: HORAS[0][1], dias: [diaSemana(d)], titulo: 'Para hoy: ' + cuantas,
+      texto: (titulos(lm) + '. Elegí de cuál te encargás o dejá tu respuesta.').slice(0, 240), ruta: 'hoy.html' });
     out.push({ id: 'dia-' + d + '-t', h: HORAS[1][0], m: HORAS[1][1], dias: [diaSemana(d)], titulo: '¿Quedó algo sin responder?',
       texto: ('Hoy tocaba: ' + titulos(l) + '. Si falta una respuesta, dejala: hecha, no hace falta o queda para mañana.').slice(0, 240), ruta: 'hoy.html' });
   }

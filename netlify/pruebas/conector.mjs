@@ -19,7 +19,7 @@ const ofreceCore = lista("Core"), ofreceCV2 = lista("CV2");
 prueba("dice su contrato: conector-1", () => assert.match(con, /export const CONTRATO = 'conector-1';/));
 prueba("ofrece lo que usa Tiempos hoy", () => {
   for (const n of ["consultaActividades", "limpiezaLatente", "iniciar", "finalizar", "tildar",
-    "itemsDeCompra", "compradosDe", "tildarCompra", "quitarComprados", "responderDia", "anotarCompra", "anotarDetalle", "crear", "sePuedeMover", "cambiarDia"]) assert.ok(ofreceCore.includes(n), n);
+    "itemsDeCompra", "compradosDe", "tildarCompra", "quitarComprados", "responderDia", "anotarCompra", "anotarDetalle", "crear", "sePuedeMover", "cambiarDia", "encargarse"]) assert.ok(ofreceCore.includes(n), n);
   for (const n of ["subirImagen", "comprimirImagen", "NETLIFY"]) assert.ok(ofreceCV2.includes(n), n);
 });
 prueba("cada cosa del motor que ofrece existe en actividades-core.js", () => {
