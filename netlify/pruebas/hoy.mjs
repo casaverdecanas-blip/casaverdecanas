@@ -58,6 +58,7 @@ prueba("una carpeta con tareas sin terminar no se tilda, «Tareas» abre la list
 prueba("el teléfono avisa a la mañana y a la tarde, sólo los días con algo, y abre hoy.html", () => {
   const g = agendaDelDia(A, "ana", HOY);
   assert.deepEqual(g.map((x) => [x.id, x.h, x.dias[0]]), [["dia-2026-12-23-m", 9, 3], ["dia-2026-12-23-t", 18, 3], ["dia-2026-12-24-m", 9, 4], ["dia-2026-12-24-t", 18, 4]]);
+  assert.deepEqual(g.map((x) => x.dia), ["2026-12-23", "2026-12-23", "2026-12-24", "2026-12-24"], "con su día: la APK no lo repite la semana que viene");
   assert.equal(g[0].titulo, "Para hoy: 5 tareas"); assert.match(g[0].texto, /Barrer el patio, Limpieza Loft.* y 1 más\. Elegí de cuál te encargás/);
   assert.ok(g.every((x) => x.ruta === "hoy.html" && x.texto.length <= 240 && x.titulo.length <= 80));
   assert.deepEqual(agendaDelDia([], "ana", HOY), []); assert.equal(sumar("2026-12-31", 1), "2027-01-01");

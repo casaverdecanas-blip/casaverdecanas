@@ -63,6 +63,9 @@ prueba("cada cosa de Detalle existe", () => { for (const n of lista("Detalle")) 
   prueba("  el MEI se escucha y la cuenta es la de mei-core; se puede dejar de escuchar", () => { assert.equal(antes, null); assert.equal(r.r.acumulado, 400); assert.equal(r.r.restante, 600); assert.equal(r.r.enCamino, 50); assert.equal(D.dejo, 2); });
 }
 prueba("la app de Casa Verde se calla ANTES de programar nada cuando avisa Timón", () => { const a = leer("avisos-app.js"); assert.ok(a.indexOf("avisaTimon(eu.data()") > 0 && a.indexOf("avisaTimon(eu.data()") < a.indexOf("agendaDelDia(actividades, u.uid")); });
+prueba("y se calla en cualquier pantalla: lo mira la puerta por la que entran todas, sin frenarla; al salir no quedan alarmas", () => {
+  const n = leer("nucleo.js"), puerta = n.slice(n.indexOf("CV2.verificarAuth = "), n.indexOf("CV2._salirLimpio = ")); assert.match(puerta, /if \(window\.CasaNativa\) import\('\.\/avisos-app\.js'\)\.then\(\(m\) => m\.callarSiTimon\(fbUser\.uid, CV2\.hoyISO\(\)\)\)\.catch/);
+  assert.match(leer("avisos-app.js"), /export async function callarSiTimon[\s\S]*?N\.agendar\('\[\]'\);\s*return true;/); assert.match(n, /window\.CasaNativa\.vaciar\(\)/); });
 prueba("sólo importa archivos de Casa Verde, y en diferido", () => {
   assert.doesNotMatch(con, /^import /m);
   const imps = [...con.matchAll(/import\('([^']+)'\)/g)].map((m) => m[1]).sort();

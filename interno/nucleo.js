@@ -122,6 +122,8 @@ CV2.verificarAuth = async function () {
         if (guardia) clearTimeout(guardia);
         if (quitar) { try { quitar(); } catch { /* ya cortada */ } }
         if (CV2.usuario.rol === 'admin') CV2._listonAdmin();
+        // En la APK: si a esta persona le avisa Timón, las alarmas de esta app se borran en cualquier pantalla (27-dic-2026: llegaban dobles).
+        if (window.CasaNativa) import('./avisos-app.js').then((m) => m.callarSiTimon(fbUser.uid, CV2.hoyISO())).catch((e) => console.warn('avisos-app', e));
         resolver(CV2.usuario);
       } catch (e) {
         // §3.9: el catch de auth NO redirige en silencio. El código viaja
@@ -280,6 +282,7 @@ CV2._refrescarAvatar = function () {
 };
 
 CV2.cerrarSesion = async function () {
+  try { if (window.CasaNativa && window.CasaNativa.vaciar) window.CasaNativa.vaciar(); } catch { /* una APK de antes */ }   // los avisos de quien sale no quedan sonando en ese teléfono
   await CV2._salirLimpio();
   try {
     await Promise.race([

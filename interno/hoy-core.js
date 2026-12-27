@@ -1,4 +1,4 @@
-// hoy-core.js — «Tareas de hoy»: qué se espera para hoy y qué se contestó. Sello: hoy-core-3 (27-dic-2026): por lugar y lo hecho antes de tiempo. hoy-core-2 (26-dic-2026): quién se encarga.
+// hoy-core.js — «Tareas de hoy»: qué se espera para hoy y qué se contestó. Sello: hoy-core-4 (27-dic-2026): cada aviso dice su día y no se repite. hoy-core-3 (27-dic-2026): por lugar y lo hecho antes de tiempo. hoy-core-2 (26-dic-2026): quién se encarga.
 // Puro: sin Firebase ni DOM (lo usan interno/hoy.html, interno/avisos-app.js, el Inicio y el banco netlify/pruebas/hoy.mjs).
 //
 // Mauro, 23-dic-2026: «Tiene que haber un recordatorio para las tareas que se esperan ser realizadas ese día. Se hace la notificación en
@@ -115,7 +115,8 @@ export const puedeEsperar = (it, hoy) => !(it.fase === 'entrada' && it.fechaVenc
 const titulos = (l) => { const t = l.slice(0, 4).map((x) => String(x.titulo || '').trim()).filter(Boolean).join(', '); return l.length > 4 ? t + ' y ' + (l.length - 4) + ' más' : t; };
 
 /** Los avisos del teléfono para los próximos 7 días (CasaNativa.agendar): uno a la mañana y uno a la tarde, sólo los días con algo.
-    Las alarmas del teléfono se repiten por día de la semana, y la agenda se rehace entera cada vez que se abre la app. */
+    La agenda se rehace entera cada vez que se abre la app. Con `dia` suena ese día y nunca más (hoy-core-4, 27-dic-2026); una APK de antes
+    no lo mira y repite por día de la semana. */
 export function agendaDelDia(actividades, uid, hoy) {
   const out = [], hoySin = sinResponder(actividades, uid, hoy), todas = esperadas(actividades, uid);
   for (let i = 0; i < DIAS_AGENDA; i++) {
@@ -124,9 +125,9 @@ export function agendaDelDia(actividades, uid, hoy) {
     if (!l.length) continue;
     // A la mañana no suena lo que ya tomó otra persona; a la tarde sí, si nadie lo contestó.
     const lm = l.filter((x) => turnoDe(x, uid) < 2), cuantas = lm.length === 1 ? '1 tarea' : lm.length + ' tareas';
-    if (lm.length) out.push({ id: 'dia-' + d + '-m', h: HORAS[0][0], m: HORAS[0][1], dias: [diaSemana(d)], titulo: 'Para hoy: ' + cuantas,
+    if (lm.length) out.push({ id: 'dia-' + d + '-m', h: HORAS[0][0], m: HORAS[0][1], dias: [diaSemana(d)], dia: d, titulo: 'Para hoy: ' + cuantas,
       texto: (titulos(lm) + '. Elegí de cuál te encargás o dejá tu respuesta.').slice(0, 240), ruta: 'hoy.html' });
-    out.push({ id: 'dia-' + d + '-t', h: HORAS[1][0], m: HORAS[1][1], dias: [diaSemana(d)], titulo: '¿Quedó algo sin responder?',
+    out.push({ id: 'dia-' + d + '-t', h: HORAS[1][0], m: HORAS[1][1], dias: [diaSemana(d)], dia: d, titulo: '¿Quedó algo sin responder?',
       texto: ('Hoy tocaba: ' + titulos(l) + '. Si falta una respuesta, dejala: hecha, no hace falta o queda para mañana.').slice(0, 240), ruta: 'hoy.html' });
   }
   return out;
