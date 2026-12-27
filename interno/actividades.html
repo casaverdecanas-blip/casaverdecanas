@@ -182,6 +182,8 @@
   .btn-peligro { background: var(--rojo); border-color: var(--rojo); color: #fff; }
   .a-hoy { display:flex; align-items:center; gap:12px; margin:12px 0; padding:12px 14px; border-radius:var(--radio); background:var(--verde); color:#fff; text-decoration:none; }
   .a-hoy > span:nth-child(2) { flex:1; min-width:0; } .a-hoy small { display:block; font-size:.84rem; }
+  .cv-nodo-tit small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+  .arb-hechas { margin-top:14px; } .arb-hechas summary { min-height:44px; display:flex; align-items:center; font-weight:600; cursor:pointer; }
   #dAdentro p { margin:14px 0 8px; } #dAdentro .btn { text-decoration:none; width:100%; justify-content:center; min-height:48px; }
   .d-adentro { margin-top:10px; border-top:1px solid var(--linea); }
   .d-adentro button { display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; min-height:46px; padding:6px 2px; border:0; border-bottom:1px solid var(--linea); background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
@@ -784,6 +786,8 @@ function renderCompras(cont) {
   cont.innerHTML = h;
 }
 
+let verHechas = false;
+window.verTerminadas = (si) => { verHechas = si; };
 function render() {
   if (D.escribiendo()) return;   // no se le borra a quien está escribiendo un detalle: se redibuja al salir del cuadro
   renderBanner();
@@ -806,7 +810,10 @@ function render() {
     cont.innerHTML = `<div class="vacio">Todavía no hay proyectos.<br>Creá el primero con el botón <b>Proyecto</b>.</div>`;
     return;
   }
-  const html = roots.filter(visible).map(nodoHTML).join('');
+  // Lo terminado va aparte y plegado: tapaba lo que hay que hacer (27-dic-2026).
+  const vis = roots.filter(visible), hechas = vis.filter((id) => byId[id].hecho);
+  const html = vis.filter((id) => !byId[id].hecho).map(nodoHTML).join('')
+    + (hechas.length ? '<details class="arb-hechas"' + (verHechas ? ' open' : '') + ' ontoggle="verTerminadas(this.open)"><summary>Terminadas (' + hechas.length + ')</summary>' + hechas.map(nodoHTML).join('') + '</details>' : '');
   cont.innerHTML = html || `<div class="vacio">Nada para mostrar con este filtro.</div>`;
 }
 
