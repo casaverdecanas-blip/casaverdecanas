@@ -50,9 +50,10 @@ prueba("por lugar, sin preguntar por la carpeta, y lo hecho antes de tiempo tamb
   assert.ok(sinResponder(B.map((x) => (x.id === "k1" ? { ...x, hecho: true } : x)), "ana", HOY).some((x) => x.id === "k"), "terminado lo de adentro, se pregunta por la carpeta");
   assert.equal(enUnaLinea({ detalle: "TITULO\n\nBarrer los bordes" }), "Barrer los bordes");
 });
-prueba("una carpeta con tareas sin terminar no se tilda, y desde Actividades se llega a la lista de hoy", () => {
+prueba("una carpeta con tareas sin terminar no se tilda, «Tareas» abre la lista de hoy y de ahí se va a editar", () => {
   assert.ok(tieneAdentro("m", [{ id: "l", parentId: "m" }]) && !tieneAdentro("m", [{ id: "l", parentId: "m", hecho: true }]));
-  const a = leer("actividades.html"); assert.match(a, /!miCrono && !carpeta \?/); assert.match(a, /id="aHoy" href="\.\/hoy\.html"/);
+  const a = leer("actividades.html"); assert.match(a, /!miCrono && !carpeta \?/); assert.match(a, /id="volver" href="\.\/hoy\.html"/); assert.match(leer("hoy.html"), /class="editar" href="\.\/actividades\.html/);
+  assert.match(leer("nucleo.js"), /id: 'hoy', label: 'Tareas de hoy', corto: 'Tareas', href: '\.\/hoy\.html'[^}]*grupo: 'directo'/);
 });
 prueba("el teléfono avisa a la mañana y a la tarde, sólo los días con algo, y abre hoy.html", () => {
   const g = agendaDelDia(A, "ana", HOY);

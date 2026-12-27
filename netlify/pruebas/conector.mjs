@@ -54,7 +54,7 @@ prueba("cada cosa de Detalle existe", () => { for (const n of lista("Detalle")) 
     assert.match(leer("firestore.rules"), /function puedeMei\(\) \{\s*return tiene\('mei'\) \|\| tiene\('finanzas'\);/); });
   prueba("  las pantallas de cada persona salen del menú, con su permiso; lo que ya está en Timón no se repite", () => {
     const ids = (p) => Q.para(CV2, p).flatMap((g) => g.paginas.map((x) => x.id)), nadie = ids({}), e = ids({ permisos: { reservas: true, mei: true, contenido: true } }), a = ids({ rol: "admin" });
-    assert.ok(nadie.includes("calendario") && !nadie.includes("reservas") && !nadie.includes("usuarios")); assert.ok(e.includes("reservas") && e.includes("tarifas") && !e.includes("fiscal") && !e.includes("usuarios")); assert.ok(a.includes("usuarios"));
+    assert.ok(nadie.includes("actividades") && nadie.includes("recorridos"), "editar las tareas y los recorridos siguen en Timón"); assert.ok(nadie.includes("calendario") && !nadie.includes("reservas") && !nadie.includes("usuarios")); assert.ok(e.includes("reservas") && e.includes("tarifas") && !e.includes("fiscal") && !e.includes("usuarios")); assert.ok(a.includes("usuarios"));
     for (const n of ["mei", "hoy", "agenda", "inicio", "traducir"]) assert.ok(!a.includes(n), n); assert.ok(Q.para(CV2, {}).every((g) => g.nombre && g.paginas.every((x) => /^[a-z-]+\.html$/.test(x.href)))); });
   const D = {}; const mod = { db: 0, doc: (_, c, i) => c + "/" + i, collection: (_, c) => c, where: (...x) => x, query: (c, ...w) => ({ c, w }), onSnapshot: (q, f) => { D[q.c || q] = f; return () => { D.dejo = (D.dejo || 0) + 1; }; } };
   let r = null; const dejar = Q.escuchar(mod, "2026", "2026-12-26", (x) => { r = x; });

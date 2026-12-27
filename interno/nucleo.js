@@ -425,15 +425,16 @@ CV2.PASOS_FISCALES = [
 CV2.NAV = [
   // ── La barra de abajo: lo de todos los días. ──
   { id: 'inicio', label: 'Inicio', corto: 'Inicio', href: './index.html', icono: 'home', permiso: null, grupo: 'directo' },
-  { id: 'actividades', label: 'Actividades', corto: 'Tareas', href: './actividades.html', icono: 'checklist', permiso: null, grupo: 'directo' },
+  // 27-dic (Mauro): «Tareas» abre lo de hoy, para marcar; el árbol de actividades es para editar y ordenar, y se entra por el lápiz de esa pantalla.
+  { id: 'hoy', label: 'Tareas de hoy', corto: 'Tareas', href: './hoy.html', icono: 'checklist', permiso: null, grupo: 'directo', puerta: 'hoy' },
+  { id: 'actividades', label: 'Editar las tareas', href: './actividades.html', icono: 'edit', permiso: null, grupo: 'directo', dentroDe: 'hoy' },
   { id: 'calendario', label: 'Disponibilidad', corto: 'Disponibilidad', href: './calendario.html', icono: 'calendar_month', permiso: null, grupo: 'directo', destacado: true },
   // El calendario muestra la DISPONIBILIDAD de las cabañas (sale de las reservas) y Agenda el TRABAJO de cada uno (sale de las
   // actividades): dos cosas con el mismo nombre no se distinguen. Es la herramienta que más se usa (Mauro): va al medio y resaltada (`destacado`).
   { id: 'agenda', label: 'Agenda', corto: 'Agenda', href: './agenda.html', icono: 'event_note', permiso: null, grupo: 'directo' },
 
   // ── Hoy ── avisos fijos con hora y pedidos entre personas; llegan al teléfono desde la APK.
-  // 23-dic: las tareas que se esperan para hoy, con respuesta obligada (hecha / no hace falta / mañana).
-  { id: 'hoy', label: 'Tareas de hoy', href: './hoy.html', icono: 'today', permiso: null, grupo: 'hoy', puerta: 'hoy' },
+  // Es la segunda pestaña de «Tareas» (la barra de abajo).
   { id: 'recorridos', label: 'Recorridos y pedidos', href: './recorridos.html', icono: 'directions_walk', permiso: null, grupo: 'hoy', puerta: 'hoy' },
 
   // ── Consultas ── UNA puerta con tres pestañas (CV2.PUERTAS): lo que alguien preguntó, venga de donde venga.
@@ -498,7 +499,7 @@ CV2.GRUPOS = [
 
 // Pantallas que se abren por un mismo acceso. Las pestañas son las del NAV con esa `puerta`, en su orden y con su permiso.
 CV2.PUERTAS = {
-  hoy: { label: 'Tareas de hoy y avisos', icono: 'today' },
+  hoy: { label: 'Tareas', icono: 'checklist' },
   consultas: { label: 'Consultas', icono: 'forum' },
   cabanas: { label: 'Las cabañas', icono: 'cottage' },
   pagos: { label: 'Dinero y pagos', icono: 'savings' },
@@ -810,7 +811,7 @@ CV2.renderNav = function (activo) {
     : CV2.esc(iniciales);
 
   const tab = (it) =>
-    '<a class="cv-tab ' + (it.id === activo ? 'activo' : '') + (it.destacado ? ' destacado' : '') + '" data-id="' + it.id + '"'
+    '<a class="cv-tab ' + (esActivo(it) ? 'activo' : '') + (it.destacado ? ' destacado' : '') + '" data-id="' + it.id + '"'
     + ' href="' + it.href + '">'
     + '<span class="material-icons">' + it.icono + '</span>' + CV2.esc(it.corto || it.label)
     + '</a>';

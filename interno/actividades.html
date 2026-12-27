@@ -180,8 +180,6 @@
   .pap-acc { display: flex; gap: 8px; justify-content: flex-end; margin-top: 9px; }
   .pap-acc .btn { font-size: .82rem; }
   .btn-peligro { background: var(--rojo); border-color: var(--rojo); color: #fff; }
-  .a-hoy { display:flex; align-items:center; gap:12px; margin:12px 0; padding:12px 14px; border-radius:var(--radio); background:var(--verde); color:#fff; text-decoration:none; }
-  .a-hoy > span:nth-child(2) { flex:1; min-width:0; } .a-hoy small { display:block; font-size:.84rem; }
   .cv-nodo-tit small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
   .arb-hechas { margin-top:14px; } .arb-hechas summary { min-height:44px; display:flex; align-items:center; font-weight:600; cursor:pointer; }
   #dAdentro p { margin:14px 0 8px; } #dAdentro .btn { text-decoration:none; width:100%; justify-content:center; min-height:48px; }
@@ -196,11 +194,11 @@
 <div class="contenedor">
   <!-- Esta pantalla es destino de Cobros, Horas, Sesiones y Dinero: si no
        hubiera con qué volver, cada consulta terminaría en un callejón. -->
-  <a class="cv-volver oculto" id="volver">
-    <span class="material-icons">arrow_back</span> Volver
+  <a class="cv-volver" id="volver" href="./hoy.html">
+    <span class="material-icons">arrow_back</span> <span id="volverA">Tareas de hoy</span>
   </a>
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-    <h1 style="margin-right:auto;">Actividades</h1>
+    <h1 style="margin-right:auto;">Editar las tareas</h1>
     <!-- Solo aparece si el administrador tiene algo esperando en la papelera:
          un botón que casi siempre está vacío es ruido en una pantalla de
          teléfono. -->
@@ -214,8 +212,6 @@
   </div>
 
   <div id="bannerCrono"></div>
-  <!-- 27-dic-2026: acá se ORGANIZA; lo hecho se marca en «Tareas de hoy». Sin esta puerta, quien entraba por «Tareas» no encontraba dónde. -->
-  <a class="a-hoy" id="aHoy" href="./hoy.html"><span class="material-icons">checklist_rtl</span><span><b>Marcar lo que se hizo hoy</b><small id="aHoyN">Abrir la lista de hoy</small></span><span class="material-icons">chevron_right</span></a>
 
   <div class="filtros" id="filtros">
     <button class="fchip activo" data-f="todas">Todas</button>
@@ -481,7 +477,7 @@ import { CV2 } from './nucleo.js';
 import { Core } from './actividades-core.js';
 import { datosDe, textoDe } from './detalle-core.js';
 import { detallador, botonEncargarse } from './detalle-vista.js';
-import { sinResponder, tieneAdentro } from './hoy-core.js';
+import { tieneAdentro } from './hoy-core.js';
 import { textoEncargados } from './hoy-core.js';
 
 CV2.registrarSW();
@@ -533,7 +529,7 @@ let volverAgenda = _q.get('volver') === 'agenda';
 // Dinero a mirar de qué se trataba una actividad. No pisa lo de la Agenda:
 // aquello manda 'volver=agenda' —un literal, no una dirección— y
 // CV2.botonVolver solo acepta valores terminados en .html, así que lo ignora.
-CV2.botonVolver($('volver'));
+if (CV2.botonVolver($('volver')) && CV2.pedido().volver !== 'hoy.html') $('volverA').textContent = 'Volver';
 // Se enciende cuando esta página abrió el formulario POR PEDIDO de la Agenda
 // —a crear o a editar—. Solo entonces cerrarlo devuelve allá: si alguien
 // después abre otra actividad por su cuenta, cerrar esa no lo saca de acá.
@@ -671,8 +667,6 @@ function visible(id) {
 
 // ═══ Render ═══════════════════════════════════════════════
 function renderBanner() {
-  const n = sinResponder(Object.values(byId), u.uid, CV2.hoyISO()).length;
-  $('aHoyN').textContent = n === 0 ? 'Todo respondido por hoy' : n === 1 ? 'Falta marcar 1 tarea' : 'Faltan marcar ' + n + ' tareas';
   const b = $('bannerCrono');
   if (!crono) { b.innerHTML = ''; return; }
   const it = byId[crono.actId];

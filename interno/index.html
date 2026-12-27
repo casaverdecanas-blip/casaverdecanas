@@ -337,8 +337,8 @@ const hoyItems = vencidas.map((a) => ({
   tono: x.atraso === 0 ? 'aviso' : 'urgente', href: aActividad(x.a), act: x.a.id
 })));
 
-agregar('actividades', 'Necesitan atención hoy', 'checklist', './actividades.html',
-  recortar(hoyItems, 8, './actividades.html'));
+agregar('hoy', 'Necesitan atención hoy', 'checklist', './hoy.html',
+  recortar(hoyItems, 8, './hoy.html'));
 
 // ── 1a² · Pendientes del equipo (22-dic-2026) ─────────────────
 // Mauro: «ordenar los pendientes y marcar quién realiza cada tarea… una lista de pendientes que aparezca en la primera

@@ -28,10 +28,11 @@ export function escuchar(mod, anio, hoy, cb, mal = () => {}) {
 
 /* Lo que Timón ya trae en sus propias pantallas, o que es de la app de Casa Verde misma, no se ofrece otra vez. */
 const DE_TIMON = ['inicio', 'agenda', 'hoy', 'mei', 'avisos'];
+// Editar las tareas cuelga de «Tareas de hoy», que en Timón no se ofrece: por eso va igual.
 /** Las pantallas del panel que le tocan a esta persona, por sección: [{ nombre, paginas: [{ id, nombre, href }] }]. */
 export function para(CV2, perfil) {
   const ve = (it) => (it.soloAdmin ? (perfil || {}).rol === 'admin' : !it.permiso || tiene(perfil, [].concat(it.permiso)));
-  const suyas = CV2.NAV.filter((it) => ve(it) && !it.dentroDe && !DE_TIMON.includes(it.id));
+  const suyas = CV2.NAV.filter((it) => ve(it) && (!it.dentroDe || it.id === 'actividades') && !DE_TIMON.includes(it.id));
   return [{ id: 'directo', label: 'En Casa Verde' }, ...CV2.GRUPOS].map((g) => ({ nombre: g.label,
     paginas: suyas.filter((it) => it.grupo === g.id).map((it) => ({ id: it.id, nombre: it.label, href: it.href.replace(/^\.\//, '') })) })).filter((g) => g.paginas.length);
 }
