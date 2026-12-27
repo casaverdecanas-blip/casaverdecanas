@@ -1,4 +1,4 @@
-// hoy-core.js — «Tareas de hoy»: qué se espera para hoy y qué se contestó. Sello: hoy-core-2 (26-dic-2026): quién se encarga.
+// hoy-core.js — «Tareas de hoy»: qué se espera para hoy y qué se contestó. Sello: hoy-core-3 (27-dic-2026): por lugar y lo hecho antes de tiempo. hoy-core-2 (26-dic-2026): quién se encarga.
 // Puro: sin Firebase ni DOM (lo usan interno/hoy.html, interno/avisos-app.js, el Inicio y el banco netlify/pruebas/hoy.mjs).
 //
 // Mauro, 23-dic-2026: «Tiene que haber un recordatorio para las tareas que se esperan ser realizadas ese día. Se hace la notificación en
@@ -53,9 +53,42 @@ export function vivas(actividades, uid) {
   return (actividades || []).filter((a) => viva(a) && mia(a));
 }
 
+// hoy-core-3 (27-dic-2026, Mauro: «que sean más claras para Florencia… ¿dónde se abre el listado de tareas a hacer para marcar?»).
+/** Lo que tiene día: [{ a, dia }]. Una carpeta con tareas adentro que esperan respuesta no se pregunta: se contestan las de adentro. */
+export function esperadas(actividades, uid) {
+  const l = vivas(actividades, uid).map((a) => ({ a, dia: diaEsperado(a) })).filter((x) => x.dia), padres = new Set(l.map((x) => x.a.parentId).filter(Boolean));
+  return l.filter((x) => !padres.has(x.a.id));
+}
+
+/** ¿Tiene adentro algo sin terminar? Cerrarla sacaría todo eso de la vista. */
+export const tieneAdentro = (id, actividades) => (actividades || []).some((a) => a.parentId === id && !a.hecho && !a.eliminado);
+
+/** Las tareas por lugar, en el orden de la casa: lo que se repite, las limpiezas de reservas y el resto. [{ id, nombre, tareas }] */
+export function porLugar(tareas, actividades) {
+  const by = new Map((actividades || []).map((a) => [a.id, a])), g = new Map();
+  for (const t of tareas) {
+    const deReserva = !!(t.reservaId && t.fase), id = deReserva ? 'reservas' : t.parentId && by.has(t.parentId) ? t.parentId : 'otras';
+    if (!g.has(id)) g.set(id, { id, nombre: id === 'reservas' ? 'Cabañas y huéspedes' : id === 'otras' ? 'Otras' : String(by.get(id).titulo || 'Otras'), tareas: [] });
+    g.get(id).tareas.push(t);
+  }
+  const peso = (x) => (x.id === 'reservas' ? 1 : x.tareas.some((t) => Number(t.recurrenciaDias) > 0) ? 0 : 2);
+  return [...g.values()].sort((a, b) => peso(a) - peso(b) || a.nombre.localeCompare(b.nombre));
+}
+
+/** Lo que se repite y todavía no tocaba, por si alguien lo hizo antes: se marca igual y la próxima vez se cuenta desde hoy. */
+export const antesDeTiempo = (actividades, uid, hoy) => esperadas(actividades, uid)
+  .filter(({ a, dia }) => dia > hoy && Number(a.recurrenciaDias) > 0 && a.respuestaDia?.dia !== hoy).map(({ a, dia }) => ({ ...a, dia }))
+  .sort((x, y) => String(x.titulo).localeCompare(String(y.titulo)));
+
+/** El primer renglón del detalle que explica algo (los títulos en mayúsculas no). */
+export function enUnaLinea(it, tope = 110) {
+  const l = String(it?.detalle || '').split('\n').map((x) => x.trim()).find((x) => x && x !== x.toUpperCase()) || '';
+  return l.length > tope ? l.slice(0, tope).replace(/\s+\S*$/, '') + '…' : l;
+}
+
 /** Lo que se espera para `hoy` y nadie contestó todavía (lo atrasado sigue apareciendo hasta que alguien conteste). */
 export function sinResponder(actividades, uid, hoy) {
-  return vivas(actividades, uid).map((a) => ({ a, dia: diaEsperado(a) })).filter((x) => x.dia && x.dia <= hoy)
+  return esperadas(actividades, uid).filter((x) => x.dia <= hoy)
     .sort((x, y) => x.dia.localeCompare(y.dia) || String(x.a.titulo).localeCompare(String(y.a.titulo)))
     .map(({ a, dia }) => ({ ...a, dia, atraso: Math.round((Date.parse(hoy) - Date.parse(dia)) / 864e5) }));
 }
@@ -84,7 +117,7 @@ const titulos = (l) => { const t = l.slice(0, 4).map((x) => String(x.titulo || '
 /** Los avisos del teléfono para los próximos 7 días (CasaNativa.agendar): uno a la mañana y uno a la tarde, sólo los días con algo.
     Las alarmas del teléfono se repiten por día de la semana, y la agenda se rehace entera cada vez que se abre la app. */
 export function agendaDelDia(actividades, uid, hoy) {
-  const out = [], hoySin = sinResponder(actividades, uid, hoy), todas = vivas(actividades, uid).map((a) => ({ a, dia: diaEsperado(a) }));
+  const out = [], hoySin = sinResponder(actividades, uid, hoy), todas = esperadas(actividades, uid);
   for (let i = 0; i < DIAS_AGENDA; i++) {
     const d = sumar(hoy, i);
     const l = i === 0 ? hoySin : todas.filter((x) => x.dia === d).map((x) => x.a);

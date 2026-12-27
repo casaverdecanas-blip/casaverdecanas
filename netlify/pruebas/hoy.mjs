@@ -2,7 +2,7 @@
 // Lo que importa (23-dic-2026): cada tarea esperada para hoy queda a la vista hasta que ALGUIEN contesta, y el teléfono avisa sólo los días con algo.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { textoEncargados, turnoDe, diaEsperado, vivas, sinResponder, respondidas, textoRespuesta, puedeEsperar, agendaDelDia, sumar } from "../../interno/hoy-core.js";
+import { textoEncargados, turnoDe, diaEsperado, vivas, sinResponder, respondidas, textoRespuesta, puedeEsperar, agendaDelDia, sumar, porLugar, antesDeTiempo, tieneAdentro, enUnaLinea } from "../../interno/hoy-core.js";
 const leer = (r) => fs.readFileSync(new URL("../../interno/" + r, import.meta.url), "utf8");
 let pasadas = 0, fallidas = 0;
 const prueba = (n, f) => { try { f(); pasadas++; console.log("  ✓ " + n); } catch (e) { fallidas++; console.log("  ✗ " + n + "\n      " + e.message); } };
@@ -40,6 +40,19 @@ prueba("lo respondido hoy se ve con quién lo hizo y quién lo dijo", () => {
   assert.equal(textoRespuesta(B[0].respuestaDia), "La hizo Beto · lo dijo Ana");
   assert.equal(textoRespuesta(B[1].respuestaDia), "No hace falta · lo dijo Ana · «llovió»");
   assert.equal(textoRespuesta({ estado: "hecha", nombre: "Ana", quien: "Ana" }), "La hizo Ana");
+});
+prueba("por lugar, sin preguntar por la carpeta, y lo hecho antes de tiempo también se puede marcar", () => {
+  const B = [{ id: "m", titulo: "Piscina" }, { id: "l", titulo: "Limpiar", parentId: "m", recurrenciaDias: 1, fechaInicio: HOY }, { id: "c", titulo: "Cloro", parentId: "m", recurrenciaDias: 3, fechaInicio: "2026-12-25" },
+    { id: "k", titulo: "Carteles", fechaVencimiento: HOY }, { id: "k1", titulo: "Cartel 1", parentId: "k", fechaVencimiento: HOY }, { id: "r", titulo: "Limpieza Loft", reservaId: "R", fase: "entrada", fechaInicio: HOY }];
+  const f = sinResponder(B, "ana", HOY); assert.deepEqual(f.map((x) => x.id).sort(), ["k1", "l", "r"]);
+  assert.deepEqual(porLugar(f, B).map((g) => [g.nombre, g.tareas.length]), [["Piscina", 1], ["Cabañas y huéspedes", 1], ["Carteles", 1]]);
+  assert.deepEqual(antesDeTiempo(B, "ana", HOY).map((x) => x.id), ["c"]);
+  assert.ok(sinResponder(B.map((x) => (x.id === "k1" ? { ...x, hecho: true } : x)), "ana", HOY).some((x) => x.id === "k"), "terminado lo de adentro, se pregunta por la carpeta");
+  assert.equal(enUnaLinea({ detalle: "TITULO\n\nBarrer los bordes" }), "Barrer los bordes");
+});
+prueba("una carpeta con tareas sin terminar no se tilda, y desde Actividades se llega a la lista de hoy", () => {
+  assert.ok(tieneAdentro("m", [{ id: "l", parentId: "m" }]) && !tieneAdentro("m", [{ id: "l", parentId: "m", hecho: true }]));
+  const a = leer("actividades.html"); assert.match(a, /!miCrono && !carpeta \?/); assert.match(a, /id="aHoy" href="\.\/hoy\.html"/);
 });
 prueba("el teléfono avisa a la mañana y a la tarde, sólo los días con algo, y abre hoy.html", () => {
   const g = agendaDelDia(A, "ana", HOY);

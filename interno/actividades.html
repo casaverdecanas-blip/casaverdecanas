@@ -180,6 +180,11 @@
   .pap-acc { display: flex; gap: 8px; justify-content: flex-end; margin-top: 9px; }
   .pap-acc .btn { font-size: .82rem; }
   .btn-peligro { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+  .a-hoy { display:flex; align-items:center; gap:12px; margin:12px 0; padding:12px 14px; border-radius:var(--radio); background:var(--verde); color:#fff; text-decoration:none; }
+  .a-hoy > span:nth-child(2) { flex:1; min-width:0; } .a-hoy small { display:block; font-size:.84rem; }
+  #dAdentro p { margin:14px 0 8px; } #dAdentro .btn { text-decoration:none; width:100%; justify-content:center; min-height:48px; }
+  .d-adentro { margin-top:10px; border-top:1px solid var(--linea); }
+  .d-adentro button { display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; min-height:46px; padding:6px 2px; border:0; border-bottom:1px solid var(--linea); background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -207,6 +212,8 @@
   </div>
 
   <div id="bannerCrono"></div>
+  <!-- 27-dic-2026: acá se ORGANIZA; lo hecho se marca en «Tareas de hoy». Sin esta puerta, quien entraba por «Tareas» no encontraba dónde. -->
+  <a class="a-hoy" id="aHoy" href="./hoy.html"><span class="material-icons">checklist_rtl</span><span><b>Marcar lo que se hizo hoy</b><small id="aHoyN">Abrir la lista de hoy</small></span><span class="material-icons">chevron_right</span></a>
 
   <div class="filtros" id="filtros">
     <button class="fchip activo" data-f="todas">Todas</button>
@@ -358,6 +365,7 @@
     <div id="dChips" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;"></div>
     <div id="dReserva"></div>
     <div id="dCompra"></div>
+    <div id="dAdentro"></div>
     <div id="dAcciones" class="acciones" style="margin-top:12px;"></div>
   </div>
 </dialog>
@@ -471,6 +479,7 @@ import { CV2 } from './nucleo.js';
 import { Core } from './actividades-core.js';
 import { datosDe, textoDe } from './detalle-core.js';
 import { detallador, botonEncargarse } from './detalle-vista.js';
+import { sinResponder, tieneAdentro } from './hoy-core.js';
 import { textoEncargados } from './hoy-core.js';
 
 CV2.registrarSW();
@@ -660,6 +669,8 @@ function visible(id) {
 
 // ═══ Render ═══════════════════════════════════════════════
 function renderBanner() {
+  const n = sinResponder(Object.values(byId), u.uid, CV2.hoyISO()).length;
+  $('aHoyN').textContent = n === 0 ? 'Todo respondido por hoy' : n === 1 ? 'Falta marcar 1 tarea' : 'Faltan marcar ' + n + ' tareas';
   const b = $('bannerCrono');
   if (!crono) { b.innerHTML = ''; return; }
   const it = byId[crono.actId];
@@ -1021,6 +1032,7 @@ function faltaControlEntrada(it) {
 
 window.realizada = async (id) => {
   const it = byId[id];
+  if (tieneAdentro(id, Object.values(byId))) { CV2.toast('Es una carpeta con tareas sin terminar: marcá cada una.', 'error'); return; }
   if (faltaControlEntrada(it)) return;
   try {
     const r = await Core.tildar(id, u);
@@ -1097,11 +1109,18 @@ window.abrirDetalle = (id) => {
 
   $('dCompra').innerHTML = it.esCompra ? listaCompraHTML(it) : '';
 
+  // Una carpeta con cosas sin terminar no se tilda: cerrarla sacaba de la vista todo lo de adentro (27-dic-2026). Se marca cada tarea.
+  const carpeta = !it.hecho && tieneAdentro(id, Object.values(byId));
+  $('dAdentro').innerHTML = !carpeta ? '' : '<p>Esto es una carpeta. Lo que se hizo se marca en cada tarea:</p>'
+    + '<a class="btn btn-primario" href="./hoy.html?l=' + encodeURIComponent(id) + '"><span class="material-icons">checklist_rtl</span> Marcar lo que se hizo hoy</a>'
+    + '<div class="d-adentro">' + (childrenOf[id] ?? []).map((h) => byId[h]).filter((h) => h && !h.hecho)
+      .map((h) => '<button type="button" onclick="abrirDetalle(\'' + h.id + '\')"><span>' + esc(h.titulo || '(sin título)') + '</span><span class="material-icons">chevron_right</span></button>').join('') + '</div>';
+
   $('dAcciones').innerHTML =
     (!it.hecho ? (miCrono
       ? '<button class="btn-ico stop" onclick="cronoStop(\'' + id + '\')" title="Frenar y registrar"><span class="material-icons">stop</span></button>'
       : '<button class="btn-ico play" onclick="cronoPlay(\'' + id + '\')" title="Iniciar cronómetro"><span class="material-icons">play_arrow</span></button>') : '')
-    + (!it.hecho && !miCrono ? '<button class="btn-ico" onclick="realizada(\'' + id + '\')" title="' + (it.reservaId && it.fase === 'entrada' ? 'Limpieza terminada' : 'Realizada sin cronómetro') + '"><span class="material-icons" style="color:var(--ok)">task_alt</span></button>' : '')
+    + (!it.hecho && !miCrono && !carpeta ? '<button class="btn-ico" onclick="realizada(\'' + id + '\')" title="' + (it.reservaId && it.fase === 'entrada' ? 'Limpieza terminada' : 'Realizada sin cronómetro') + '"><span class="material-icons" style="color:var(--ok)">task_alt</span></button>' : '')
     + ((it.reservaId && it.cabanaId && it.fase === 'entrada') ? '<button class="btn-ico" onclick="abrirChequeo(\'' + id + '\')" title="Control de inventario (entrada)"><span class="material-icons" style="color:' + (it.controlEntradaHecho ? 'var(--ok)' : '#33506e') + '">inventory</span></button>' : '')
     + ((it.reservaId && it.cabanaId && it.fase === 'salida') ? '<button class="btn-ico" onclick="abrirChequeo(\'' + id + '\')" title="Control de salida (check-out)"><span class="material-icons" style="color:#8a6206">logout</span></button>' : '')
     + ((it.faltantesData && !it.gastoMovimientoId && CV2.puede('dinero')) ? '<button class="btn-ico" onclick="gastoDeFaltante(\'' + id + '\')" title="Registrar el gasto de reponer en Dinero"><span class="material-icons" style="color:#2d5a27">savings</span></button>' : '')
@@ -1125,7 +1144,7 @@ window.abrirDetalle = (id) => {
     : '';
   if (it.reservaId) cargarReserva(it.reservaId);
 
-  $('mDetalle').showModal();
+  if (!$('mDetalle').open) $('mDetalle').showModal();
 
   // Siempre fresco: el Gestor de Sesiones puede haber alterado el registro.
   // La agregación va al servidor, no a la caché.

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CasaVerde 2.0 · Tareas de hoy</title>
-<!-- hoy.html — qué se esperaba hacer hoy y qué pasó con cada cosa. Sello: hoy-3 (26-dic-2026): cada uno elige de qué se encarga. hoy-2 (23-dic-2026): la flechita con el detalle. hoy-1 (23-dic-2026).
+<!-- hoy.html — qué se esperaba hacer hoy y qué pasó con cada cosa. Sello: hoy-4 (27-dic-2026): por lugar, un toque para marcar y lo hecho antes de tiempo. hoy-3 (26-dic-2026): cada uno elige de qué se encarga. hoy-2 (23-dic-2026): la flechita con el detalle. hoy-1 (23-dic-2026).
      Los avisos del teléfono (9:00 y 18:00, avisos-app.js) abren acá. La cuenta vive en hoy-core.js; lo que se escribe, en Core.responderDia. -->
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 <link rel="stylesheet" href="design-system.css">
@@ -29,9 +29,17 @@
   .tarea input { margin-top:10px; width:100%; }
   .dicho { padding:9px 2px; border-bottom:1px solid var(--linea); font-size:.9rem; }
   .dicho small { display:block; color:var(--gris); font-size:.8rem; }
-  .encarga { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; font-size:.95rem; }
-  .encarga b { font-weight:600; }
-  .encarga button { min-height:44px; flex:none; }
+  .resp .si { gap:6px; }
+  .resp .si .material-icons { font-size:20px; }
+  .lugar { font-size:1.05rem; margin:22px 0 2px; }
+  #lugares { display:flex; gap:8px; overflow-x:auto; margin:10px 0 0; padding-bottom:4px; scrollbar-width:none; }
+  #lugares button { flex:none; min-height:44px; padding:0 14px; border:1px solid var(--linea); border-radius:999px; background:#fff; color:inherit; font:inherit; font-size:.92rem; cursor:pointer; }
+  #lugares button[aria-pressed="true"] { background:var(--verde); border-color:var(--verde); color:#fff; }
+  #antes { margin:24px 0 0; border:1px solid var(--linea); border-radius:var(--radio); background:#fff; padding:4px 14px; }
+  #antes summary { min-height:44px; display:flex; align-items:center; font-weight:600; cursor:pointer; }
+  .tarea.antes { display:flex; align-items:center; justify-content:space-between; gap:10px; border-width:1px 0 0; border-radius:0; box-shadow:none; padding:10px 0; margin:0; }
+  .tarea.antes small { display:block; color:var(--gris); font-size:.82rem; }
+  .tarea.antes button { flex:none; min-height:44px; }
   .vacio { text-align:center; color:var(--gris); padding:26px 10px; }
 </style>
 </head>
@@ -40,7 +48,11 @@
 <div class="contenedor">
   <h1>Tareas de hoy</h1>
   <p class="texto-gris" style="margin-top:-6px;" id="sub">Cargando…</p>
+  <div id="lugares" aria-label="Elegir un lugar"></div>
   <div id="lista"></div>
+  <details id="antes" hidden><summary>¿Hiciste algo que no está en la lista?</summary>
+    <p class="texto-gris" style="font-size:.88rem;margin:4px 0;">Estas tareas todavía no tocaban. Si ya las hiciste, marcalas: la próxima se cuenta desde hoy.</p>
+    <div id="antesLista"></div></details>
   <h2 id="tDichas" style="font-size:1.05rem;margin:22px 0 2px;" hidden>Ya respondidas hoy</h2>
   <div id="dichas"></div>
 </div>
@@ -58,7 +70,7 @@ window.__cvArranco = true;
 const u = await CV2.verificarAuth();
 CV2.renderNav('hoy');
 const $ = (id) => document.getElementById(id), esc = CV2.esc;
-let acts = [], equipo = [], cargado = false, eligiendo = null, guardando = false;
+let acts = [], equipo = [], cargado = false, eligiendo = null, guardando = false, mas = null, lugar = new URLSearchParams(location.search).get('l') || '';
 // Los avisos de este teléfono se rehacen con lo último que se sabe: lo contestado deja de sonar.
 const alTelefono = () => { if (window.CasaNativa) sincronizar(u, hoy(), acts).then((r) => { if (r.porTimon && !$('porTimon')) $('sub').insertAdjacentHTML('afterend', '<p id="porTimon" style="font-size:.85rem;color:#666;">Los avisos de Casa Verde te llegan por Timón.</p>'); }).catch((e) => console.warn('avisos', e)); };
 const notas = {};   // id → comentario a medio escribir
@@ -68,23 +80,27 @@ const D = detallador({ actividades: () => acts, nombres: () => Object.fromEntrie
 const rutaDe = (it) => { const r = []; let p = acts.find((x) => x.id === it.parentId); for (let g = 0; p && g < 6; g++) { r.unshift(p.titulo); p = acts.find((x) => x.id === p.parentId); } return r.join(' › '); };
 
 function tarjeta(t) {
-  const cuando = t.atraso === 0 ? 'Para hoy' : t.atraso === 1 ? 'Sin respuesta desde ayer' : 'Sin respuesta desde el ' + CV2.fmtFecha(t.dia);
+  const cuando = !t.atraso ? '' : t.atraso === 1 ? 'Falta desde ayer' : 'Falta desde el ' + CV2.fmtFecha(t.dia);
   // La limpieza de entrada pide antes el control del inventario: se termina en Actividades, como siempre.
-  const control = Core.esLimpiezaEntrada(t) && !t.controlEntradaHecho;
+  const control = Core.esLimpiezaEntrada(t) && !t.controlEntradaHecho, abierta = mas === t.id || eligiendo === t.id, linea = H.enUnaLinea(t), quienes = H.textoEncargados(t, u.uid);
   return `<article class="tarea" data-id="${esc(t.id)}"><div class="cab"><h3>${esc(t.titulo || 'Sin título')}</h3>${D.flecha('a:' + t.id, t.titulo)}</div>
-    <p class="de">${[rutaDe(t), t.hora && 'a las ' + t.hora].filter(Boolean).map((x) => esc(x) + ' · ').join('')}<span class="${t.atraso ? 'tarde' : ''}">${esc(cuando)}</span></p>
-    <div class="encarga"><span>${H.encargados(t).length ? '<b>' + esc(H.textoEncargados(t, u.uid)) + '</b>' : 'Todavía no se anotó nadie'}</span>${botonEncargarse(t)}</div>
+    ${linea ? `<p class="de">${esc(linea)}</p>` : ''}
+    <p class="de">${[t.hora && 'A las ' + esc(t.hora), cuando && '<span class="tarde">' + esc(cuando) + '</span>', quienes && '<b>' + esc(quienes) + '</b>'].filter(Boolean).join(' · ')}</p>
     ${D.pliegue('a:' + t.id)}
-    <input type="text" maxlength="200" placeholder="Comentario (si hace falta)" aria-label="Comentario" value="${esc(notas[t.id] || '')}">
-    ${eligiendo === t.id
+    <div class="resp">
+      ${control ? `<a class="si" href="./actividades.html?a=${encodeURIComponent(t.id)}">Está hecha: contar el inventario</a>`
+        : '<button type="button" class="si" data-r="yo"><span class="material-icons">check</span>La hice yo</button>'}
+      <button type="button" data-mas aria-expanded="${abierta}">${abierta ? 'Cerrar' : 'Otra respuesta'}</button></div>
+    ${!abierta ? '' : eligiendo === t.id
       ? `<p style="margin:12px 0 0;"><b>¿Quién la hizo?</b></p><div class="quien">${equipo.filter((x) => x.uid !== u.uid).map((x) => `<button type="button" data-quien="${esc(x.uid)}">${esc(x.nombre)}</button>`).join('')}
          <button type="button" data-volver>Volver</button></div>`
-      : `<div class="resp">
-        ${control ? `<a class="si" href="./actividades.html?a=${encodeURIComponent(t.id)}">Está hecha: contar el inventario</a>`
-          : '<button type="button" class="si" data-r="yo">La hice yo</button><button type="button" data-r="otra">La hizo otra persona</button>'}
+      : `<input type="text" maxlength="200" placeholder="Comentario (si hace falta)" aria-label="Comentario" value="${esc(notas[t.id] || '')}">
+        <div class="resp">
+        ${control ? '' : '<button type="button" data-r="otra">La hizo otra persona</button>'}
         ${t.fase === 'recambio' ? '<button type="button" data-r="lo-lava">Lo lava el huésped</button>' : ''}
         <button type="button" data-r="no-hace-falta">No hace falta</button>
-        ${H.puedeEsperar(t, hoy()) ? '<button type="button" data-r="manana">Queda para mañana</button>' : ''}</div>`}
+        ${H.puedeEsperar(t, hoy()) ? '<button type="button" data-r="manana">Queda para mañana</button>' : ''}
+        ${botonEncargarse(t)}</div>`}
   </article>`;
 }
 
@@ -93,10 +109,16 @@ function pintar() {
   const foco = document.activeElement;
   if (D.escribiendo() || (foco && foco.matches && foco.matches('.tarea input'))) return;   // no se le borra a quien escribe
   const faltan = H.sinResponder(acts, u.uid, hoy()).sort((a, b) => H.turnoDe(a, u.uid) - H.turnoDe(b, u.uid)), dichas = H.respondidas(acts, u.uid, hoy());
+  const grupos = H.porLugar(faltan, acts), antes = H.antesDeTiempo(acts, u.uid, hoy());
+  if (lugar && !grupos.some((g) => g.id === lugar)) lugar = '';
   $('sub').textContent = faltan.length
-    ? (faltan.length === 1 ? 'Queda 1 sin responder. ' : 'Quedan ' + faltan.length + ' sin responder. ') + 'Elegí de cuál te encargás. Igual, cualquiera puede hacerla o decir quién la hizo.'
+    ? 'Tocá «La hice yo» en cada cosa que hiciste. ' + (faltan.length === 1 ? 'Queda 1.' : 'Quedan ' + faltan.length + '.')
     : 'Todo respondido por hoy.';
-  $('lista').innerHTML = faltan.map(tarjeta).join('') || '<div class="vacio"><span class="material-icons">task_alt</span><br>No falta ninguna respuesta.</div>';
+  $('lugares').innerHTML = grupos.length < 2 ? '' : [{ id: '', nombre: 'Todo', tareas: faltan }, ...grupos].map((g) => `<button type="button" data-lugar="${esc(g.id)}" aria-pressed="${lugar === g.id}">${esc(g.nombre)} <b>${g.tareas.length}</b></button>`).join('');
+  $('lista').innerHTML = grupos.filter((g) => !lugar || g.id === lugar).map((g) => `<h2 class="lugar">${esc(g.nombre)}</h2>${g.tareas.map(tarjeta).join('')}`).join('')
+    || '<div class="vacio"><span class="material-icons">task_alt</span><br>No falta ninguna respuesta.</div>';
+  $('antes').hidden = !antes.length;
+  $('antesLista').innerHTML = antes.map((t) => `<div class="tarea antes" data-id="${esc(t.id)}"><div><b>${esc(t.titulo)}</b><small>${esc([rutaDe(t).split(' › ').pop(), 'tocaba el ' + CV2.fmtFecha(t.dia)].filter(Boolean).join(' · '))}</small></div><button type="button" class="btn" data-r="yo">La hice yo</button></div>`).join('');
   $('tDichas').hidden = !dichas.length;
   $('dichas').innerHTML = dichas.map((a) => `<div class="dicho"><div class="cab"><div>${esc(a.titulo)}<small>${esc(H.textoRespuesta(a.respuestaDia))}</small></div>${D.flecha('a:' + a.id, a.titulo)}</div>${D.pliegue('a:' + a.id)}</div>`).join('');
 }
@@ -105,7 +127,7 @@ async function responder(id, r, boton) {
   boton.disabled = true; guardando = true;
   try {
     const x = await Core.responderDia(id, u, { ...r, texto: notas[id] || '' });
-    delete notas[id]; eligiendo = null;
+    delete notas[id]; eligiendo = null; mas = null;
     CV2.toast(x.controlSalida ? 'Guardado. Se abrió el control de salida.' : 'Guardado.', 'success');
   } catch (e) { boton.disabled = false; CV2.toast(e.message || 'No se pudo guardar.', 'error'); }
   guardando = false; pintar(); setTimeout(alTelefono, 1500);
@@ -114,10 +136,13 @@ async function responder(id, r, boton) {
 D.enganchar(document.querySelector('.contenedor'), pintar);
 $('lista').addEventListener('input', (e) => { const t = e.target.closest('.tarea'); if (t && !e.target.closest('.cv-pliegue')) notas[t.dataset.id] = e.target.value; });
 $('lista').addEventListener('focusout', () => setTimeout(pintar, 500));
+$('lugares').addEventListener('click', (e) => { const b = e.target.closest('[data-lugar]'); if (b) { lugar = b.dataset.lugar; pintar(); } });
+$('antesLista').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) responder(b.closest('.tarea').dataset.id, { estado: 'hecha' }, b); });
 $('lista').addEventListener('click', (e) => {
   const b = e.target.closest('button'), t = e.target.closest('.tarea'); if (!b || !t) return;
   const id = t.dataset.id;
-  if (b.dataset.volver !== undefined) { eligiendo = null; pintar(); }
+  if (b.dataset.mas !== undefined) { mas = mas === id || eligiendo === id ? null : id; eligiendo = null; pintar(); }
+  else if (b.dataset.volver !== undefined) { eligiendo = null; mas = id; pintar(); }
   else if (b.dataset.quien) { const q = equipo.find((x) => x.uid === b.dataset.quien); responder(id, { estado: 'hecha', quien: { uid: q.uid, nombre: q.nombre } }, b); }
   else if (b.dataset.r === 'otra') { eligiendo = id; pintar(); }
   else if (b.dataset.r === 'yo') responder(id, { estado: 'hecha' }, b);
