@@ -31,6 +31,7 @@ prueba("cada cosa del núcleo que ofrece existe en nucleo.js", () => {
   for (const n of ofreceCV2) assert.match(nuc, new RegExp("^CV2\\." + n + " = ", "m"), "falta CV2." + n);
 });
 const Dia = { ...await import("../../interno/hoy-core.js"), ...await import("../../interno/recorridos-core.js"), ...await import("../../interno/pendientes.js") };
+prueba("Timón ordena por lugar con las cuentas de acá", () => { for (const n of ["porLugar", "antesDeTiempo", "tieneAdentro", "enUnaLinea"]) assert.ok(lista("Dia").includes(n), n); });
 prueba("cada cosa de Dia existe", () => { for (const n of lista("Dia")) assert.ok(n in Dia, "falta Dia." + n); });
 {
   const pedidas = [], D = { respuestas: [{ estado: "nuevo" }], cambios_reserva: [], reservas: [{ grupoId: "g" }, { grupoId: "g" }, { x: 1 }], recuerdos: [{}], pedidos_alquiler: [{ si: 1 }, { si: 0 }], por_pagar: [{ concepto: "Luz", vence: "2026-12-20", monto: 777 }, { concepto: "Agua", vence: "2027-03-01" }, { concepto: "Gas", vence: "2026-12-20", estado: "pagado" }], honorarios: [{ estado: "pendiente", monto: 888 }, { estado: "pagado" }], liquidaciones: [{ fecha: "2026-12-01" }, { darf: { pagado: true } }], disponibilidad: [], cabanas: [] };
