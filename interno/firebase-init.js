@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════════
 //  CASAVERDE 2.0 — firebase-init.js
-//  Sello: init-5 (30-nov-2026: `Bytes`, para guardar un documento chico —un PDF de Airbnb— en la base)
+//  Sello: init-6 (27-dic-2026: en Safari y en el iPad la sesión ya no espera a Google) · init-5 (30-nov-2026: `Bytes`, para guardar un documento chico —un PDF de Airbnb— en la base)
 //  init-4 (8-nov-2026: despertar va a timon-servidor)
 //  Punto ÚNICO de contacto con el SDK de Firebase.
 //  Regla: ninguna página importa de gstatic directamente;
@@ -106,12 +106,22 @@ export function cargarFirebase() {
     }
 
     ({ initializeApp: _initializeApp, getApps: _getApps } = modApp);
-    _getAuth = modAuth.getAuth;
+    // init-6 (27-dic-2026): `getAuth` trae puesta la ventanita de Google, y en Safari (el iPad) espera a que baje de apis.google.com antes
+    // de decir si hay sesión: si no baja, la página queda en blanco. La sesión vive en el mismo lugar de siempre.
+    _getAuth = (x) => {
+      try { return modAuth.initializeAuth(x, { persistence: [modAuth.indexedDBLocalPersistence, modAuth.browserLocalPersistence, modAuth.browserSessionPersistence] }); }
+      catch (e) { return modAuth.getAuth(x); }
+    };
 
     ({ onAuthStateChanged, signInWithEmailAndPassword, signOut,
        sendPasswordResetEmail, createUserWithEmailAndPassword,
        signInAnonymously, GoogleAuthProvider, signInWithPopup,
        signInWithRedirect, getRedirectResult } = modAuth);
+    // «Entrar con Google» (recuerdos.html) pide la ventanita recién cuando se usa.
+    const ventanita = modAuth.browserPopupRedirectResolver;
+    signInWithPopup = (a, p) => modAuth.signInWithPopup(a, p, ventanita);
+    signInWithRedirect = (a, p) => modAuth.signInWithRedirect(a, p, ventanita);
+    getRedirectResult = (a) => modAuth.getRedirectResult(a, ventanita);
     ({ doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
        collection, query, where, orderBy, limit, onSnapshot,
        or, and, documentId,
