@@ -50,16 +50,6 @@
   .clave.inactiva { opacity:.62; }
   .reserva-de { margin-top:7px; font-size:.82rem; color:var(--verde); }
 
-  /* Parrillero (la-casa-3): los turnos de la parrilla, por día. */
-  .alta-parr { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px;
-               background:#fff; border:1px solid var(--linea); border-radius:var(--radio);
-               padding:14px 16px; margin:10px 0 18px; }
-  .alta-parr label { display:block; font-size:.8rem; font-weight:600; margin-bottom:4px; }
-  .alta-parr input, .alta-parr select { width:100%; font:inherit; padding:9px 11px;
-               border:1px solid var(--linea); border-radius:10px; background:#fff; }
-  .alta-parr .fin { display:flex; align-items:flex-end; }
-  .dia-parr { margin:16px 0 6px; font-weight:700; font-size:.92rem; }
-
   .base { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:10px 0 16px; }
   .base input { flex:1; min-width:240px; font:inherit; font-size:.86rem; padding:9px 12px;
                 border:1px solid var(--linea); border-radius:10px; }
@@ -104,7 +94,7 @@
     <button class="solapa on" id="sMuro">Recuerdos</button>
     <button class="solapa" id="sHuespedes">Huéspedes</button>
     <button class="solapa" id="sSug">Sugerencias <span id="nSug"></span></button>
-    <button class="solapa" id="sParr">Parrillero</button>
+    <a class="solapa" href="./parrillero.html" style="text-decoration:none;">Parrillero ›</a>
     <button class="solapa" id="sClaves">Claves y QR</button>
     <button class="solapa" id="sTextos">✏️ Editar textos</button>
   </div>
@@ -180,25 +170,6 @@
     <div id="listaSug"><div class="vacio">Cargando…</div></div>
   </div>
 
-  <!-- ═══ Parrillero ═══════════════════════════════════════ -->
-  <div id="panelParr" style="display:none;">
-    <p class="texto-gris" style="font-size:.86rem;">
-      El parrillero es de uso común. Quien lo quiere para su grupo solo lo pide desde la guía
-      de su cabaña (el QR): mediodía o noche, hasta dos turnos, en los próximos 14 días. Acá
-      ves lo pedido, podés liberar un turno y anotar uno a pedido de alguien (por WhatsApp,
-      en persona). El resto del área sigue siendo compartida.</p>
-
-    <div class="alta-parr">
-      <div><label for="parrFecha">Día</label><input id="parrFecha" type="date"></div>
-      <div><label for="parrFranja">Turno</label>
-        <select id="parrFranja"><option value="mediodia">Mediodía</option><option value="noche">Noche</option></select></div>
-      <div><label for="parrCab">Para</label><select id="parrCab"></select></div>
-      <div class="fin"><button class="btn btn-primario" id="btnParr" style="width:100%;">
-        <span class="material-icons">outdoor_grill</span> Reservar</button></div>
-    </div>
-
-    <div id="listaParr"><div class="vacio">Cargando…</div></div>
-  </div>
 </div>
 
 <dialog id="mFoto" onclick="this.close()"><img id="fotoGrande" alt=""></dialog>
@@ -270,7 +241,7 @@
 // ═══════════════════════════════════════════════════════════
 import {
   db, collection, query, where, getDocs, doc, setDoc, updateDoc, deleteDoc,
-  deleteField, serverTimestamp, Timestamp, writeBatch
+  deleteField, serverTimestamp, Timestamp
 } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
 import { detallador } from './detalle-vista.js';
@@ -291,7 +262,6 @@ if (!CV2.puedeAlguno(['huespedes', 'reservas', 'contenido'])) {
   $('filtros').remove();
   $('panelClaves').remove();
   $('panelHuespedes').remove();
-  $('panelParr').remove();
   $('panelSug').remove();
   document.querySelector('.solapas').remove();
   throw new Error('sin-permiso');
@@ -341,8 +311,8 @@ const urlDeClave = (clave) => baseGuardada() + '?k=' + encodeURIComponent(clave)
 // ── Solapas ────────────────────────────────────────────────
 $('sMuro').addEventListener('click', () => verSolapa('muro'));
 function verSolapa(cual) {
-  const mapa = { muro: 'panelMuro', claves: 'panelClaves', huespedes: 'panelHuespedes', parr: 'panelParr', sug: 'panelSug', textos: 'panelTextos' };
-  const botones = { muro: 'sMuro', claves: 'sClaves', huespedes: 'sHuespedes', parr: 'sParr', sug: 'sSug', textos: 'sTextos' };
+  const mapa = { muro: 'panelMuro', claves: 'panelClaves', huespedes: 'panelHuespedes', sug: 'panelSug', textos: 'panelTextos' };
+  const botones = { muro: 'sMuro', claves: 'sClaves', huespedes: 'sHuespedes', sug: 'sSug', textos: 'sTextos' };
   if (cual === 'claves' && !VE_CLAVES) cual = 'muro';
   Object.keys(mapa).forEach((k) => {
     if ($(mapa[k])) $(mapa[k]).style.display = (k === cual) ? '' : 'none';
@@ -351,7 +321,6 @@ function verSolapa(cual) {
 }
 $('sClaves')?.addEventListener('click', () => verSolapa('claves'));
 $('sHuespedes').addEventListener('click', () => verSolapa('huespedes'));
-$('sParr').addEventListener('click', () => verSolapa('parr'));
 $('sSug').addEventListener('click', () => verSolapa('sug'));
 // Editar el sitio pide permiso «contenido» (es la regla de config/sitio): sin él la solapa no se ofrece.
 if (!CV2.puedeAlguno(['contenido'])) { $('sTextos').remove(); $('panelTextos').remove(); }
@@ -375,7 +344,7 @@ async function contar() {
   }
 }
 
-// La flechita de cada recuerdo, sugerencia, persona, clave y turno: de quién es, por dónde llegó y cómo contactarlo (detalle-vista.js).
+// La flechita de cada recuerdo, sugerencia, persona y clave: de quién es, por dónde llegó y cómo contactarlo (detalle-vista.js).
 // Las listas se dibujan al cargarlas: se despliega en el lugar.
 const fechaDe = (t) => (t?.toMillis?.() ? CV2.fmtFecha(new Date(t.toMillis())) : '');
 const contacto = (x) => [{ k: 'Mail:', v: x.email }, { k: 'WhatsApp:', v: x.telefono }];
@@ -387,9 +356,7 @@ const D = detallador({ otros: {
   clv: (id) => { const c = claves.find((y) => y.id === id); return c && { datos: [{ k: 'Es de', v: c.cabanaId ? cabanas[c.cabanaId] || c.cabanaId : 'la casa, sin alojamiento' }, { k: 'Creada el', v: fechaDe(c.creadaEn) }, { k: 'Vence el', v: fechaDe(c.vence) }],
     html: '<p><span>La dirección del código:</span></p><div class="dir">' + esc(urlDeClave(c.id)) + '</div>' }; },
   hue: (id) => { const h = huespedes.find((y) => y.id === id); return h && { datos: [{ k: 'Se quedó en', v: h.cabanaId ? cabanas[h.cabanaId] || h.cabanaId : '' }, ...contacto(h), { k: 'Pasó por primera vez el', v: fechaDe(h.primeraVez) }, { k: 'La última, el', v: fechaDe(h.ultimaVez) },
-    { k: 'Escribe en', v: { es: 'español', pt: 'portugués', en: 'inglés' }[h.idioma] || h.idioma }, { k: 'Entró', v: h.proveedor === 'google' ? 'con Google' : 'sin cuenta' }], html: reservaDe(h) }; },
-  tur: (id) => { const t = turnos.find((y) => y.id === id); return t && { datos: [{ k: 'Está alojado:', v: reservasTurnos.filter((r) => r.cabanaId === t.cabanaId && r.estado === 'confirmada' && r.checkIn <= t.fecha && r.checkOut >= t.fecha).map((r) => r.clienteNombre).filter(Boolean).join(', ') },
-    { k: 'Lo anotó', v: t.origen === 'equipo' ? 'el equipo' : 'el huésped, desde la guía' }, { k: 'Se pidió el', v: fechaDe(t.creadoEn) }] }; }
+    { k: 'Escribe en', v: { es: 'español', pt: 'portugués', en: 'inglés' }[h.idioma] || h.idioma }, { k: 'Entró', v: h.proveedor === 'google' ? 'con Google' : 'sin cuenta' }], html: reservaDe(h) }; }
 } });
 D.enganchar(document.querySelector('.contenedor') || document.body);
 
@@ -836,122 +803,14 @@ window.borrarSug = async (id) => {
   catch (e) { CV2.toast('No se pudo: ' + (e.code ?? e.message), 'error'); }
 };
 
-// ═══ PARRILLERO ════════════════════════════════════════════
-// parrillero/{AAAA-MM-DD_franja} es público (la guía muestra qué está tomado) y NO lleva la clave del
-// QR: la del huésped va aparte, en parrillero_claves/{mismo id}, que solo lee quien atiende. Liberar
-// borra las dos en UN lote. Lo que anota el equipo va con origen 'equipo' y sin clave (la regla lo pide
-// así). El id es el turno: dos no pueden tener el mismo, lo garantiza la base.
-const FRANJA = { mediodia: 'Mediodía', noche: 'Noche' };
-let turnos = [], reservasTurnos = [];   // quién está alojado el día de cada turno: se lee una vez, para la flechita
-const sumarDiasISO = (iso, n) => {
-  const [a, m, d] = iso.split('-').map(Number);
-  const x = new Date(a, m - 1, d + n);
-  return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
-};
-const nombreDia = (iso) => {
-  const [a, m, d] = iso.split('-').map(Number);
-  const s = new Date(a, m - 1, d).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
-
-async function cargarTurnosPanel() {
-  $('listaParr').innerHTML = '<div class="vacio">Cargando…</div>';
-  try {
-    const s = await getDocs(query(collection(db, 'parrillero'), where('fecha', '>=', CV2.hoyISO())));
-    turnos = [];
-    s.forEach((d) => turnos.push({ id: d.id, ...d.data() }));
-    if (turnos.length && !reservasTurnos.length) getDocs(query(collection(db, 'reservas'), where('checkOut', '>=', CV2.hoyISO()))).then((x) => { reservasTurnos = x.docs.map((d) => d.data()); D.refrescar(); }).catch(() => {});
-    turnos.sort((a, b) => a.id.localeCompare(b.id));   // AAAA-MM-DD_mediodia antes que _noche
-    if (!turnos.length) {
-      $('listaParr').innerHTML = '<div class="vacio">No hay turnos pedidos: el parrillero está libre, de uso común.</div>';
-      return;
-    }
-    let dia = '', html = '';
-    turnos.forEach((t) => {
-      if (t.fecha !== dia) { dia = t.fecha; html += `<div class="dia-parr">${esc(nombreDia(dia))}</div>`; }
-      const para = t.cabanaId === 'casa' ? 'Uso de la casa' : (cabanas[t.cabanaId] || t.cabanaId);
-      html += `<div class="clave" data-con-detalle>
-        <div class="tit">
-          <b>${esc(FRANJA[t.franja] || t.franja)}</b>
-          <span class="texto-gris" style="font-size:.86rem;">${esc(para)}</span>
-          <span class="etiqueta ${t.origen === 'equipo' ? 'e-oculto' : 'e-publicado'}">
-            ${t.origen === 'equipo' ? 'lo anotó el equipo' : 'lo pidió el huésped'}</span>
-          ${D.flecha('tur:' + t.id, 'el turno de ' + para)}
-        </div>
-        <div class="acciones">
-          <button class="btn" onclick="liberarTurno('${esc(t.id)}')">
-            <span class="material-icons">event_busy</span> Liberar</button>
-        </div>
-      </div>`;
-    });
-    $('listaParr').innerHTML = html;
-  } catch (e) {
-    $('listaParr').innerHTML = `<div class="vacio">No se pudo leer (${esc(e.code ?? e.message)}).</div>`;
-  }
-}
-
-window.liberarTurno = async (id) => {
-  const t = turnos.find((x) => x.id === id);
-  if (!t) return;
-  if (!confirm(`Liberar el parrillero: ${nombreDia(t.fecha)}, ${(FRANJA[t.franja] || t.franja).toLowerCase()}.\n\n`
-    + 'Si lo había pedido un huésped, avisale vos: la guía solo le va a mostrar el turno libre otra vez.')) return;
-  try {
-    const b = writeBatch(db);
-    b.delete(doc(db, 'parrillero', id));
-    b.delete(doc(db, 'parrillero_claves', id));     // si no existe (lo anotó el equipo), no pasa nada
-    await b.commit();
-    CV2.toast('Turno liberado', 'success');
-    await cargarTurnosPanel();
-  } catch (e) {
-    CV2.toast('No se pudo: ' + (e.code ?? e.message), 'error');
-  }
-};
-
-function prepararAltaParr() {
-  const hoy = CV2.hoyISO();
-  $('parrFecha').min = hoy;
-  $('parrFecha').max = sumarDiasISO(hoy, 89);       // la regla deja hasta 90 días
-  if (!$('parrFecha').value) $('parrFecha').value = hoy;
-  $('parrCab').innerHTML = Object.keys(cabanas).sort().map((id) =>
-    `<option value="${esc(id)}">${esc(cabanas[id])}</option>`).join('')
-    + '<option value="casa">Uso de la casa</option>';
-}
-
-$('btnParr').addEventListener('click', async () => {
-  const fecha = $('parrFecha').value, franja = $('parrFranja').value, cabanaId = $('parrCab').value;
-  const hoy = CV2.hoyISO();
-  if (!fecha || fecha < hoy || fecha > sumarDiasISO(hoy, 89)) {
-    CV2.toast('Elegí un día entre hoy y los próximos tres meses', 'error'); return;
-  }
-  if (!cabanaId) { CV2.toast('Elegí para quién es', 'error'); return; }
-  const id = fecha + '_' + franja;
-  if (turnos.some((t) => t.id === id)) { CV2.toast('Ese turno ya está tomado', 'error'); return; }
-  $('btnParr').disabled = true;
-  try {
-    await setDoc(doc(db, 'parrillero', id), {
-      fecha, franja, cabanaId, uid: u.uid, creadoEn: serverTimestamp(), origen: 'equipo'
-    });
-    CV2.toast('Parrillero reservado', 'success');
-    await cargarTurnosPanel();
-  } catch (e) {
-    // Si otro lo tomó recién, la base lo rechaza (el id ya existe y la regla no deja pisarlo).
-    CV2.toast('No se pudo (¿lo tomó alguien recién?): ' + (e.code ?? e.message), 'error');
-    await cargarTurnosPanel();
-  } finally {
-    $('btnParr').disabled = false;
-  }
-});
-
 // ── Cargas iniciales ───────────────────────────────────────
 await contar();
 await cargar();
 if (VE_CLAVES) await cargarClaves();
 await cargarHuespedes();
 await cargarSugerencias();
-prepararAltaParr();
-await cargarTurnosPanel();
-// Desde el menú o un aviso: recuerdos.html#parrillero, #huespedes, #claves abre esa solapa.
-{ const h = location.hash.slice(1); if (h === 'parrillero') verSolapa('parr'); else if (h === 'huespedes' || h === 'claves' || h === 'sugerencias') verSolapa(h === 'sugerencias' ? 'sug' : h); }
+// Desde el menú o un aviso: recuerdos.html#huespedes, #claves abre esa solapa. El parrillero tiene su pantalla (28-dic).
+{ const h = location.hash.slice(1); if (h === 'parrillero') location.replace('./parrillero.html'); else if (h === 'huespedes' || h === 'claves' || h === 'sugerencias') verSolapa(h === 'sugerencias' ? 'sug' : h); }
 </script>
 </body>
 </html>

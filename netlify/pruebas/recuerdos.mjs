@@ -138,14 +138,17 @@ await prueba("la-casa-3: las cinco pestañas, cada una con su panel, y los texto
 });
 
 await prueba("parrillero: el turno es público y SIN la clave; la clave va aparte, en el mismo lote; liberar borra los dos", () => {
+  const parr = fs.readFileSync(new URL("../../interno/parrillero.html", import.meta.url), "utf8");
+  assert.match(nucleo, /id: 'parrillero'[^\n]*permiso: \['huespedes', 'reservas', 'contenido'\]/); assert.doesNotMatch(panel, /'parrillero', id/, "el parrillero vive en UNA pantalla");
+  assert.doesNotMatch(parr.match(/b\.set\(doc\(db, 'parrillero'[^\n]*/)[0], /clienteNombre|clave/, "el turno es público: sin nombres");
   const js = modulos(casa).join("\n");
   const set = js.match(/b\.set\(doc\(db, 'parrillero', id\), (\{[^}]*\})\)/);
   assert.ok(set, "no encuentro el alta del turno");
   assert.ok(!/clave/i.test(set[1]), "la clave del QR NO puede ir en el documento público");
   assert.match(js, /b\.set\(doc\(db, 'parrillero_claves', id\), \{ clave: CLAVE/);
   assert.match(js, /b\.delete\(doc\(db, 'parrillero', id\)\);\s*b\.delete\(doc\(db, 'parrillero_claves', id\)\)/);
-  assert.match(panel, /b\.delete\(doc\(db, 'parrillero', id\)\);\s*b\.delete\(doc\(db, 'parrillero_claves', id\)\)/, "el panel tiene que liberar los dos");
-  assert.match(panel, /origen: 'equipo'/, "lo que anota el equipo va con origen 'equipo'");
+  assert.match(parr, /b\.delete\(doc\(db, 'parrillero', id\)\);\s*b\.delete\(doc\(db, 'parrillero_claves', id\)\)/, "el panel tiene que liberar los dos");
+  assert.match(parr, /origen: 'equipo'/, "lo que anota el equipo va con origen 'equipo'");
   // la regla: el público no admite una clave y la de las claves la lee sólo quien atiende
   const pub = reglas.slice(reglas.indexOf("match /parrillero/{id}"), reglas.indexOf("match /parrillero_claves/{id}"));
   assert.ok(pub.includes("hasOnly(['fecha', 'franja', 'cabanaId', 'uid', 'creadoEn', 'origen'])") || /hasOnly\(\['fecha',\s*'franja',\s*'cabanaId',\s*'uid',\s*'creadoEn',\s*'origen'\]\)/.test(pub), "el turno público admite otros campos");

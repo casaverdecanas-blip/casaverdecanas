@@ -446,13 +446,15 @@ CV2.NAV = [
   { id: 'seguimiento', label: 'Seguimiento', href: './seguimiento.html', icono: 'follow_the_signs', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'consultas', puerta: 'consultas' },
   { id: 'pedidos-alquiler', label: 'Pedidos de Facebook', href: './pedidos-alquiler.html', icono: 'campaign', permiso: null, grupo: 'consultas', puerta: 'consultas' },
 
-  // ── Huéspedes ── recuerdos, QR, registro, sugerencias y parrillero; lo atiende 'huespedes', 'reservas' o 'contenido'.
+  // ── Huéspedes ── recuerdos, QR, registro y sugerencias; lo atiende 'huespedes', 'reservas' o 'contenido'.
   { id: 'recuerdos', label: 'Huéspedes y recuerdos', href: './recuerdos.html', icono: 'photo_library', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'huespedes' },
   // 28-dic (Mauro): lo que abre el QR de cada alojamiento, tal cual lo ve el huésped y para corregirlo ahí. Es el editor, parado en esa vista.
   { id: 'lo-que-ve', label: 'Lo que ve el huésped', href: './editar.html?p=la-casa.html&cab=1', icono: 'qr_code_2', permiso: 'contenido', grupo: 'huespedes' },
 
   // ── Reservas ── la Disponibilidad está en la barra. Tarifas es el ÚNICO lugar de los precios.
   { id: 'reservas', label: 'Reservas', href: './reservas.html', icono: 'king_bed', permiso: 'reservas', grupo: 'reservas' },
+  // 28-dic (Mauro): los huéspedes se lo piden a él. Antes era una solapa de «Huéspedes y recuerdos».
+  { id: 'parrillero', label: 'Reservas parrillero', href: './parrillero.html', icono: 'outdoor_grill', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'reservas' },
   { id: 'clientes', label: 'Clientes', href: './clientes.html', icono: 'contacts', permiso: 'reservas', grupo: 'reservas' },
   { id: 'tarifas', label: 'Tarifas', href: './tarifas.html', icono: 'sell', permiso: 'reservas', grupo: 'reservas' },
 

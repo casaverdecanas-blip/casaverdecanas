@@ -1352,7 +1352,7 @@ function avisarParrillero(titulo, cuando) {
   try {
     fetch(SERVIDOR + '/notify-whatsapp', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: titulo + '\n' + nombre + ' · ' + cuando + '\nSe ve en el panel: Huéspedes y recuerdos → Parrillero.' })
+      body: JSON.stringify({ text: titulo + '\n' + nombre + ' · ' + cuando + '\nSe ve en el panel: Reservas parrillero.' })
     }).catch(function () { /* nada */ });
   } catch (e) { /* nada */ }
 }

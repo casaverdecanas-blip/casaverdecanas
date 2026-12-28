@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CasaVerde 2.0 · Reservas del parrillero</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="design-system.css">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a27">
+<!--
+  parrillero.html — el calendario del parrillero y su reserva desde el panel. Sello: parrillero-1 (28-dic-2026).
+  Mauro: «preciso que me des alguna posibilidad de reservar el parrillero ya que a veces los huéspedes me lo piden directamente… coloca uno de
+  reservas parrillero con la visualización correspondiente del calendario… y con la posibilidad de que yo reserve noches para alguna de las cabañas».
+  Antes era una solapa de «Huéspedes y recuerdos»: se mudó acá, no se duplica.
+  · parrillero/{AAAA-MM-DD_franja} es PÚBLICO (la guía del huésped muestra qué está tomado): sin nombres y sin la clave del QR. La del huésped va en
+    parrillero_claves/{mismo id}; liberar borra las dos en UN lote. Lo que anota el equipo va con origen 'equipo' y sin clave (lo pide la regla).
+  · El id es el turno: dos no pueden tener el mismo, lo garantiza la base. La regla deja reservar desde hoy hasta 90 días.
+-->
+<style>
+  h1 { margin: 0; }
+  .sub { color: var(--gris); font-size: .86rem; margin: 2px 0 10px; line-height: 1.4; }
+  .tarjeta { background: #fff; border: 1px solid var(--linea); border-radius: 14px; padding: 12px 12px 14px; margin: 10px 0; box-shadow: var(--sombra); }
+  .mes-cab { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; } .mes-cab b { flex: 1; text-align: center; }
+  .mes-cab button { border: 0; background: #f3eee0; border-radius: 10px; width: 44px; height: 44px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--tinta); }
+  .mes-cab button:disabled { opacity: .35; }
+  .grilla { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; } .dsem { text-align: center; font-size: .72rem; color: var(--gris); }
+  .dia { border: 1px solid var(--linea); border-radius: 9px; background: #fff; min-height: 66px; padding: 3px; font: inherit; color: var(--tinta); cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .dia .n { font-size: .78rem; font-weight: 600; text-align: center; line-height: 1.2; } .dia.hoy { outline: 2px solid var(--verde); } .dia:disabled { background: #f4f4f0; color: #9a9a94; cursor: default; }
+  .dia i { flex: 1; border-radius: 5px; background: #f1f4ee; font-style: normal; font-size: .64rem; line-height: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; min-height: 18px; color: #7b8478; }
+  .dia:disabled i:not(.t) { background: transparent; color: transparent; } .t { color: #fff !important; font-weight: 700; }
+  .ley { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .78rem; color: var(--gris); margin-top: 10px; } .ley i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+  .tur { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 1px solid var(--linea); border-left: 5px solid var(--c, var(--verde)); border-radius: 12px; padding: 8px 10px; margin: 6px 0; background: #fff; }
+  .tur .q { flex: 1; min-width: 0; } .tur small { display: block; color: var(--gris); font-size: .8rem; }
+  .vacio { text-align: center; color: var(--gris); padding: 18px 10px; }
+  dialog { border: 0; padding: 0; width: min(560px, 100vw); max-width: 100vw; max-height: 92dvh; border-radius: 20px 20px 0 0; margin: auto auto 0; box-shadow: 0 -8px 40px rgba(0,0,0,.3); }
+  @media (min-width: 700px) { dialog { margin: auto; border-radius: 20px; } }
+  dialog::backdrop { background: rgba(20,30,18,.5); }
+  .in { display: flex; flex-direction: column; max-height: 92dvh; }
+  .cab { display: flex; align-items: center; gap: 4px; padding: 12px 12px 4px 16px; } .cab h2 { margin: 0; font-size: 1.08rem; flex: 1; } .cab button { border: 0; background: none; cursor: pointer; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--gris); }
+  .cuerpo { overflow-y: auto; padding: 0 16px 12px; } .pie { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linea); } .pie .btn { width: 100%; min-height: 48px; justify-content: center; }
+  .h3 { font-size: .86rem; font-weight: 700; color: var(--gris); margin: 14px 0 6px; }
+  .ops { display: flex; flex-wrap: wrap; gap: 8px; } .ops button { flex: 1 1 28%; min-height: 48px; border: 1.5px solid var(--linea); background: #fff; border-radius: 12px; font: inherit; font-size: .92rem; cursor: pointer; color: var(--tinta); padding: 6px 10px; }
+  .ops.dos button { flex-basis: 44%; text-align: left; } .ops button small { display: block; font-size: .76rem; color: var(--gris); } .ops button.on { background: var(--verde); border-color: var(--verde); color: #fff; font-weight: 700; } .ops button.on small { color: #e4efe0; font-weight: 400; } .ops button:disabled { opacity: .45; }
+  .paso { display: flex; align-items: center; gap: 8px; margin-top: 14px; } .paso span { flex: 1; } .paso b { min-width: 30px; text-align: center; } .paso button { border: 1.5px solid var(--linea); background: #fff; border-radius: 10px; width: 44px; height: 44px; font: inherit; font-size: 1.3rem; cursor: pointer; color: var(--tinta); } .paso button:disabled { opacity: .35; }
+  .aviso { background: #fff4d6; border-radius: 10px; padding: 8px 12px; font-size: .86rem; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+
+<div id="nav"></div>
+
+<div class="contenedor">
+  <h1>Reservas del parrillero</h1>
+  <p class="sub">Tocá un día para ver quién lo tiene o reservarlo. El parrillero es de uso común: se reserva sólo cuando un grupo lo quiere para él.</p>
+  <div class="tarjeta" id="cal"><div class="vacio">Cargando…</div></div>
+  <div class="tarjeta"><h2 style="font-size:1rem;margin:0 0 6px">Lo que viene</h2><div id="lista"><div class="vacio">Cargando…</div></div></div>
+</div>
+
+<dialog id="dDia">
+  <div class="in">
+    <div class="cab"><h2 id="dTit"></h2><button id="dAntes" aria-label="Día anterior"><span class="material-icons">chevron_left</span></button><button id="dDespues" aria-label="Día siguiente"><span class="material-icons">chevron_right</span></button><button id="dCerrar" aria-label="Cerrar"><span class="material-icons">close</span></button></div>
+    <div class="cuerpo" id="dCuerpo"></div>
+    <div class="pie" id="dPie"><button class="btn btn-primario" id="dReservar"></button></div>
+  </div>
+</dialog>
+
+<script type="module">
+import { db, collection, query, where, onSnapshot, doc, writeBatch, serverTimestamp } from './firebase-init.js';
+import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
+import { lugaresDelCalendario } from './calendario-core.js';
+
+CV2.registrarSW();
+const u = await CV2.verificarAuth();
+CV2.renderNav('parrillero');
+const $ = (id) => document.getElementById(id), esc = CV2.esc;
+if (!CV2.puedeAlguno(['huespedes', 'reservas', 'contenido'])) {      // igual que atiendeHuespedes() de las reglas
+  $('cal').innerHTML = '<div class="vacio">Esta sección es para quien atiende a los huéspedes (permiso Huéspedes, Reservas o Contenido).</div>'; $('lista').innerHTML = '';
+  throw new Error('sin-permiso');
+}
+
+// ── Estado ───────────────────────────────────────────────────
+const FRANJA = { mediodia: 'Mediodía', noche: 'Noche' }, FRANJAS = Object.keys(FRANJA), CASA = 'casa', DIAS_MAX = 7;
+const hoy = CV2.hoyISO();
+const sumar = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const TOPE = sumar(hoy, 89);                                          // la regla deja hasta 90 días
+let cabanas = [], reservas = [], turnos = {}, leido = false, mes = hoy.slice(0, 7);
+let dia = null, elegido = { franja: 'noche', cabana: null, dias: 1 }, guardando = false;
+const nombreCab = (id) => { if (id === CASA) return 'Uso de la casa'; const c = cabanas.find((x) => x.id === id); return (c && c.nombre && (c.nombre.es || c.nombre.pt)) || id; };
+const color = (id) => (id === CASA ? '#5f6b63' : lugaresDelCalendario(cabanas)[id]?.color || '#5f6b63');
+const largo = (iso) => { const s = new Date(iso + 'T12:00:00Z').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); return s[0].toUpperCase() + s.slice(1); };
+const corto = (iso) => { const x = new Date(iso + 'T12:00:00Z'); return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][x.getUTCDay()] + ' ' + x.getUTCDate() + '/' + (x.getUTCMonth() + 1); };
+const fechaDe = (t) => (t?.toMillis?.() ? CV2.fmtFecha(new Date(t.toMillis())) : '');
+/** Quién duerme esa noche en ese alojamiento (el nombre sólo se ve acá, en el panel). */
+const alojado = (cab, f) => reservas.find((r) => r.cabanaId === cab && r.estado === 'confirmada' && r.checkIn <= f && r.checkOut > f) || null;
+// La primera palabra que distingue al alojamiento, para que entre en una casilla.
+const sigla = (id) => (id === CASA ? 'Casa' : nombreCab(id).split(/\s+/).filter((p) => p.length > 3 && !/^(caba[nñ]a|vista|acogedor|estilo|reciclado|planta|baja|jard[ií]n|studio|house)$/i.test(p))[0] || (/jard/i.test(nombreCab(id)) ? 'Jardín' : nombreCab(id))).slice(0, 6);
+
+// ── El calendario ────────────────────────────────────────────
+function pintar() {
+  if (!leido) return;
+  const [a, m] = mes.split('-').map(Number), total = new Date(Date.UTC(a, m, 0)).getUTCDate(), vacios = new Date(Date.UTC(a, m - 1, 1)).getUTCDay();
+  let h = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'].map((d) => `<div class="dsem">${d}</div>`).join('') + '<span></span>'.repeat(vacios);
+  for (let i = 1; i <= total; i++) {
+    const f = `${mes}-${String(i).padStart(2, '0')}`, ts = FRANJAS.map((k) => turnos[f + '_' + k]);
+    h += `<button class="dia ${f === hoy ? 'hoy' : ''}" data-f="${f}" ${(f < hoy || f > TOPE) && !ts.some(Boolean) ? 'disabled' : ''} aria-label="${esc(largo(f) + ': ' + FRANJAS.map((k, j) => FRANJA[k] + ' ' + (ts[j] ? nombreCab(ts[j].cabanaId) : 'libre')).join(', '))}"><span class="n">${i}</span>${
+      ts.map((t, j) => (t ? `<i class="t" style="background:${color(t.cabanaId)}">${esc(sigla(t.cabanaId))}</i>` : `<i>${j ? 'noche' : 'med.'}</i>`)).join('')}</button>`;
+  }
+  const tit = new Date(Date.UTC(a, m - 1, 1)).toLocaleDateString('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  $('cal').innerHTML = `<div class="mes-cab"><button data-mes="-1" aria-label="Mes anterior" ${mes <= hoy.slice(0, 7) ? 'disabled' : ''}><span class="material-icons">chevron_left</span></button><b>${esc(tit[0].toUpperCase() + tit.slice(1))}</b><button data-mes="1" aria-label="Mes siguiente" ${mes >= TOPE.slice(0, 7) ? 'disabled' : ''}><span class="material-icons">chevron_right</span></button></div>
+    <div class="grilla">${h}</div>
+    <div class="ley">${[...cabanas.filter((c) => c.activa !== false).map((c) => c.id), CASA].map((id) => `<span><i style="background:${color(id)}"></i>${esc(nombreCab(id))}</span>`).join('')}</div>
+    <p class="sub" style="margin:8px 0 0">Arriba, el mediodía; abajo, la noche. Se reserva hasta el ${CV2.fmtFecha(TOPE)}.</p>`;
+  const l = Object.values(turnos).filter((t) => t.fecha >= hoy).sort((x, y) => x.id.localeCompare(y.id));
+  $('lista').innerHTML = l.map((t) => renglon(t, true)).join('') || '<div class="vacio">No hay turnos reservados: el parrillero está libre, de uso común.</div>';
+  if ($('dDia').open) pintarDia();
+}
+function renglon(t, conDia) {
+  const r = alojado(t.cabanaId, t.fecha), k = (conDia ? 'tur:' : 'ver:') + t.id;
+  return `<div class="tur" data-con-detalle style="--c:${color(t.cabanaId)}"><div class="q"><b>${conDia ? esc(corto(t.fecha)) + ' · ' : ''}${esc(FRANJA[t.franja] || t.franja)}</b> · ${esc(nombreCab(t.cabanaId))}<small>${r && r.clienteNombre ? esc(r.clienteNombre) + ' · ' : ''}${t.origen === 'equipo' ? 'lo anotó el equipo' : 'lo pidió el huésped'}</small></div>
+    ${t.fecha >= hoy ? `<button class="btn" data-liberar="${esc(t.id)}">Liberar</button>` : ''}${conDia ? D.flecha('tur:' + t.id, 'el turno de ' + nombreCab(t.cabanaId)) + D.pliegue(k) : ''}</div>`;
+}
+// La flechita de cada turno: quién está alojado y de dónde salió la reserva (detalle-vista.js).
+const D = detallador({ otros: { tur: (id) => { const t = turnos[id], r = t && alojado(t.cabanaId, t.fecha); return t && { datos: [{ k: 'Está alojado:', v: r ? r.clienteNombre : t.cabanaId === CASA ? '' : 'nadie, según Reservas' }, { k: 'Su estadía:', v: r ? CV2.fmtFecha(r.checkIn) + ' al ' + CV2.fmtFecha(r.checkOut) : '' },
+  { k: 'Lo anotó', v: t.origen === 'equipo' ? 'el equipo' : 'el huésped, desde la guía' }, { k: 'Se pidió el', v: fechaDe(t.creadoEn) }] }; } } });
+D.enganchar($('lista'));
+
+// ── Un día: quién lo tiene y reservar ────────────────────────
+function abrir(f) { dia = f; elegido = { franja: turnos[f + '_noche'] && !turnos[f + '_mediodia'] ? 'mediodia' : 'noche', cabana: null, dias: 1 }; pintarDia(); if (!$('dDia').open) $('dDia').showModal(); }
+/** Los turnos que se van a pedir con lo elegido, y cuáles ya están tomados. */
+function pedido() {
+  const fs = elegido.franja === 'dos' ? FRANJAS : [elegido.franja], ids = [];
+  for (let i = 0; i < elegido.dias; i++) for (const k of fs) ids.push({ id: sumar(dia, i) + '_' + k, fecha: sumar(dia, i), franja: k });
+  return { ids, tomados: ids.filter((x) => turnos[x.id]), lejos: ids.some((x) => x.fecha > TOPE) };
+}
+function pintarDia() {
+  const ts = FRANJAS.map((k) => turnos[dia + '_' + k]).filter(Boolean), abierto = dia >= hoy && dia <= TOPE && ts.length < 2;
+  $('dTit').textContent = largo(dia); $('dAntes').disabled = dia <= hoy; $('dDespues').disabled = dia >= TOPE; $('dPie').hidden = !abierto;
+  if (!abierto) { $('dCuerpo').innerHTML = (ts.map((t) => renglon(t)).join('') || '<div class="vacio">Sin reservas.</div>') + (ts.length === 2 ? '<p class="sub">Los dos turnos de este día están tomados.</p>' : ''); return; }
+  const { ids, tomados, lejos } = pedido();
+  const op = (attr, v, on, txt, chico, dis) => `<button type="button" data-${attr}="${esc(v)}" class="${on ? 'on' : ''}" aria-pressed="${!!on}" ${dis ? 'disabled' : ''}>${esc(txt)}${chico ? `<small>${esc(chico)}</small>` : ''}</button>`;
+  const cabs = cabanas.filter((c) => c.activa !== false).map((c) => ({ id: c.id, r: alojado(c.id, dia) }));
+  const sinGente = elegido.cabana && elegido.cabana !== CASA ? [...new Set(ids.map((x) => x.fecha))].filter((f) => !alojado(elegido.cabana, f)) : [];
+  $('dCuerpo').innerHTML = `${ts.map((t) => renglon(t)).join('')}
+    <div class="h3">Turno</div><div class="ops">${FRANJAS.map((k) => op('franja', k, elegido.franja === k, FRANJA[k], turnos[dia + '_' + k] ? 'tomado' : '', turnos[dia + '_' + k])).join('')}${op('franja', 'dos', elegido.franja === 'dos', 'Todo el día', '', ts.length)}</div>
+    <div class="h3">Para quién</div><div class="ops dos">${cabs.map(({ id, r }) => op('cab', id, elegido.cabana === id, nombreCab(id), r ? r.clienteNombre || 'ocupada' : 'sin huéspedes ese día')).join('')}${op('cab', CASA, elegido.cabana === CASA, 'Uso de la casa', 'nosotros')}</div>
+    <div class="paso"><span>${elegido.franja === 'noche' ? 'Noches seguidas' : 'Días seguidos'}</span><button data-dias="-1" aria-label="Uno menos" ${elegido.dias < 2 ? 'disabled' : ''}>−</button><b>${elegido.dias}</b><button data-dias="1" aria-label="Uno más" ${elegido.dias >= DIAS_MAX ? 'disabled' : ''}>+</button></div>
+    ${tomados.length ? `<div class="aviso">⚠ Ya está tomado: ${esc(tomados.map((x) => corto(x.fecha) + ' ' + FRANJA[x.franja].toLowerCase()).join(', '))}.</div>` : ''}
+    ${lejos ? `<div class="aviso">⚠ Se puede reservar hasta el ${CV2.fmtFecha(TOPE)}.</div>` : ''}
+    ${sinGente.length ? `<div class="aviso">En ${esc(nombreCab(elegido.cabana))} no figura nadie alojado el ${esc(sinGente.map(corto).join(', '))}. Se puede reservar igual.</div>` : ''}`;
+  $('dReservar').disabled = guardando || !elegido.cabana || tomados.length > 0 || lejos;
+  $('dReservar').textContent = guardando ? 'Reservando…' : elegido.cabana ? `Reservar para ${nombreCab(elegido.cabana)}` : 'Elegí para quién es';
+}
+async function reservar() {
+  const { ids, tomados, lejos } = pedido(), cab = elegido.cabana; if (guardando || !cab || tomados.length || lejos) return;
+  guardando = true; pintarDia();
+  try {
+    // UN lote: o quedan todos los turnos o ninguno. Si alguien tomó uno recién, la regla no deja pisarlo.
+    const b = writeBatch(db);
+    for (const x of ids) b.set(doc(db, 'parrillero', x.id), { fecha: x.fecha, franja: x.franja, cabanaId: cab, uid: u.uid, creadoEn: serverTimestamp(), origen: 'equipo' });
+    await b.commit();
+    CV2.toast('✓ Parrillero reservado para ' + nombreCab(cab), 'success'); $('dDia').close();
+  } catch (e) { CV2.toast('No se pudo (¿lo tomó alguien recién?): ' + (e.code ?? e.message), 'error'); }
+  finally { guardando = false; if ($('dDia').open) pintarDia(); }
+}
+async function liberar(id) {
+  const t = turnos[id]; if (!t) return;
+  if (!confirm(`Liberar el parrillero: ${largo(t.fecha)}, ${(FRANJA[t.franja] || t.franja).toLowerCase()} (${nombreCab(t.cabanaId)}).` + (t.origen === 'equipo' ? '' : '\n\nLo pidió el huésped: avisale vos, la guía sólo le va a mostrar el turno libre otra vez.'))) return;
+  try {
+    const b = writeBatch(db);
+    b.delete(doc(db, 'parrillero', id));
+    b.delete(doc(db, 'parrillero_claves', id));     // si no existe (lo anotó el equipo), no pasa nada
+    await b.commit(); CV2.toast('Turno liberado', 'success');
+  } catch (e) { CV2.toast('No se pudo: ' + (e.code ?? e.message), 'error'); }
+}
+
+// ── Eventos ──────────────────────────────────────────────────
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+  if (d.liberar) return liberar(d.liberar);
+  if (d.mes) { const [a, m] = mes.split('-').map(Number); mes = new Date(Date.UTC(a, m - 1 + Number(d.mes), 1)).toISOString().slice(0, 7); return pintar(); }
+  if (d.f) return abrir(d.f);
+  if (d.franja) { elegido.franja = d.franja; return pintarDia(); }
+  if (d.cab) { elegido.cabana = d.cab; return pintarDia(); }
+  if (d.dias) { elegido.dias += Number(d.dias); return pintarDia(); }
+});
+$('dAntes').addEventListener('click', () => abrir(sumar(dia, -1))); $('dDespues').addEventListener('click', () => abrir(sumar(dia, 1)));
+$('dCerrar').addEventListener('click', () => $('dDia').close()); $('dReservar').addEventListener('click', reservar);
+$('dDia').addEventListener('click', (ev) => { if (ev.target === $('dDia')) $('dDia').close(); });
+
+// ── Escuchar la base, al final ───────────────────────────────
+onSnapshot(collection(db, 'cabanas'), (s) => { cabanas = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)); pintar(); }, (e) => CV2.toast('No se pudieron leer las cabañas: ' + (e.code ?? e.message), 'error'));
+onSnapshot(query(collection(db, 'reservas'), where('checkOut', '>=', hoy)), (s) => { reservas = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar(); }, (e) => console.warn('reservas', e));
+onSnapshot(query(collection(db, 'parrillero'), where('fecha', '>=', hoy.slice(0, 8) + '01')), (s) => { turnos = Object.fromEntries(s.docs.map((d) => [d.id, { ...d.data(), id: d.id }])); leido = true; pintar(); },
+  (e) => { $('cal').innerHTML = `<div class="vacio">No se pudo leer (${esc(e.code ?? e.message)}).</div>`; $('lista').innerHTML = ''; });
+</script>
+</body>
+</html>
