@@ -107,7 +107,7 @@ function cabecera() {
   $('kpis').innerHTML = `
     <div class="kpi"><b>${t(pr.porMoneda)}</b><span>Presupuesto${faltan ? ` (faltan ${faltan} precios)` : ''}</span></div>
     <div class="kpi"><b>${t(g)}</b><span>Gastado</span></div>
-    <div class="kpi"><b>${X.filas.length} materiales</b><span>2 muros · ${m(X.c[0].area + X.c[1].area)} m² de pared</span></div>`;
+    <div class="kpi"><b>${X.filas.length} materiales</b><span>${X.c.length} muros · ${m(X.c.reduce((t, c) => t + c.area, 0))} m² de pared</span></div>`;
   $('pestanas').innerHTML = PESTANAS.map(([k, t2]) => `<button data-p="${k}" class="${pestana === k ? 'activo' : ''}">${t2}</button>`).join('');
 }
 $('pestanas').addEventListener('click', (e) => {
@@ -119,7 +119,7 @@ $('pestanas').addEventListener('click', (e) => {
 function vGuia() {
   const p = X.p, s = O.pendiente(p), esp = X.esp;
   const dudas = [
-    `<b>Ancho del muro 1</b>: el croquis se lee 2,262 o 4,262. Ahora se calcula con <b>${m(p.anchoM1)}</b> (se cambia abajo).`,
+    `<b>Muro 3</b> (el chico): se calcula con <b>${m(p.anchoM3)} × ${m(p.alturaM3)}</b>. Medí el alto antes de cortar y cambialo abajo; y mirá que el montante del medio no caiga bajo un tirante (los de este muro no están medidos).`,
     `<b>Espesor</b>: pediste 5 cm; perfil de ${cm(p.perfil)} mm + ${p.capas} placa(s) de ${cm(p.placa)} mm dan <b>${cm(esp)} mm</b>. Si los 5 cm son con la placa, hay que bajar a un perfil de 35 mm.`,
     `<b>Línea de 3,645</b> (muro 1): se tomó como el cielo en el plano del muro; los tirantes cuelgan por debajo.`,
     `<b>Cercha</b>: el palo horizontal se alinea con el inicio del 3.er tirante (1,979). Los dos diagonales se proyectan «más o menos»: <b>no se cortan hasta marcarlos en obra</b>.`,
@@ -129,14 +129,14 @@ function vGuia() {
   <div class="card">
     <h3 style="margin-top:0">Qué se hace</h3>
     <ol class="pasos">
-      <li><b>Marcar</b> en piso, techo y paredes laterales la línea de cada muro. Los dos muros <b>no se tocan entre sí</b>.</li>
+      <li><b>Marcar</b> en piso, techo y paredes laterales la línea de cada muro. Los muros <b>no se tocan entre sí</b>.</li>
       <li><b>Banda acústica</b> bajo las guías de piso y techo y en los montantes que tocan la pared lateral.</li>
       <li><b>Guías</b> de piso y techo (en el muro 2 la guía de techo sigue la pendiente, ${s.porciento.toFixed(2).replace('.', ',')} % = ${s.grados.toFixed(2).replace('.', ',')}°), fijadas con bucha cada 60 cm.</li>
       <li><b>Muescas</b> para los tirantes: <b>${cm(X.dm)} cm</b> de alto (9,5 / cos ${s.grados.toFixed(2).replace('.', ',')}° + espesor × tan) por 4 cm de ancho; la abertura de la cercha es de 4 × 9,5 a 2,645 del piso. Se cierran con un tramo de guía y sellador acústico.</li>
       <li><b>Montantes</b> a eje cada 60 cm exactos, en las posiciones del plano y 1 cm más cortos que el alto. Lo que no da 60 queda en las puntas. Así <b>la unión de dos placas cae en el centro de un montante</b> (17 mm de apoyo para cada una). Todos con el lomo hacia la derecha. Los que pasan de la barra de ${m(p.barra)} m se empalman con ${cm(p.empalme)} cm de solape. Ninguno cae sobre un tirante.</li>
       <li><b>PET</b> de 50 mm en tiras de 60 cm: entre lomo y lomo hay 60 cm, así que toca de los dos lados, metido adentro del ala. Cortar cada tira 1 cm más larga que el alto, para que quede apenas comprimida y no se baje; y las angostas de las puntas, 1 cm más anchas que el hueco.</li>
-      <li><b>Placa de yeso</b> con tornillo cada 25 cm, el borde de fábrica en la unión y el cortado contra la pared, juntas horizontales trabadas, sellador en el perímetro.</li>
-      <li><b>Juntas</b>: cinta, masilla, lijado. Nada del muro 1 se une al muro 2 (ni perfil, ni placa, ni masilla de lado a lado).</li>
+      <li><b>Placa de yeso</b> con tornillo cada 25 cm, el borde de fábrica en la unión y el cortado contra la pared. Placas de ${cm(p.placaAncho)} × ${cm(p.placaAlto)} cm, paradas, con las juntas horizontales trabadas y un retazo de perfil detrás de cada una. Si dos placas no llegan al techo va una <b>tira de ${cm(O.TIRA)} cm abajo</b>, que sale del recorte: los cortes están en «Plano de piezas». Luz de ${cm(p.luzPiso)} cm en el piso y ${cm(p.luzTecho)} en techo y paredes, con sellador.</li>
+      <li><b>Juntas</b>: cinta, masilla, lijado. Ningún muro se une a otro (ni perfil, ni placa, ni masilla de lado a lado).</li>
     </ol>
   </div>
   <div class="duda"><b>Para confirmar</b><ul>${dudas.map((d) => `<li>${d}</li>`).join('')}</ul></div>
@@ -144,6 +144,10 @@ function vGuia() {
     <h3 style="margin-top:0">Medidas que se pueden cambiar</h3>
     <div class="fila2">
       <div><label>Ancho muro 1 (m)</label><input id="pAncho" type="number" step="0.001" value="${p.anchoM1}"></div>
+      <div><label>Ancho muro 3 (m)</label><input id="pAncho3" type="number" step="0.001" value="${p.anchoM3}"></div>
+      <div><label>Alto muro 3 (m)</label><input id="pAlto3" type="number" step="0.001" value="${p.alturaM3}"></div>
+      <div><label>Placa: ancho (m)</label><input id="pPlAncho" type="number" step="0.01" value="${p.placaAncho}"></div>
+      <div><label>Placa: alto (m)</label><input id="pPlAlto" type="number" step="0.01" value="${p.placaAlto}"></div>
       <div><label>Capas de placa</label><select id="pCapas">${[1, 2, 3].map((n) => `<option ${p.capas === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       <div><label>Separación montantes (m)</label><input id="pSep" type="number" step="0.01" value="${p.sep}"></div>
       <div><label>Perfil (m)</label><input id="pPerfil" type="number" step="0.001" value="${p.perfil}"></div>
@@ -155,7 +159,7 @@ function vGuia() {
 function enlazarGuia() {
   $('pGuardar')?.addEventListener('click', async () => {
     const v = (id) => Number($(id).value);
-    await guardar({ params: { anchoM1: v('pAncho'), capas: v('pCapas'), sep: v('pSep'), perfil: v('pPerfil'), barra: v('pBarra') } });
+    await guardar({ params: { anchoM1: v('pAncho'), anchoM3: v('pAncho3'), alturaM3: v('pAlto3'), placaAncho: v('pPlAncho'), placaAlto: v('pPlAlto'), capas: v('pCapas'), sep: v('pSep'), perfil: v('pPerfil'), barra: v('pBarra') } });
     CV2.toast('✓ Medidas guardadas', 'success');
   });
 }
@@ -181,9 +185,13 @@ function svgMuro(mu, c, p, esp) {
   }
   // Las placas: la junta vertical cae en el centro de un montante (azul); la horizontal va trabada (punteada).
   let xc = 0;
+  const cota = (x, z, t) => `<text x="${X0(x)}" y="${Y0(z)}" font-size="12" font-weight="700" text-anchor="middle" fill="#1d5fa8" stroke="#f3f6f1" stroke-width="4" paint-order="stroke">${t}</text>`;
   for (const col of c.placas.cols) {
-    let z = 0;
-    for (const t of col.tramos.slice(0, -1)) { z += t; s += `<line x1="${X0(xc)}" y1="${Y0(z)}" x2="${X0(xc + col.ancho)}" y2="${Y0(z)}" stroke="#1d5fa8" stroke-width="2" stroke-dasharray="7 5"/>`; }
+    let z = p.luzPiso;
+    for (const [k, t] of [...(col.tira ? [col.tira] : []), ...col.tramos].entries()) {
+      if (!(k === 0 && col.tira)) s += cota(xc + col.ancho / 2, z + t / 2, `${cm(col.corte)} × ${cm(t)}`);
+      z += t; if (z < col.alto - p.luzTecho - 0.01) s += `<line x1="${X0(xc)}" y1="${Y0(z)}" x2="${X0(xc + col.ancho)}" y2="${Y0(z)}" stroke="#1d5fa8" stroke-width="2" stroke-dasharray="7 5"/>`;
+    }
     xc += col.ancho;
   }
   mu.aberturas.forEach((a, k) => {
@@ -196,6 +204,14 @@ function svgMuro(mu, c, p, esp) {
   s += `<text x="${X0(mu.L) - 6}" y="${Y0(mu.hD) - 6}" font-size="12" text-anchor="end" fill="#000">${m(mu.hD)}</text>`;
   return s + '</svg>';
 }
+// De qué placa sale cada pedazo, en centímetros (ancho × alto), y dónde va.
+function tablaPlacas(mu, c) {
+  const n = c.placas.cols.length, col = (k) => (n === 1 ? '' : k === 1 ? 'izquierda, ' : k === n ? 'derecha, ' : 'al medio, ');
+  const fila = (q) => { const t = c.placas.cols[q.col - 1].tramos.length; return t === 1 ? 'entera de alto' : q.fila === 1 ? 'abajo' : q.fila === t ? 'arriba' : 'al medio de alto'; };
+  return `<div class="tabla-caja" style="margin-top:8px"><table class="t"><tr><th>Placa de ${cm(X.p.placaAncho)} × ${cm(X.p.placaAlto)}</th><th>Cortes (ancho × alto, cm)</th></tr>
+    ${c.placas.lista.map((l, k) => `<tr><td><b>${k + 1}</b></td><td>${[...l.pedazos.map((q) => `<b>${cm(q.ancho)} × ${cm(q.alto)}</b> · ${col(q.col)}${fila(q)}`), ...l.tiras.map((t) => `<b>tira de ${cm(t)} × ${cm(O.TIRA)}</b> · abajo de todo, del recorte`)].join('<br>')}</td></tr>`).join('')}
+    </table></div>${mu.hI !== mu.hD ? '<p class="texto-gris" style="font-size:.8rem;margin:4px 0 0">Las de arriba se cortan con la pendiente del techo: el alto es el del lado más alto.</p>' : ''}`;
+}
 function vPlano() {
   return X.lista.map((mu, i) => {
     const c = X.c[i];
@@ -205,9 +221,8 @@ function vPlano() {
       <div class="tabla-caja"><table class="t"><tr><th>Pieza</th><th class="n">Largo (m)</th></tr>
       ${c.guias.map((g) => `<tr><td>${esc(g.nombre)}</td><td class="n">${m(g.len)}</td></tr>`).join('')}
       ${c.montantes.map((mo, k) => `<tr><td>Montante ${k + 1} · x ${m(mo.x)}${mo.junta ? ' · <b style="color:#1d5fa8">unión de placas</b>' : ''}${mo.corrido ? ' · pisa una abertura' : ''}</td><td class="n">${m(mo.len)}${mo.len > X.p.barra ? ' · empalme' : ''}</td></tr>`).join('')}
-      ${c.placas.cols.map((q, k) => `<tr><td>Placa, columna ${k + 1} · ${m(q.ancho)} de ancho</td><td class="n">${q.tramos.map(m).join(' + ')} <small>(de abajo hacia arriba)</small></td></tr>`).join('')}
       ${c.pet.map((q, k) => `<tr><td>PET, espacio ${k + 1} · ${q.entera ? 'tira entera de 60 cm' : 'cortar a ' + cm(q.ancho) + ' cm'} <small class="texto-gris">(entre lomos ${cm(q.luz)} cm)</small></td><td class="n">${m(q.alto)}</td></tr>`).join('')}
-      </table></div>`;
+      </table></div>${tablaPlacas(mu, c)}`;
   }).join('') + '<p class="texto-gris" style="font-size:.8rem">Medidas en metros, de frente al muro, con el 0 en la pared de la izquierda. Las posiciones son al CENTRO del montante (los de las puntas, contra la pared). En azul, el que lleva la unión de dos placas; punteada, la junta horizontal. Los montantes son 1 cm más cortos que el alto: entran en las guías.</p>';
 }
 
@@ -320,11 +335,11 @@ function vMat() {
   const pr = O.presupuesto(X.filas, datos.precios);
   let h = '';
   for (const r of rubros) {
-    h += `<div class="rubro">${esc(r)}</div><div class="tabla-caja"><table class="t"><tr><th>Material</th><th class="n">Muro 1</th><th class="n">Muro 2</th><th class="n">Total</th><th class="n">Precio</th><th class="n">Subtotal</th></tr>`;
+    h += `<div class="rubro">${esc(r)}</div><div class="tabla-caja"><table class="t"><tr><th>Material</th>${X.c.map((_, i) => `<th class="n">Muro ${i + 1}</th>`).join('')}<th class="n">Total</th><th class="n">Precio</th><th class="n">Subtotal</th></tr>`;
     for (const f of X.filas.filter((q) => q.rubro === r)) {
       const p = O.leerPrecio(datos.precios[f.clave]);
       h += `<tr><td>${esc(f.nombre)}<span class="nota-d">${esc(f.unidad)} · ${esc(f.nota)}</span></td>
-        <td class="n">${f.por[0]}</td><td class="n">${f.por[1]}</td><td class="n"><b>${f.cantidad}</b></td>
+        ${f.por.map((n) => `<td class="n">${n}</td>`).join('')}<td class="n"><b>${f.cantidad}</b></td>
         <td class="n"><input type="number" min="0" step="0.01" inputmode="decimal" data-precio="${f.clave}" value="${p ? p.precio : ''}" placeholder="R$"></td>
         <td class="n">${f.total != null ? CV2.fmtMonto(f.total, f.precio.moneda) : '<span class="texto-gris">—</span>'}</td></tr>`;
     }
@@ -366,7 +381,7 @@ function enlazarPedidos() {
   const t = $('msg')?.value ?? '';
   if (!t) return;
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(t);
-  $('mail').href = 'mailto:?subject=' + encodeURIComponent('Orçamento drywall – 2 paredes acústicas') + '&body=' + encodeURIComponent(t);
+  $('mail').href = 'mailto:?subject=' + encodeURIComponent('Orçamento drywall – 3 paredes acústicas') + '&body=' + encodeURIComponent(t);
   $('copiar').onclick = async () => { try { await navigator.clipboard.writeText(t); CV2.toast('✓ Copiado', 'success'); } catch { $('msg').select(); } };
   document.querySelectorAll('button[data-estado]').forEach((b) => b.addEventListener('click', async () => {
     const de = datos.pedido?.[PROV] ?? 'por_pedir';

@@ -24,9 +24,9 @@ prueba("el espesor es perfil + placa y se compara con los 5 cm", () => {
   cerca(espesor(PARAMS), 0.0605, 1e-9);
   cerca(espesor(parametros({ capas: 2 })), 0.073, 1e-9);
 });
-prueba("hay dos muros, sin ningún dato en común: el 1 es plano y el 2 es trapecio", () => {
+prueba("hay tres muros separados: el 1 y el 3 son planos y el 2 es trapecio", () => {
   const M = muros();
-  assert.equal(M.lista.length, 2);
+  assert.equal(M.lista.length, 3); assert.equal(M.m3.L, 0.95);
   assert.equal(M.m1.hI, M.m1.hD); assert.equal(M.m1.hI, 3.645);
   assert.equal(M.m2.L, 2.79); assert.equal(M.m2.hI, 2.79); assert.equal(M.m2.hD, 3.86);
   assert.equal(M.m1.aberturas.filter((a) => a.tipo === "muesca").length, 3);
@@ -49,12 +49,24 @@ prueba("la unión de dos placas cae SIEMPRE en el centro de un montante y el PET
   for (const anchoM1 of [2.262, 2.25, 2.4, 3.1, 4.262]) for (const m of muros({ anchoM1 }).lista) {
     const p = parametros({ anchoM1 }), ms = montantes(m, p), cols = placas(m, p).cols; let x = 0;
     for (const c of cols.slice(0, -1)) { x += c.ancho; const s = ms.find((y) => Math.abs(y.x - x) < 1e-3); assert.ok(s && s.junta, `${m.id} ${anchoM1}: junta en ${x} sin montante`); }
-    for (const c of cols) { assert.ok(c.ancho <= 1.2001); cerca(c.tramos.reduce((a, b) => a + b, 0), c.alto); }
+    for (const c of cols) { assert.ok(c.corte <= 1.2001); cerca(c.tramos.reduce((a, b) => a + b, c.tira) + p.luzPiso + p.luzTecho, c.alto); }
     cerca(cols.reduce((a, c) => a + c.ancho, 0), m.L); assert.equal(ms.filter((y) => y.corrido).length, 0, m.id + " " + anchoM1);
     for (const t of tirasPet(m, p)) assert.ok(t.luz <= 0.6001 && t.ancho >= t.luz - 1e-6, `${m.id}: espacio de ${t.luz}`);
   }
-  assert.deepEqual(modulo(muros().m1, parametros()).xs, [0, 0.462, 1.062, 1.662, 2.262]);
-  assert.deepEqual(materiales({ anchoM1: 4.262 }).filas.find((f) => f.clave === "placa125").por[0], 8, "una tira angosta gasta una placa entera");
+  assert.deepEqual(modulo(muros().m1, parametros()).xs, [0, 0.457, 1.057, 1.657, 2.262]);
+});
+prueba("con placa de 1,20 × 1,80 el muro de 2,26 sale de 4 placas y el de 95 de 2, con la tira de 14 del recorte (28-dic, el despiece que usa Mauro)", () => {
+  const M = muros(), a = placas(M.m1, M.p), c = placas(M.m3, M.p);
+  assert.deepEqual(a.cols.map((x) => [x.corte, x.tramos]), [[1.052, [0.9, 1.8, 0.79]], [1.2, [1.8, 1.69]]]);
+  assert.deepEqual(a.tiras, [0.452, 1.8]); assert.equal(a.enteras, 4);
+  assert.deepEqual(c.cols.map((x) => [x.corte, x.tramos]), [[0.94, [1.8, 1.69]]]); assert.deepEqual(c.tiras, [0.94]); assert.equal(c.enteras, 2);
+  assert.deepEqual(placas(muros({ alturaM3: 3.6 }).m3, M.p).cols[0], { ancho: 0.95, corte: 0.94, alto: 3.6, util: 3.585, tira: 0, tramos: [1.8, 1.785] });
+});
+prueba("ningún despiece deja una tira angosta, ni pide de una placa más de lo que tiene", () => {
+  for (const placaAlto of [1.8, 2.4]) for (let h = 2.5; h < 4; h += 0.05) { const M = muros({ placaAlto, alturaM1: h, alturaM3: h });
+    for (const m of M.lista) { const q = placas(m, M.p);
+      for (const x of q.cols) for (const t of x.tramos) assert.ok(t >= 0.1399 && t <= placaAlto + 1e-6, `${m.id} ${placaAlto} ${h}: ${t}`);
+      for (const l of q.lista) { assert.ok(l.pedazos.reduce((s, y) => s + y.alto, 0) <= placaAlto + 1e-6); assert.ok(l.huecos.every((y) => y > -1e-6)); } } }
 });
 prueba("el montante va 1 cm más corto que el alto del muro en su lugar (el 2 sube con la pendiente)", () => {
   const M = muros(); const ms = montantes(M.m2, M.p);
@@ -68,10 +80,10 @@ prueba("el corte junta lo que cabe en una barra", () => {
   assert.equal(cortes([1.5, 1.5], 3, 0.3).barras, 1);
   assert.equal(cortes([2, 2], 3, 0.3).barras, 2);
 });
-prueba("los materiales traen las cantidades de los dos muros por separado y sumadas, todas enteras", () => {
+prueba("los materiales traen las cantidades de cada muro por separado y sumadas, todas enteras", () => {
   const X = materiales();
   for (const f of X.filas) {
-    assert.equal(f.por.length, 2); assert.equal(f.cantidad, f.por[0] + f.por[1]);
+    assert.equal(f.por.length, 3); assert.equal(f.cantidad, f.por.reduce((a, b) => a + b, 0));
     assert.ok(Number.isInteger(f.cantidad) && f.cantidad > 0, f.clave);
   }
   assert.ok(["guia48", "montante48", "pet50", "placa125", "banda", "sellador"].every((k) => X.filas.some((f) => f.clave === k)));
