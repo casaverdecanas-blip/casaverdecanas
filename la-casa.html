@@ -972,21 +972,25 @@ async function cargarMiCabana() {
 }
 
 // la-casa-4: la tarjeta sigue la estadía en curso. Sale de `disponibilidad` (pública, sin nombres ni datos de nadie):
-// bloques {cabanaId, desde, hasta} donde `hasta` es el día de salida. Si hoy cae adentro de uno (y de los que le
-// siguen pegados) se dice hasta cuándo y cuántas noches quedan; si no hay ninguno, queda la interfaz general.
+// bloques {cabanaId, desde, hasta, sigue?} donde `hasta` es el día de salida. Si hoy cae adentro de uno se dice hasta
+// cuándo y cuántas noches quedan; si no hay ninguno, queda la interfaz general.
+// Un bloque pegado es OTRA gente, salvo que diga `sigue` (la continuidad de continuidad-core.js, que lo escribe el panel): 28-dic-2026,
+// el Departamento le decía «hasta el 29/01» a quien se iba el 3, porque se sumaban las tres reservas seguidas.
+// El día del cambio, hasta el mediodía (se sale a las 10 y se entra a las 14) es de quien se va; después, de quien llega.
+function finDeEstadia(bl, hoy, hora) {
+  var l = bl.filter(function (x) { return x.d <= hoy && hoy <= x.h; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+  if (!l.length) return '';
+  var x = l.length > 1 && hora >= 12 ? l[l.length - 1] : l[0], fin = x.h, sig;
+  while ((sig = bl.find(function (y) { return y.sigue && y.d === fin && y.h > fin; }))) fin = sig.h;
+  return fin;
+}
 async function cargarEstadia() {
   ESTADIA = null;
   try {
     var s = await getDocs(query(collection(db, 'disponibilidad'), where('cabanaId', '==', MI.id)));
     var bl = [];
-    s.forEach(function (x) { var v = x.data(); if (v && /^\d{4}-\d{2}-\d{2}$/.test(v.desde) && /^\d{4}-\d{2}-\d{2}$/.test(v.hasta)) bl.push({ d: v.desde, h: v.hasta }); });
-    var hoy = isoLocal(new Date());
-    bl.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
-    var fin = '';
-    for (var i = 0; i < bl.length; i++) {
-      if (!fin && bl[i].d <= hoy && hoy <= bl[i].h) fin = bl[i].h;
-      else if (fin && bl[i].d <= fin && bl[i].h > fin) fin = bl[i].h;   // reservas pegadas: es una sola estadía
-    }
+    s.forEach(function (x) { var v = x.data(); if (v && /^\d{4}-\d{2}-\d{2}$/.test(v.desde) && /^\d{4}-\d{2}-\d{2}$/.test(v.hasta)) bl.push({ d: v.desde, h: v.hasta, sigue: v.sigue === true }); });
+    var fin = finDeEstadia(bl, isoLocal(new Date()), new Date().getHours());
     if (fin) ESTADIA = { hasta: fin };
   } catch (e) { console.warn('estadia', e && e.message); }   // sin datos: queda la interfaz general
 }

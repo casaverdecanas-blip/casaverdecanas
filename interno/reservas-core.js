@@ -348,7 +348,7 @@ function baseActividad(u, extra) {
  * teléfonos ni montos: guarda únicamente cabaña y fechas.
  * Se mantiene desde acá para que no haya un segundo lugar donde actualizarla.
  */
-async function espejarDisponibilidad(r) {
+async function espejarDisponibilidad(r, todas) {
   const ref = doc(db, 'disponibilidad', r.id);
   const ocupa = r.estado === 'confirmada'
     && typeof r.checkIn === 'string' && typeof r.checkOut === 'string';
@@ -360,6 +360,8 @@ async function espejarDisponibilidad(r) {
       await setDoc(ref, {
         cabanaId: r.cabanaId, desde: r.checkIn, hasta: r.checkOut,
         origen: r.origen === 'airbnb' ? 'airbnb' : 'directa',
+        // `sigue` (28-dic-2026): es la misma gente que la reserva pegada de antes. Lo usa la-casa.html para decir hasta cuándo se quedan.
+        ...(anteriorDe(r, todas) ? { sigue: true } : {}),
         actualizadoEn: serverTimestamp()
       });
     } else {
@@ -424,7 +426,7 @@ RCore.sincronizarLimpiezas = async (reservas, cabanas, u, todas = reservas) => {
   };
 
   for (const r of reservas) {
-    await espejarDisponibilidad(r);
+    await espejarDisponibilidad(r, todas);
     const cab = nomCab(cabanas, r.cabanaId);
     const okFechas = typeof r.checkIn === 'string' && typeof r.checkOut === 'string';
 

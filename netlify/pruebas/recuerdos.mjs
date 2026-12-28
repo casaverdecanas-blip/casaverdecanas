@@ -153,6 +153,15 @@ await prueba("parrillero: el turno es público y SIN la clave; la clave va apart
   assert.match(priv.split("\n").find((l) => /allow read/.test(l)) || "", /allow read: if atiendeHuespedes\(\);/);
 });
 
+await prueba("hasta cuándo se quedan: la reserva de hoy, sin sumar las pegadas de otra gente (28-dic: decía 29/01 y se iban el 3)", () => {
+  const f = new Function(casa.match(/function finDeEstadia[\s\S]*?\n\}\n/)[0] + "return finDeEstadia")();
+  const dep = [["2026-12-20", "2026-12-28"], ["2026-12-28", "2027-01-03"], ["2027-01-03", "2027-01-14"], ["2027-01-14", "2027-01-29"]].map(([d, h]) => ({ d, h }));
+  assert.equal(f(dep, "2026-12-28", 18), "2027-01-03"); assert.equal(f(dep, "2026-12-28", 9), "2026-12-28", "a la mañana del cambio, quien se va");
+  assert.equal(f(dep, "2026-12-30", 9), "2027-01-03"); assert.equal(f(dep, "2027-02-05", 9), "");
+  const loft = [{ d: "2026-12-20", h: "2026-12-28" }, { d: "2026-12-28", h: "2026-12-30", sigue: true }];
+  assert.equal(f(loft, "2026-12-22", 9), "2026-12-30", "la misma familia con otra reserva pegada"); assert.equal(f(loft, "2026-12-28", 9), "2026-12-30");
+});
+
 await prueba("permiso Huéspedes: existe, abre el panel y no abre las claves con Reservas solo", () => {
   assert.match(nucleo, /id: 'huespedes', label: 'Huéspedes'/);
   assert.match(nucleo, /href: '\.\/recuerdos\.html'[^\n]*permiso: \['huespedes', 'reservas', 'contenido'\]/);
