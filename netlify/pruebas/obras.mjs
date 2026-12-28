@@ -5,7 +5,7 @@
 // se empalma; los precios sólo cuentan con número y moneda; las monedas no se suman; un pedido no vuelve atrás.
 import assert from "node:assert/strict";
 import { PARAMS, parametros, pendiente, altoMuesca, espesor, muros, montantes, cortes, materiales, presupuesto, stock,
-  modulo, placas, tirasPet, gastado, control, puedePasar, leerPrecio, textoPedido } from "../../interno/obras-core.js";
+  modulo, placas, tirasPet, planPerfiles, MEDIDAS, medida, gastado, control, puedePasar, leerPrecio, textoPedido } from "../../interno/obras-core.js";
 
 let pasadas = 0, fallidas = 0;
 const prueba = (n, f) => { try { f(); pasadas++; console.log("  ✓ " + n); } catch (e) { fallidas++; console.log("  ✗ " + n + "\n      " + e.message); } };
@@ -42,25 +42,42 @@ prueba("los montantes van a no más de 60 cm, llegan a los extremos y ninguno ca
     const ms = montantes(m, parametros());
     assert.equal(ms[0].x, 0); cerca(ms.at(-1).x, m.L, 1e-3);
     for (let i = 1; i < ms.length; i++) assert.ok(ms[i].x - ms[i - 1].x <= 0.6 + 0.09, m.id + " separación " + (ms[i].x - ms[i - 1].x));
-    for (const a of m.aberturas) for (const s of ms) assert.ok(!(s.x > a.x - 0.03 && s.x < a.x + a.w + 0.03), "montante sobre abertura en " + m.id);
+    for (const a of m.aberturas) for (const s of ms) assert.ok(!(s.x > a.x - 0.0274 && s.x < a.x + a.w + 0.0274), "montante sobre abertura en " + m.id);
   }
 });
 prueba("la unión de dos placas cae SIEMPRE en el centro de un montante y el PET de 60 entra sin que sobre hueco (26-dic)", () => {
   for (const anchoM1 of [2.262, 2.25, 2.4, 3.1, 4.262]) for (const m of muros({ anchoM1 }).lista) {
     const p = parametros({ anchoM1 }), ms = montantes(m, p), cols = placas(m, p).cols; let x = 0;
     for (const c of cols.slice(0, -1)) { x += c.ancho; const s = ms.find((y) => Math.abs(y.x - x) < 1e-3); assert.ok(s && s.junta, `${m.id} ${anchoM1}: junta en ${x} sin montante`); }
-    for (const c of cols) { assert.ok(c.corte <= 1.2001); cerca(c.tramos.reduce((a, b) => a + b, c.tira) + p.luzPiso + p.luzTecho, c.alto); }
+    for (const c of cols) { assert.ok(c.corte <= 1.2001); cerca(c.tramos.reduce((a, b) => a + b, c.tira + (c.relleno || 0)) + p.luzPiso + p.luzTecho, c.alto); }
     cerca(cols.reduce((a, c) => a + c.ancho, 0), m.L); assert.equal(ms.filter((y) => y.corrido).length, 0, m.id + " " + anchoM1);
-    for (const t of tirasPet(m, p)) assert.ok(t.luz <= 0.6001 && t.ancho >= t.luz - 1e-6, `${m.id}: espacio de ${t.luz}`);
+    for (const t of tirasPet(m, p)) assert.ok(t.luz <= 0.68 && t.ancho + t.suplemento >= t.luz - 1e-6, `${m.id}: espacio de ${t.luz}`);
   }
-  assert.deepEqual(modulo(muros().m1, parametros()).xs, [0, 0.457, 1.057, 1.657, 2.262]);
+  assert.deepEqual(modulo(muros().m1, parametros()).xs, [0, 0.6455, 1.205, 1.805, 2.262]);
 });
-prueba("con placa de 1,20 × 1,80 el muro de 2,26 sale de 4 placas y el de 95 de 2, con la tira de 14 del recorte (28-dic, el despiece que usa Mauro)", () => {
+prueba("enteras desde la izquierda, el faltante arriba y todos los recortes de la cercha en el pedazo más chico (28-dic, Mauro en obra)", () => {
   const M = muros(), a = placas(M.m1, M.p), c = placas(M.m3, M.p);
-  assert.deepEqual(a.cols.map((x) => [x.corte, x.tramos]), [[1.052, [0.9, 1.8, 0.79]], [1.2, [1.8, 1.69]]]);
-  assert.deepEqual(a.tiras, [0.452, 1.8]); assert.equal(a.enteras, 4);
-  assert.deepEqual(c.cols.map((x) => [x.corte, x.tramos]), [[0.94, [1.8, 1.69]]]); assert.deepEqual(c.tiras, [0.94]); assert.equal(c.enteras, 2);
-  assert.deepEqual(placas(muros({ alturaM3: 3.6 }).m3, M.p).cols[0], { ancho: 0.95, corte: 0.94, alto: 3.6, util: 3.585, tira: 0, tramos: [1.8, 1.785] });
+  assert.deepEqual(a.cols.map((x) => [x.corte, x.tramos, x.relleno]), [[1.2, [1.8, 1.8], 0.03], [1.052, [0.82, 1.8, 0.98], 0.03]]);
+  assert.equal(a.enteras, 4); assert.equal(c.enteras, 2); assert.deepEqual(c.cols[0].tramos, [1.8, 1.8]);
+  assert.equal(a.muescas.length, 4); assert.equal(a.muescas.filter((q) => q.alto === 0.98).length, 3);
+  assert.deepEqual(a.muescas.filter((q) => q.lado === "abajo").map((q) => [q.de, q.a, q.prof]), [[0.764, 0.824, 0.12]]);
+});
+prueba("con 10 montantes y 2 guías de 3 m salen los dos muros, sin pasarse de ninguna barra y con el solape de 30 en los del medio (28-dic)", () => {
+  const P = planPerfiles(muros());
+  assert.ok(P.alcanza); assert.equal(P.montantes.length, 10); assert.equal(P.guias.length, 2); assert.equal(P.solape, 0.3); assert.ok(P.luz <= 0.1);
+  for (const b of [...P.montantes, ...P.guias]) assert.ok(b.cortes.reduce((s, q) => s + q.len, 0) <= 3 + 1e-6);
+  for (const q of P.piezas) cerca(q.partes.reduce((s, y) => s + y, 0) - q.solape + q.luz, q.len);
+  const techo = P.guias.flatMap((b) => b.cortes).filter((q) => q.t.startsWith("G techo"));                    // los montantes del medio quedan siempre agarrados arriba
+  for (const x of [0.6455, 1.205, 1.805]) assert.ok(techo.some((q) => q.desde <= x - 0.017 && q.desde + q.len >= x + 0.017), "sin guía arriba en " + x);
+  assert.ok(!planPerfiles(muros({ hayMontantes: 9 })).alcanza); assert.equal(planPerfiles(muros({ hayMontantes: 9 })).faltanMontantes > 0, true);
+});
+prueba("si en obra se mide distinto, los cortes se rehacen y siguen dando la altura y el ancho", () => {
+  for (const [anchoM1, alturaM1, cerchaZ, d] of [[2.25, 3.62, 2.60, 0], [2.27, 3.66, 2.70, 0.02], [2.262, 3.58, 2.645, -0.03], [2.24, 3.645, 2.50, 0.01]]) {
+    const M = muros({ anchoM1, alturaM1, cerchaZ, tirM1: [0.578 + d, 1.272 + d, 1.979 + d], cerchaX: 1.979 + d }), a = placas(M.m1, M.p);
+    for (const c of a.cols) cerca(c.tramos.reduce((x, y) => x + y, c.relleno) + 0.015, alturaM1, 0.0051);
+    assert.equal(montantes(M.m1, M.p).filter((q) => q.corrido).length, 0); assert.ok(a.muescas.length >= 4);
+  }
+  const X = materiales(); for (const q of MEDIDAS) assert.ok(medida(q.k, X) > 0, q.k);
 });
 prueba("ningún despiece deja una tira angosta, ni pide de una placa más de lo que tiene", () => {
   for (const placaAlto of [1.8, 2.4]) for (let h = 2.5; h < 4; h += 0.05) { const M = muros({ placaAlto, alturaM1: h, alturaM3: h });

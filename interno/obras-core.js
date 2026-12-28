@@ -1,6 +1,6 @@
 // ═════════════════════════════════════════════════
 //  obras-core.js — los falsos muros de aislación acústica: geometría, cortes, materiales, plata.
-//  Sello: obras-3 (28-dic-2026: placa de 1,20 × 1,80 con su despiece y el muro 3, de 95 cm; 26-dic-2026: montantes a módulo de placa y de PET; obras-1, 13-dic-2026). Sin Firebase, sin DOM, sin three.js: lo importan la pantalla (obras.html) y su banco
+//  Sello: obras-4 (28-dic-2026: los muros planos arrancan por la izquierda con placas enteras, los recortes van arriba y se mide antes de cortar; obras-3: placa de 1,20 × 1,80 con su despiece y el muro 3, de 95 cm; 26-dic-2026: montantes a módulo de placa y de PET; obras-1, 13-dic-2026). Sin Firebase, sin DOM, sin three.js: lo importan la pantalla (obras.html) y su banco
 //  (netlify/pruebas/obras.mjs). Es la misma idea que calculo-geo.js de CasaYourte, a medida de Casa Verde.
 //
 //  Mauro, 13-dic-2026: «dos muros totalmente separados, no tienen ninguna conexión… 5 centímetros de espesor… del piso al techo…
@@ -21,7 +21,7 @@
 //  Los precios NO viven acá: van a obras/{id}.precios, cargados por quien compra. Cada moneda es su propio sistema (nunca se suman).
 // ═════════════════════════════════════════════════
 
-export const SELLO_OBRAS = 'obras-3';
+export const SELLO_OBRAS = 'obras-4';
 
 export const PARAMS = {
   tirB: 0.04, tirH: 0.095,   // sección del tirante (y del palo de la cercha)
@@ -41,7 +41,9 @@ export const PARAMS = {
   m2: { L: 2.79, hI: 2.79, hD: 3.86 },
   tirM1: [0.578, 1.272, 1.979],
   tirM2: [1.247, 2.409],
-  cerchaZ: 2.645, cerchaX: 1.979,
+  cerchaZ: 2.645, cerchaX: 1.979, cerchaAlto: 0.095,
+  hayMontantes: 10, hayGuias: 2,   // las barras de 3 m que hay en obra para los muros planos (Mauro, 28-dic-2026)
+  tirZ: 0,                   // altura MEDIDA de abajo de los tirantes del muro 1; 0 = la del cálculo
 };
 
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : d);
@@ -50,7 +52,7 @@ const r4 = (n) => Math.round(n * 10000) / 10000;
 /** Parámetros de la pantalla sobre los de siempre; lo que no sea un número válido vuelve al de siempre. */
 export function parametros(p = {}) {
   const o = { ...PARAMS, m2: { ...PARAMS.m2 }, tirM1: [...PARAMS.tirM1], tirM2: [...PARAMS.tirM2] };
-  for (const k of ['perfil', 'placa', 'sep', 'barra', 'empalme', 'holgura', 'desperdicio', 'anchoM1', 'alturaM1', 'anchoM3', 'alturaM3', 'placaAncho', 'placaAlto', 'cerchaZ', 'cerchaX']) {
+  for (const k of ['perfil', 'placa', 'sep', 'barra', 'empalme', 'holgura', 'desperdicio', 'anchoM1', 'alturaM1', 'anchoM3', 'alturaM3', 'placaAncho', 'placaAlto', 'cerchaZ', 'cerchaX', 'cerchaAlto', 'tirZ', 'hayMontantes', 'hayGuias']) {
     o[k] = num(p[k], PARAMS[k]);
   }
   o.capas = Math.min(3, Math.max(1, Math.round(num(p.capas, 1))));
@@ -87,8 +89,8 @@ export function muros(pIn = {}) {
   const m2 = { id: 'muro2', nombre: 'Muro 2', L: p.m2.L, hI: p.m2.hI, hD: p.m2.hD, aberturas: [] };
   const techo = (m, x) => m.hI + ((m.hD - m.hI) * x) / m.L;
   const m3 = { id: 'muro3', nombre: 'Muro 3 (el chico, al lado del 1)', L: p.anchoM3, hI: p.alturaM3, hD: p.alturaM3, aberturas: [] };
-  for (const x of p.tirM1) m1.aberturas.push({ x, w: p.tirB, z0: r4(techo(m1, x) - dm), z1: techo(m1, x), tipo: 'muesca', nombre: 'tirante' });
-  m1.aberturas.push({ x: p.cerchaX, w: p.tirB, z0: p.cerchaZ, z1: r4(p.cerchaZ + p.tirH), tipo: 'agujero', nombre: 'cercha (palo horizontal)' });
+  for (const x of p.tirM1) m1.aberturas.push({ x, w: p.tirB, z0: r4(p.tirZ || techo(m1, x) - dm), z1: techo(m1, x), tipo: 'muesca', nombre: 'tirante' });
+  m1.aberturas.push({ x: p.cerchaX, w: p.tirB, z0: p.cerchaZ, z1: r4(p.cerchaZ + p.cerchaAlto), tipo: 'agujero', nombre: 'cercha (palo horizontal)' });
   for (const x of p.tirM2) m2.aberturas.push({ x, w: p.tirB, z0: r4(techo(m2, x + p.tirB / 2) - dm), z1: techo(m2, x + p.tirB / 2), tipo: 'muesca', nombre: 'tirante' });
   for (const m of [m1, m2, m3]) { m.aberturas.sort((a, b) => a.x - b.x); m.techo = (x) => techo(m, x); }
   return { p, esp, dm, m1, m2, m3, lista: [m1, m2, m3] };
@@ -102,8 +104,32 @@ export function muros(pIn = {}) {
 export const ALA = 0.035;          // ala del montante: cada placa apoya la mitad en la junta
 const LIBRE = 0.03;                // del centro del montante al borde de una abertura
 const PUNTA_MIN = 0.15;            // un tramo más angosto no se puede atornillar bien
+const LUZ_MAX = 0.66;             // lo más que se deja entre dos montantes cuando uno se corre
+export const AIRE = 0.01;          // lo que se deja libre alrededor de un tirante o de la cercha, para el sellador
+
+/* DESDE LA IZQUIERDA (obras-4, 28-dic-2026). Mauro, en obra: «empezar a la izquierda con las placas completas porque eso me evita tener que esquivar
+   la cercha», «si tengo pequeños detalles a corregir, prefiero que sean arriba» y «llegar a la cercha con los pedazos más pequeños». Vale para los muros
+   planos: montantes a 60 desde la izquierda; el que cae debajo de un tirante se corta más bajo y encastra en un travesaño. null = no se puede así. */
+function desdeIzquierda(m, p, paso, pisa) {
+  if (m.hI !== m.hD) return null;
+  const L = m.L, cada = Math.round(p.placaAncho / paso), xs = [0], juntas = [];
+  for (let k = 1; ; k++) { const x = r4(p.luzLado + paso * k); if (x > L - PUNTA_MIN) break; xs.push(x); if (k % cada === 0) juntas.push(x); }
+  // Un montante que caería debajo de un tirante se corre lo justo para pasar al lado (así llega al techo y no hace falta travesaño); los de unión no se mueven.
+  xs.forEach((x, i) => {
+    if (!i || juntas.includes(x)) return;
+    const a = m.aberturas.find((y) => y.tipo === 'muesca' && pisa(x, [y])); if (!a) return;
+    const op = [a.x - AIRE - ALA / 2, a.x + a.w + AIRE + ALA / 2].map(r4).filter((y) => y - xs[i - 1] <= LUZ_MAX && (xs[i + 1] ?? L) - y <= LUZ_MAX).sort((u, v) => Math.abs(u - x) - Math.abs(v - x));
+    if (op.length) xs[i] = op[0];
+  });
+  const ult = xs.at(-1); xs.push(r4(L));
+  if (L - ult > paso + 2 * p.luzLado + 1e-6 || xs.slice(1, -1).some((x) => m.aberturas.some((a) => a.tipo === 'agujero' && x > a.x - LIBRE && x < a.x + a.w + LIBRE))) return null;
+  const b = [0, ...juntas, r4(L)];
+  return { paso: r4(paso), xs, pisa, juntas, columnas: b.slice(1).map((x, i) => r4(x - b[i])), izq: true };
+}
 export function modulo(m, p) {
   const paso = p.placaAncho / Math.ceil(p.placaAncho / p.sep - 1e-9), L = m.L;
+  const izq = desdeIzquierda(m, p, paso, (x, ab = m.aberturas) => ab.some((a) => x > a.x - AIRE - ALA / 2 + 1e-6 && x < a.x + a.w + AIRE + ALA / 2 - 1e-6));
+  if (izq) return izq;
   const armar = (a) => { const xs = [0]; for (let x = a; x < L - p.luzLado - 1e-6; x += paso) xs.push(r4(x)); xs.push(r4(L)); return xs; };
   const pisa = (x) => m.aberturas.some((a) => x > a.x - LIBRE && x < a.x + a.w + LIBRE);
   const sirve = (xs) => !xs.slice(1, -1).some(pisa) && xs[1] >= PUNTA_MIN && L - xs.at(-2) >= PUNTA_MIN;
@@ -123,7 +149,11 @@ export function modulo(m, p) {
 /** Los montantes, con los que llevan la unión de dos placas marcados. `corrido` = no se pudo esquivar una abertura: hay que resolverlo en obra. */
 export function montantes(m, p) {
   const M = modulo(m, p);
-  return M.xs.map((x, i) => ({ x, len: r4(m.techo(x) - p.holgura), junta: M.juntas.includes(x), corrido: i > 0 && i < M.xs.length - 1 && M.pisa(x) }));
+  return M.xs.map((x, i) => {
+    const medio = i > 0 && i < M.xs.length - 1, sobre = medio && M.izq ? m.aberturas.filter((a) => a.tipo === 'muesca' && M.pisa(x, [a])) : [];
+    const corto = sobre.length ? r4(Math.min(...sobre.map((a) => a.z0)) - 2 * AIRE) : 0;      // 1 cm de aire al tirante y 1 de juego en el travesaño
+    return { x, len: corto || r4(m.techo(x) - p.holgura), corto: !!corto, junta: M.juntas.includes(x), corrido: medio && !corto && M.pisa(x) };
+  });
 }
 
 /* EL DESPIECE (obras-3, 28-dic-2026). Mauro trabaja con placa de 1,20 × 1,80: dos no llegan al techo por 4,5 cm, y una tira tan angosta se rompe
@@ -144,6 +174,7 @@ function apilar(alto, placa, vecina) {
 
 /** Los cortes de placa: columnas de abajo hacia arriba, la tira de abajo si hace falta y de qué placa sale cada pedazo. */
 export function placas(m, p) {
+  if (modulo(m, p).izq) return placasIzq(m, p);
   const M = modulo(m, p), n = M.columnas.length, plano = m.hI === m.hD; let x = 0;
   const cols = M.columnas.map((w, i) => {
     const alto = r4(Math.max(m.techo(x), m.techo(x + w))), corte = r4(w - (i === 0 ? p.luzLado : 0) - (i === n - 1 ? p.luzLado : 0)); x += w;
@@ -156,29 +187,66 @@ export function placas(m, p) {
   const tiras = [];
   if (plano && cols[0].tira) for (let r = m.L - 2 * p.luzLado; r > 0.005; r -= p.placaAlto) tiras.unshift(r4(Math.min(r, p.placaAlto)));
   else for (const c of cols) if (c.tira) tiras.push(c.corte);
-  // De qué placa sale cada pedazo: los altos juntos, y las tiras del recorte de ancho.
-  const lista = [];
+  return { cols, tiras, tiraAlto: tiras.length ? TIRA : 0, ...repartir(cols, tiras, TIRA, p) };
+}
+
+/** De qué placa sale cada pedazo: los altos juntos, y las tiras del recorte de ancho. */
+function repartir(cols, tiras, altoTira, p) {
+  const lista = [], cabe = (ancho) => Array(altoTira ? Math.floor((ancho + 1e-6) / (altoTira + 0.004)) : 0).fill(p.placaAlto);
   const pedazos = cols.flatMap((c, i) => c.tramos.map((alto, k) => ({ ancho: c.corte, alto, col: i + 1, fila: k + 1 }))).sort((a, b) => b.alto - a.alto);
   for (const q of pedazos) {
     const l = lista.find((y) => y.libre >= q.alto - 1e-9 && y.pedazos[0].ancho === q.ancho) || lista.find((y) => y.libre >= q.alto - 1e-9);
     if (l) { l.libre = r4(l.libre - q.alto); l.pedazos.push(q); } else lista.push({ libre: r4(p.placaAlto - q.alto), pedazos: [q], tiras: [] });
   }
-  for (const l of lista) l.huecos = Array(Math.floor((p.placaAncho - Math.max(...l.pedazos.map((q) => q.ancho)) + 1e-6) / (TIRA + 0.004))).fill(p.placaAlto);
+  for (const l of lista) l.huecos = cabe(p.placaAncho - Math.max(...l.pedazos.map((q) => q.ancho)));
   for (const t of [...tiras].sort((a, b) => b - a)) {
     let l = lista.find((y) => y.huecos.some((h) => h >= t - 1e-9));
-    if (!l) lista.push(l = { libre: 0, pedazos: [], tiras: [], huecos: Array(Math.floor(p.placaAncho / (TIRA + 0.004))).fill(p.placaAlto) });
+    if (!l) lista.push(l = { libre: 0, pedazos: [], tiras: [], huecos: cabe(p.placaAncho) });
     const k = l.huecos.findIndex((h) => h >= t - 1e-9); l.huecos[k] = r4(l.huecos[k] - t); l.tiras.push(t);
   }
-  return { cols, tiras, lista, enteras: lista.length * p.capas };
+  return { lista, enteras: lista.length * p.capas };
 }
 
-/** Las tiras de aislante de 60 cm: con el lomo de cada montante hacia la derecha, cuánto hay de lomo a lomo y a cuánto se corta. */
+/** Muro plano, desde la izquierda: enteras abajo, el faltante en una franja contra el techo, y la cercha entera adentro del pedazo más chico. */
+function placasIzq(m, p) {
+  const M = modulo(m, p), n = M.columnas.length; let x = 0, vecina = [];
+  const cols = M.columnas.map((w, i) => {
+    const x0 = r4(x + (i === 0 ? p.luzLado : 0)), x1 = r4(x + w - (i === n - 1 ? p.luzLado : 0)), alto = r4(m.hI); x += w;
+    const util = r4(alto - p.luzPiso - p.luzTecho), resto = r4(util % p.placaAlto), franja = util > p.placaAlto && resto < TIRA;
+    const cubre = franja ? r4(util - resto) : util, relleno = franja && resto > 0.005 ? resto : 0, c = { ancho: w, corte: r4(x1 - x0), x0, alto, util, tira: 0, relleno };
+    const cercha = m.aberturas.find((a) => a.tipo === 'agujero' && a.x < x1 && a.x + a.w > x0);
+    if (cercha) {                                        // la unión, medio centímetro por debajo del aire de la cercha
+      const abajo = r4(cercha.z0 - AIRE - 0.005 - p.luzPiso), arriba = r4(cubre - abajo), t = [];
+      for (let q = abajo; q > 0.005; q -= p.placaAlto) t.unshift(r4(Math.min(q, p.placaAlto)));
+      const js = juntasDe([...t, arriba]);
+      if (arriba >= TIRA && arriba <= p.placaAlto && t.every((y) => y >= TIRA - 1e-6) && js.every((z) => vecina.every((v) => Math.abs(v - z) >= TRABA))) c.tramos = [...t, arriba];
+    }
+    c.tramos = c.tramos || apilar(cubre, p.placaAlto, vecina);
+    vecina = juntasDe(c.tramos);
+    return c;
+  });
+  const rell = cols[0].relleno, tiras = rell ? cols.map((c) => c.corte) : [], rep = repartir(cols, tiras, rell, p);
+  // Las muescas, medidas sobre cada pedazo ya cortado y con el aire incluido.
+  const muescas = [];
+  rep.lista.forEach((l, k) => l.pedazos.forEach((q) => {
+    const c = cols[q.col - 1], z0 = p.luzPiso + c.tramos.slice(0, q.fila - 1).reduce((a, b) => a + b, 0), z1 = z0 + q.alto;
+    for (const a of m.aberturas) {
+      const d = a.x - AIRE - c.x0, h = a.x + a.w + AIRE - c.x0, b = a.z0 - AIRE, t = a.tipo === 'muesca' ? z1 : a.z1 + AIRE;
+      if (h <= 0 || d >= q.ancho || b >= z1 - 1e-6 || t <= z0 + 1e-6) continue;
+      const alzada = t >= z1 - 1e-6 ? { lado: 'arriba', prof: r4(z1 - b) } : b - z0 < TIRA ? { lado: 'abajo', prof: r4(t - z0) } : { lado: 'agujero', prof: r4(t - b), desde: r4(b - z0) };
+      muescas.push({ placa: k + 1, alto: q.alto, nombre: a.nombre + (a.tipo === 'muesca' ? ' ' + (1 + m.aberturas.filter((y) => y.tipo === 'muesca' && y.x < a.x).length) : ''), de: r4(Math.max(0, d)), a: r4(Math.min(q.ancho, h)), ...alzada });
+    }
+  }));
+  return { cols, tiras, tiraAlto: rell, muescas, izq: true, ...rep };
+}
+
+/** Las tiras de aislante de 60 cm: con el lomo de cada montante hacia la izquierda en los muros planos (a la derecha en el inclinado), cuánto hay de lomo a lomo y a cuánto se corta. */
 export const PET_ANCHO = 0.60;
 export function tirasPet(m, p) {
-  const xs = modulo(m, p).xs, n = xs.length - 1, lomo = (i) => (i === 0 || i === n ? xs[i] : xs[i] + ALA / 2);
+  const xs = modulo(m, p).xs, n = xs.length - 1, lado = modulo(m, p).izq ? -1 : 1, lomo = (i) => (i === 0 || i === n ? xs[i] : xs[i] + lado * ALA / 2);
   return xs.slice(1).map((_, i) => {
-    const luz = r4(lomo(i + 1) - lomo(i)), entera = luz > PET_ANCHO - 0.03;
-    return { luz, ancho: entera ? PET_ANCHO : r4(luz + 0.01), entera, alto: r4(Math.max(m.techo(xs[i]), m.techo(xs[i + 1])) + 0.01) };
+    const luz = r4(lomo(i + 1) - lomo(i)), entera = luz > PET_ANCHO - 0.03, suplemento = luz > PET_ANCHO + 1e-6 ? r4(luz - PET_ANCHO + 0.005) : 0;
+    return { luz, ancho: entera ? PET_ANCHO : r4(luz + 0.01), entera, suplemento, alto: r4(Math.max(m.techo(xs[i]), m.techo(xs[i + 1])) + 0.01) };
   });
 }
 
@@ -186,6 +254,20 @@ export function tirasPet(m, p) {
 export function piezas(m, p) {
   const ms = montantes(m, p);
   const largoTecho = Math.hypot(m.L, m.hD - m.hI);
+  if (modulo(m, p).izq) {
+    // La guía de techo se interrumpe en cada tirante, con el aire a los dos lados.
+    const g = [{ nombre: 'guía de piso', len: r4(m.L) }], tir = m.aberturas.filter((a) => a.tipo === 'muesca'); let x = 0;
+    for (const [i, a] of [...tir, null].entries()) {
+      const hasta = a ? a.x - AIRE : m.L;
+      if (hasta - x > 0.05) g.push({ nombre: tir.length ? `guía de techo, tramo ${i + 1}` : 'guía de techo', len: r4(hasta - x), desde: r4(x), hasta: r4(hasta) });
+      if (a) x = a.x + a.w + AIRE;
+    }
+    // Travesaño del montante corto: de lomo a lomo entre los dos vecinos, más 5 cm por punta para doblar y atornillar.
+    ms.forEach((q, i) => { if (q.corto && !ms[i - 1].corto) { let k = i; while (ms[k].corto) k++; const a = i === 1 ? 0 : ms[i - 1].x - ALA / 2, b = k === ms.length - 1 ? m.L : ms[k].x - ALA / 2;
+      g.push({ nombre: 'travesaño bajo el tirante (5 cm doblados en cada punta)', len: r4(b - a + 0.10), z: r4(q.len + AIRE) }); } });
+    // Detrás de cada unión horizontal va una faja de recorte de PLACA de 10 cm, no perfil: por eso no está en esta lista.
+    return { montantes: ms, guias: g, largoTecho: r4(largoTecho) };
+  }
   const guias = [{ nombre: 'guía de piso', len: r4(m.L) }, { nombre: 'guía de techo', len: r4(largoTecho) }];
   for (const a of m.aberturas) guias.push({ nombre: 'cierre de ' + a.nombre, len: r4(a.w + 0.10) });
   return { montantes: ms, guias, largoTecho: r4(largoTecho) };
@@ -210,6 +292,74 @@ export function cortes(largos, barra, empalme) {
   return { barras: barras.length, empalmes, sobrante: r4(barras.reduce((s, b) => s + b.libre, 0)) };
 }
 
+/* EL CORTE DE LOS PERFILES (obras-4). Mauro, 28-dic: «Tengo 10 montantes de 3 m y 2 piezas de 3 m para las partes de abajo y encima… Optimiza el uso para
+   ambas estructuras». Los dos muros planos se cortan juntos:
+    · Montante contra la pared: se atornilla a ella en todo el alto, así que sus dos pedazos van uno arriba del otro, sin solape.
+    · Montante del medio: con solape, el mayor que entre en lo que hay, entre 30 y 20 cm.
+    · Guías: piso y los tramos que agarran un montante van enteros; se acortan sólo los tramos de techo de las puntas. */
+const SOLAPE_MIN = 0.20;
+export const SIGLA = { muro1: 'G', muro3: 'C' };
+function empaquetar(l, barra) {
+  const b = [];
+  for (const q of [...l].sort((x, y) => y.len - x.len)) { const u = b.filter((y) => y.sobra >= q.len - 1e-6).sort((x, y) => x.sobra - y.sobra)[0]; if (u) { u.sobra = r4(u.sobra - q.len); u.cortes.push(q); } else b.push({ sobra: r4(barra - q.len), cortes: [q] }); }
+  return b;
+}
+export function planPerfiles(M) {
+  const { p } = M, ms = M.lista.filter((m) => SIGLA[m.id]), todos = ms.flatMap((m) => { const l = montantes(m, p); return l.map((q, i) => ({ ...q, sigla: SIGLA[m.id] + (i + 1), borde: i === 0 || i === l.length - 1 })); });
+  const partir = (sol, luz) => todos.map((q) => { const largo = q.len > p.barra + 1e-9; return { ...q, solape: largo && !q.borde ? sol : 0, luz: largo && q.borde ? luz : 0, partes: largo ? [p.barra, r4(q.len - p.barra + (q.borde ? -luz : sol))] : [q.len] }; });
+  const cortes = (l) => l.flatMap((q) => q.partes.map((len, k) => ({ len, t: q.sigla + (q.partes.length > 1 ? (k ? 'b' : 'a') : '') })));
+  // ¿Entran en n barras? Se prueban todas las combinaciones (son menos de diez pedazos), con 1 cm libre por barra.
+  const entran = (l, n) => {
+    const q = [...l].sort((a, b) => b.len - a.len), b = Array.from({ length: n }, () => ({ sobra: p.barra, cortes: [] }));
+    const va = (i) => { if (i === q.length) return true; const vistas = new Set();
+      for (const y of b) { if (vistas.has(y.sobra) || y.sobra - q[i].len < 0.01 - 1e-6) continue; vistas.add(y.sobra); const s = y.sobra; y.sobra = r4(s - q[i].len); y.cortes.push(q[i]); if (va(i + 1)) return true; y.sobra = s; y.cortes.pop(); }
+      return false; };
+    return n > 0 && va(0) ? b.filter((y) => y.cortes.length) : null;
+  };
+  let plan = null;
+  // Cede primero la pieza de arriba de los de PARED (hasta 10 cm de luz en la unión: ahí sostiene el tarugo) y sólo después el solape de los del medio.
+  busca: for (let c = Math.round(p.empalme * 100); c >= Math.round(SOLAPE_MIN * 100); c--) for (let k = 0; k <= 20; k++) {
+    const l = partir(c / 100, k / 200), t = cortes(l), enteras = t.filter((q) => q.len > p.barra - 0.01), resto = t.filter((q) => q.len <= p.barra - 0.01);
+    if (resto.length > 12) break busca;
+    const b = resto.length ? entran(resto, p.hayMontantes - enteras.length) : (enteras.length <= p.hayMontantes ? [] : null);
+    if (b) { plan = { solape: c / 100, luz: k / 200, piezas: l, barras: [...enteras.map((q) => ({ sobra: r4(p.barra - q.len), cortes: [q] })), ...b] }; break busca; }
+  }
+  if (!plan) { const l = partir(p.empalme, 0); plan = { solape: p.empalme, luz: 0, piezas: l, barras: empaquetar(cortes(l), p.barra) }; }
+  // Guías: se prueban todos los repartos en las barras que hay y se elige el que menos acorta.
+  const g = ms.flatMap((m) => { const x = piezas(m, p), n = x.guias.filter((q) => q.desde !== undefined).length; return x.guias.map((q) => {
+    const techo = q.desde !== undefined, medio = techo && x.montantes.slice(1, -1).some((y) => y.x > q.desde && y.x < q.hasta), punta = techo && n > 1 && (q.desde === 0 || q.hasta === r4(m.L));
+    return { len: q.len, min: punta ? (medio ? Math.min(q.len, 0.30) : Math.min(q.len, 0.08)) : q.len, t: `${SIGLA[m.id]} ${techo ? 'techo' + (n > 1 ? ' ' + (1 + x.guias.filter((y) => y.desde < q.desde).length) : '') : q.nombre.startsWith('trav') ? 'travesaño' : 'piso'}`, desde: q.desde, hasta: q.hasta, izq: q.desde === 0 && n > 1 }; }); });
+  const cap = p.barra - 0.01, N = Math.max(1, Math.round(p.hayGuias)); let mejor = null;
+  if (g.length <= 10 && N <= 3) for (let k = 0; k < N ** g.length; k++) {
+    const b = Array.from({ length: N }, () => []); let v = k; for (const q of g) { b[v % N].push(q); v = Math.floor(v / N); }
+    let costo = 0; for (const x of b) { const falta = x.reduce((a, q) => a + q.len, 0) - cap; if (falta <= 0) continue; if (falta > x.reduce((a, q) => a + q.len - q.min, 0) + 1e-9) { costo = Infinity; break; } costo += falta + falta * falta; }
+    if (costo < (mejor?.costo ?? Infinity) - 1e-9) mejor = { costo, b };
+  }
+  const guias = mejor ? mejor.b.map((x) => {
+    let falta = Math.max(0, r4(x.reduce((a, q) => a + q.len, 0) - cap)); const o = x.map((q) => ({ ...q, ideal: q.len }));
+    for (const q of o.sort((a, b) => (b.len - b.min) - (a.len - a.min))) { const c = Math.min(falta, q.len - q.min); q.len = r4(q.len - c); falta = r4(falta - c); if (c > 0 && q.izq) q.desde = r4(q.hasta - q.len); }
+    return { sobra: r4(p.barra - o.reduce((a, q) => a + q.len, 0)), cortes: o.sort((a, b) => b.len - a.len) };
+  }) : empaquetar(g.map((q) => ({ ...q, ideal: q.len })), p.barra);
+  return { solape: plan.solape, luz: plan.luz, piezas: plan.piezas, montantes: plan.barras, guias, alcanza: plan.barras.length <= p.hayMontantes && guias.length <= N, faltanMontantes: Math.max(0, plan.barras.length - p.hayMontantes), faltanGuias: Math.max(0, guias.length - N) };
+}
+
+/** Lo que se mide en obra ANTES de cortar: la clave (con .N si es una lista), qué es y qué cambia si da distinto. Todo se escribe en centímetros. */
+export const MEDIDAS = [
+  { k: 'anchoM1', muro: 1, t: 'Ancho, abajo, al medio y arriba (la menor)', cambia: 'guías, montante G5 y ancho de las placas 3 y 4' },
+  { k: 'alturaM1', muro: 1, t: 'Alto, en las dos puntas y al medio (la menor)', cambia: 'largo de los montantes y franja de arriba' },
+  { k: 'tirM1.0', muro: 1, t: 'De la pared izquierda al tirante 1', cambia: 'lugar del montante G2 y muesca de la placa 2' },
+  { k: 'tirM1.1', muro: 1, t: 'De la pared izquierda al tirante 2', cambia: 'guía de techo y muesca de la placa 4' },
+  { k: 'tirM1.2', muro: 1, t: 'De la pared izquierda al tirante 3', cambia: 'guía de techo y muesca de la placa 4' },
+  { k: 'tirZ', muro: 1, t: 'Del piso a la cara de abajo de los tirantes', cambia: 'hondo de las muescas de arriba' },
+  { k: 'cerchaX', muro: 1, t: 'De la pared izquierda a la cercha', cambia: 'muesca de la cercha' },
+  { k: 'cerchaZ', muro: 1, t: 'Del piso a la cara de abajo de la cercha', cambia: 'dónde se parte la placa 4' },
+  { k: 'cerchaAlto', muro: 1, t: 'Alto del palo de la cercha', cambia: 'muesca de la cercha' },
+  { k: 'anchoM3', muro: 3, t: 'Ancho, abajo, al medio y arriba (la menor)', cambia: 'guías y ancho de las placas' },
+  { k: 'alturaM3', muro: 3, t: 'Alto, en las dos puntas y al medio (la menor)', cambia: 'largo de los montantes y franja de arriba' },
+];
+/** El valor con el que se está calculando esa medida, en metros. */
+export function medida(k, X) { const [a, i] = k.split('.'); if (k === 'tirZ') return X.p.tirZ || X.m1.aberturas.find((y) => y.tipo === 'muesca').z0; return i === undefined ? X.p[a] : X.p[a][i]; }
+
 const area = (m) => {
   const bruta = ((m.hI + m.hD) / 2) * m.L;
   return r4(bruta - m.aberturas.reduce((s, a) => s + a.w * (a.z1 - a.z0), 0));
@@ -228,7 +378,7 @@ export function calcularMuro(m, p, esp) {
     perfilGuia: cortes(g, p.barra, p.empalme),
     perfilMontante: cortes(pz.montantes.map((x) => x.len), p.barra, p.empalme),
     fijaciones: Math.ceil(perim / p.sep) + 4,
-    tornillosPerfil: pz.montantes.length * 4 + m.aberturas.length * 4,
+    tornillosPerfil: pz.montantes.length * 4 + m.aberturas.length * 4 + pz.montantes.filter((x) => x.corto).length * 8,
   };
 }
 
@@ -238,13 +388,16 @@ export function materiales(pIn = {}) {
   const c = M.lista.map((m) => calcularMuro(m, p, M.esp));
   const col = (f) => c.map(f);
   const suma = (a) => a.reduce((s, x) => s + x, 0);
+  // Los muros 1 y 3 comparten barras: el total es el del plan y se reparte por ancho.
+  const plan = planPerfiles(M), parte = (n) => { const a = Math.max(1, Math.round(n * M.m1.L / (M.m1.L + M.m3.L))); return [a, Math.max(0, n - a)]; };
+  const repartidas = (n, i2) => { const [a, b] = parte(n); return [a, i2, b]; };
   // Placas enteras según el despiece de cada muro, no por superficie.
   const nPlacas = col((x) => x.placas.enteras);
   const filas = [
     { clave: 'guia48', rubro: 'Estructura', nombre: 'Guía de acero galvanizado 48 mm', unidad: `barra de ${p.barra} m`,
-      por: col((x) => x.perfilGuia.barras), nota: 'Piso, techo y cierre de cada abertura. Pedir con los montantes del mismo calibre.' },
+      por: repartidas(plan.guias.length, c[1].perfilGuia.barras), nota: 'Piso y techo. Los muros 1 y 3 se cortan juntos. Pedir con los montantes del mismo calibre.' },
     { clave: 'montante48', rubro: 'Estructura', nombre: 'Montante de acero galvanizado 48 mm', unidad: `barra de ${p.barra} m`,
-      por: col((x) => x.perfilMontante.barras), nota: `Alturas de hasta ${r4(Math.max(...c.flatMap((x) => x.montantes.map((y) => y.len))))} m: pasan de la barra, se empalman con ${p.empalme * 100} cm de solape (preguntar si hay de 4 m).` },
+      por: repartidas(plan.montantes.length, c[1].perfilMontante.barras), nota: `Alturas de hasta ${r4(Math.max(...c.flatMap((x) => x.montantes.map((y) => y.len))))} m: pasan de la barra, se empalman con ${p.empalme * 100} cm de solape (preguntar si hay de 4 m).` },
     { clave: 'pet50', rubro: 'Aislación', nombre: 'Lã de PET 50 mm (rellena el perfil de 48 mm)', unidad: 'm²',
       por: col((x) => Math.ceil(x.pet.reduce((t, y) => t + y.alto * PET_ANCHO, 0) - 1e-9)), nota: 'Rollo o manta de 60 cm de ancho: una tira entera por cada espacio entre montantes.' },
     { clave: 'placa125', rubro: 'Cierre', nombre: `Placa de yeso estándar 12,5 mm (${p.placaAncho} × ${p.placaAlto} m)`, unidad: 'placa',
@@ -265,7 +418,7 @@ export function materiales(pIn = {}) {
       por: col((x) => Math.ceil(x.area * p.capas * 0.6)), nota: 'Unos 0,6 kg por m².' },
   ];
   for (const f of filas) { f.cantidad = suma(f.por); f.proveedor = 'Artplac'; }
-  return { ...M, c, filas };
+  return { ...M, c, plan, filas };
 }
 
 // ═══ Plata, pedido, stock ═══════════════════════════════════════════════

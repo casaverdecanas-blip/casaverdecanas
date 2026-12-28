@@ -83,13 +83,13 @@ if (!CV2.puedeAlguno(['obras', 'finanzas'])) {
 }
 
 const REF = () => doc(db, 'obras', 'falsos-muros');
-let datos = { params: {}, precios: {}, proveedor: {}, recibido: {}, pedido: {}, gastos: [] };
-let pestana = 'guia';
+let datos = { params: {}, medido: {}, precios: {}, proveedor: {}, recibido: {}, pedido: {}, gastos: [] };
+let pestana = 'medir';
 let X = O.materiales({});
 const m = (n) => String(Math.round(n * 1000) / 1000).replace('.', ',');
 const cm = (n) => String(Math.round(n * 1000) / 10).replace('.', ',');
 
-const PESTANAS = [['guia', 'Guía'], ['3d', 'Dibujo 3D'], ['plano', 'Plano de piezas'], ['mat', 'Materiales y precios'],
+const PESTANAS = [['medir', 'Medir y cortar'], ['guia', 'Guía'], ['3d', 'Dibujo 3D'], ['plano', 'Plano de piezas'], ['mat', 'Materiales y precios'],
   ['pedidos', 'Pedidos'], ['stock', 'Stock'], ['gastos', 'Gastos']];
 
 async function guardar(cambios) {
@@ -115,6 +115,58 @@ $('pestanas').addEventListener('click', (e) => {
   pestana = b.dataset.p; pintar();
 });
 
+// ═══ Medir y cortar ═══════════════════════════════════════
+// Lo que Mauro usa parado frente al muro (28-dic-2026): primero se mide, después se corta el metal, después la placa.
+// Cada medida confirmada queda en `medido` (en metros) y cambia `params`: los cortes de abajo se rehacen solos.
+const claveMed = (k) => k.replace('.', '_');
+const fueraDeLugar = (n) => { const i = Number(n.slice(1)); return i % 2 === 0; };   // los pares llevan el pedazo largo arriba: los empalmes no quedan a la misma altura
+function vMedir() {
+  const P = X.plan, listo = O.MEDIDAS.filter((q) => datos.medido[claveMed(q.k)]).length;
+  const filaMed = (q) => { const v = O.medida(q.k, X), ok = datos.medido[claveMed(q.k)];
+    return `<tr><td>${esc(q.t)}<span class="nota-d">Cambia: ${esc(q.cambia)}</span></td><td class="n"><input type="number" inputmode="decimal" step="0.1" min="1" data-medida="${q.k}" value="${ok ? Math.round(v * 1000) / 10 : ''}" placeholder="${cm(v)}" aria-label="${esc(q.t)}, en centímetros"></td><td class="n">${ok ? '<b class="ok">✓</b>' : `<button class="btn-mini" data-igual="${q.k}">Coincide</button>`}</td></tr>`; };
+  const tablaMed = (n, t) => `<h4 style="margin:14px 0 4px">${t}</h4><div class="tabla-caja"><table class="t"><tr><th>Medida</th><th class="n">cm</th><th class="n"></th></tr>${O.MEDIDAS.filter((q) => q.muro === n).map(filaMed).join('')}</table></div>`;
+  const barra = (y, k, n) => `<tr><td><b>${n} ${k + 1}</b></td><td>${y.cortes.map((q) => `<b>${cm(q.len)}</b> (${esc(q.t)})`).join(' + ')}</td><td class="n">${cm(Math.max(0, y.sobra))}</td></tr>`;
+  const donde = (q) => q.partes.length < 2 ? 'de una pieza' : `${fueraDeLugar(q.sigla) ? 'el largo arriba' : 'el largo abajo'}, ${q.borde ? (q.luz ? `sin solape, con ${cm(q.luz)} de luz entre los dos` : 'sin solape') : `solape de ${cm(q.solape)}`}`;
+  const mu = (i) => X.c[i].placas.muescas.map((q) => `<tr><td><b>Placa ${q.placa}</b>${X.lista.length > 1 ? ` · ${esc(i ? 'muro chico' : 'muro grande')}` : ''}<span class="nota-d">pedazo de ${cm(q.alto)} · ${esc(q.nombre)}</span></td><td>de ${cm(q.de)} a ${cm(q.a)}</td><td class="n">${cm(q.prof)} ${q.lado === 'agujero' ? `(agujero, desde ${cm(q.desde)})` : 'desde ' + q.lado}</td></tr>`).join('');
+  return `
+  <div class="card"><h3 style="margin-top:0">1 · Medí antes de cortar</h3>
+    <p class="texto-gris" style="margin:0">Todo en <b>centímetros</b>, de frente al muro y desde la pared izquierda. El número gris es el que se está usando: si coincide, tocá «Coincide»; si no, escribí lo que mediste y los cortes de abajo se rehacen solos. Confirmadas: <b>${listo} de ${O.MEDIDAS.length}</b>.</p>
+    ${tablaMed(1, 'Muro grande (G)')}${tablaMed(3, 'Muro chico (C)')}
+    <div class="fila2" style="margin-top:10px"><div><label>Montantes de ${m(X.p.barra)} m que hay</label><input type="number" inputmode="numeric" step="1" min="1" data-medida="hayMontantes" value="${X.p.hayMontantes}"></div><div><label>Guías de ${m(X.p.barra)} m que hay</label><input type="number" inputmode="numeric" step="1" min="1" data-medida="hayGuias" value="${X.p.hayGuias}"></div></div>
+  </div>
+  <div class="card"><h3 style="margin-top:0">2 · Metal, para los dos muros</h3>
+    <p style="margin:0 0 6px">${P.alcanza ? `<b class="ok">Alcanza:</b> ${P.montantes.length} montantes y ${P.guias.length} guías.` : `<b class="rojo">No alcanza:</b> ${[P.faltanMontantes && `faltan ${P.faltanMontantes} montante(s)`, P.faltanGuias && `falta(n) ${P.faltanGuias} guía(s)`].filter(Boolean).join(' y ')}.`}</p>
+    <div class="tabla-caja"><table class="t"><tr><th>Barra</th><th>Cortes (cm)</th><th class="n">Sobra</th></tr>${P.montantes.map((y, k) => barra(y, k, 'Montante')).join('')}${P.guias.map((y, k) => barra(y, k, 'Guía')).join('')}</table></div>
+    <h4 style="margin:14px 0 4px">Dónde va cada montante</h4>
+    <div class="tabla-caja"><table class="t"><tr><th></th><th class="n">Centro (cm)</th><th>Cómo se arma</th></tr>${P.piezas.map((q) => `<tr><td><b>${q.sigla}</b></td><td class="n">${q.borde ? 'pared' : cm(q.x)}</td><td>${q.partes.map(cm).join(' + ')}<span class="nota-d">${donde(q)}${q.junta ? ' · <b>unión de placas</b>' : ''}</span></td></tr>`).join('')}</table></div>
+    <h4 style="margin:14px 0 4px">Guía de techo, tramo por tramo</h4>
+    <div class="tabla-caja"><table class="t"><tr><th></th><th class="n">Largo</th><th class="n">Desde – hasta</th></tr>${P.guias.flatMap((y) => y.cortes).filter((q) => q.desde !== undefined).sort((a, b) => b.t[0].localeCompare(a.t[0]) || a.desde - b.desde).map((q) => `<tr><td><b>${esc(q.t)}</b></td><td class="n">${cm(q.len)}</td><td class="n">${cm(q.desde)} – ${cm(q.desde + q.len)}</td></tr>`).join('')}</table></div>
+  </div>
+  <div class="card"><h3 style="margin-top:0">3 · Placas</h3>
+    <h4 style="margin:0 0 4px">Muro grande</h4>${tablaPlacas(X.lista[0], X.c[0])}
+    <h4 style="margin:14px 0 4px">Muro chico</h4>${tablaPlacas(X.lista[2], X.c[2])}
+    <h4 style="margin:14px 0 4px">Muescas, ya con 1 cm libre alrededor</h4>
+    <div class="tabla-caja"><table class="t"><tr><th>Dónde</th><th>Desde el borde izquierdo</th><th class="n">Hondo</th></tr>${mu(0)}${mu(2)}</table></div>
+    <p class="texto-gris" style="font-size:.84rem;margin:8px 0 0">Presentá cada placa y marcá la muesca contra el tirante antes de cortarla. Detrás de cada unión horizontal va una faja de 10 cm de recorte de placa, atornillada a las dos.</p>
+  </div>`;
+}
+function enlazarMedir() {
+  const poner = async (k, v) => {
+    if (k.startsWith('hay')) { await guardar({ params: { [k]: Math.max(1, Math.round(v)) } }); return; }
+    const [a, i] = k.split('.'), arr = i !== undefined ? [...X.p[a]] : [];
+    if (i !== undefined) arr[Number(i)] = v;
+    await guardar({ params: { [a]: i !== undefined ? arr : v }, medido: { [claveMed(k)]: true } });
+  };
+  document.querySelectorAll('[data-medida]').forEach((n) => n.addEventListener('change', async () => {
+    const k = n.dataset.medida, v = Number(String(n.value).replace(',', '.')); if (!(v > 0)) { pintar(); return; }
+    const nuevo = k.startsWith('hay') ? v : v / 100, antes = k.startsWith('hay') ? v : O.medida(k, X);
+    // Escribir metros en vez de centímetros es el error más fácil: se pregunta antes de rehacer los cortes.
+    if (Math.abs(nuevo - antes) > antes * 0.2 && !confirm(`Pusiste ${cm(nuevo)} cm y el plano dice ${cm(antes)} cm. ¿Está bien?`)) { pintar(); return; }
+    n.blur(); await poner(k, nuevo);
+  }));
+  document.querySelectorAll('[data-igual]').forEach((n) => n.addEventListener('click', () => poner(n.dataset.igual, O.medida(n.dataset.igual, X))));
+}
+
 // ═══ Guía ═════════════════════════════════════════════════
 function vGuia() {
   const p = X.p, s = O.pendiente(p), esp = X.esp;
@@ -132,10 +184,10 @@ function vGuia() {
       <li><b>Marcar</b> en piso, techo y paredes laterales la línea de cada muro. Los muros <b>no se tocan entre sí</b>.</li>
       <li><b>Banda acústica</b> bajo las guías de piso y techo y en los montantes que tocan la pared lateral.</li>
       <li><b>Guías</b> de piso y techo (en el muro 2 la guía de techo sigue la pendiente, ${s.porciento.toFixed(2).replace('.', ',')} % = ${s.grados.toFixed(2).replace('.', ',')}°), fijadas con bucha cada 60 cm.</li>
-      <li><b>Muescas</b> para los tirantes: <b>${cm(X.dm)} cm</b> de alto (9,5 / cos ${s.grados.toFixed(2).replace('.', ',')}° + espesor × tan) por 4 cm de ancho; la abertura de la cercha es de 4 × 9,5 a 2,645 del piso. Se cierran con un tramo de guía y sellador acústico.</li>
-      <li><b>Montantes</b> a eje cada 60 cm exactos, en las posiciones del plano y 1 cm más cortos que el alto. Lo que no da 60 queda en las puntas. Así <b>la unión de dos placas cae en el centro de un montante</b> (17 mm de apoyo para cada una). Todos con el lomo hacia la derecha. Los que pasan de la barra de ${m(p.barra)} m se empalman con ${cm(p.empalme)} cm de solape. Ninguno cae sobre un tirante.</li>
+      <li><b>Muescas</b> para los tirantes: <b>${cm(X.dm)} cm</b> de hondo en el muro 2 (9,5 / cos ${s.grados.toFixed(2).replace('.', ',')}° + espesor × tan) por 4 cm de ancho; la abertura de la cercha es de 4 × 9,5 a 2,645 del piso. Se cierran con un tramo de guía y sellador acústico.</li>
+      <li><b>Montantes</b> a eje cada 60 cm exactos, en las posiciones del plano y 1 cm más cortos que el alto. En los muros planos se cuenta desde la izquierda y el que caería bajo un tirante se corre lo justo. Así <b>la unión de dos placas cae en el centro de un montante</b> (17 mm de apoyo para cada una). Los del medio, con el lomo hacia la izquierda (en el inclinado, hacia la derecha). Los que pasan de la barra de ${m(p.barra)} m se empalman con ${cm(p.empalme)} cm de solape, como dice «Medir y cortar». Ninguno cae sobre un tirante.</li>
       <li><b>PET</b> de 50 mm en tiras de 60 cm: entre lomo y lomo hay 60 cm, así que toca de los dos lados, metido adentro del ala. Cortar cada tira 1 cm más larga que el alto, para que quede apenas comprimida y no se baje; y las angostas de las puntas, 1 cm más anchas que el hueco.</li>
-      <li><b>Placa de yeso</b> con tornillo cada 25 cm, el borde de fábrica en la unión y el cortado contra la pared. Placas de ${cm(p.placaAncho)} × ${cm(p.placaAlto)} cm, paradas, con las juntas horizontales trabadas y un retazo de perfil detrás de cada una. Si dos placas no llegan al techo va una <b>tira de ${cm(O.TIRA)} cm abajo</b>, que sale del recorte: los cortes están en «Plano de piezas». Luz de ${cm(p.luzPiso)} cm en el piso y ${cm(p.luzTecho)} en techo y paredes, con sellador.</li>
+      <li><b>Placa de yeso</b> con tornillo cada 25 cm, el borde de fábrica en la unión y el cortado contra la pared. Placas de ${cm(p.placaAncho)} × ${cm(p.placaAlto)} cm, paradas, con las juntas horizontales trabadas y una faja de 10 cm de recorte de placa detrás de cada una. En los muros planos, <b>enteras desde la izquierda y el piso</b>: lo que falte va en una franja contra el techo y los recortes de la cercha, en el pedazo más chico. Luz de ${cm(p.luzPiso)} cm en el piso y ${cm(p.luzTecho)} en techo y paredes, con sellador.</li>
       <li><b>Juntas</b>: cinta, masilla, lijado. Ningún muro se une a otro (ni perfil, ni placa, ni masilla de lado a lado).</li>
     </ol>
   </div>
@@ -209,7 +261,7 @@ function tablaPlacas(mu, c) {
   const n = c.placas.cols.length, col = (k) => (n === 1 ? '' : k === 1 ? 'izquierda, ' : k === n ? 'derecha, ' : 'al medio, ');
   const fila = (q) => { const t = c.placas.cols[q.col - 1].tramos.length; return t === 1 ? 'entera de alto' : q.fila === 1 ? 'abajo' : q.fila === t ? 'arriba' : 'al medio de alto'; };
   return `<div class="tabla-caja" style="margin-top:8px"><table class="t"><tr><th>Placa de ${cm(X.p.placaAncho)} × ${cm(X.p.placaAlto)}</th><th>Cortes (ancho × alto, cm)</th></tr>
-    ${c.placas.lista.map((l, k) => `<tr><td><b>${k + 1}</b></td><td>${[...l.pedazos.map((q) => `<b>${cm(q.ancho)} × ${cm(q.alto)}</b> · ${col(q.col)}${fila(q)}`), ...l.tiras.map((t) => `<b>tira de ${cm(t)} × ${cm(O.TIRA)}</b> · abajo de todo, del recorte`)].join('<br>')}</td></tr>`).join('')}
+    ${c.placas.lista.map((l, k) => `<tr><td><b>${k + 1}</b></td><td>${[...l.pedazos.map((q) => `<b>${cm(q.ancho)} × ${cm(q.alto)}</b> · ${col(q.col)}${fila(q)}`), ...l.tiras.map((t) => `<b>franja de ${cm(t)} × ${cm(c.placas.tiraAlto)}</b> · ${c.placas.izq ? 'arriba, contra el techo' : 'abajo de todo'}, del recorte`)].join('<br>')}</td></tr>`).join('')}
     </table></div>${mu.hI !== mu.hD ? '<p class="texto-gris" style="font-size:.8rem;margin:4px 0 0">Las de arriba se cortan con la pendiente del techo: el alto es el del lado más alto.</p>' : ''}`;
 }
 function vPlano() {
@@ -220,8 +272,8 @@ function vPlano() {
       <p class="texto-gris" style="font-size:.82rem;margin:0 0 6px">${mu.aberturas.map((a, k) => `<b>${k + 1}</b> ${esc(a.nombre)}: desde x ${m(a.x)} m, ${a.tipo === 'agujero' ? 'agujero de 4 × 9,5 cm con la base a ' + m(a.z0) + ' m del piso' : 'muesca de 4 × ' + cm(a.z1 - a.z0) + ' cm colgando del techo'}`).join(' · ')}</p>
       <div class="tabla-caja"><table class="t"><tr><th>Pieza</th><th class="n">Largo (m)</th></tr>
       ${c.guias.map((g) => `<tr><td>${esc(g.nombre)}</td><td class="n">${m(g.len)}</td></tr>`).join('')}
-      ${c.montantes.map((mo, k) => `<tr><td>Montante ${k + 1} · x ${m(mo.x)}${mo.junta ? ' · <b style="color:#1d5fa8">unión de placas</b>' : ''}${mo.corrido ? ' · pisa una abertura' : ''}</td><td class="n">${m(mo.len)}${mo.len > X.p.barra ? ' · empalme' : ''}</td></tr>`).join('')}
-      ${c.pet.map((q, k) => `<tr><td>PET, espacio ${k + 1} · ${q.entera ? 'tira entera de 60 cm' : 'cortar a ' + cm(q.ancho) + ' cm'} <small class="texto-gris">(entre lomos ${cm(q.luz)} cm)</small></td><td class="n">${m(q.alto)}</td></tr>`).join('')}
+      ${c.montantes.map((mo, k) => `<tr><td>Montante ${k + 1} · x ${m(mo.x)}${mo.junta ? ' · <b style="color:#1d5fa8">unión de placas</b>' : ''}${mo.corrido ? ' · pisa una abertura' : ''}${mo.corto ? ' · corto, bajo el tirante' : ''}</td><td class="n">${m(mo.len)}${mo.len > X.p.barra ? ' · empalme' : ''}</td></tr>`).join('')}
+      ${c.pet.map((q, k) => `<tr><td>PET, espacio ${k + 1} · ${q.suplemento ? `tira entera de 60 más un suplemento de ${cm(q.suplemento)} cm` : q.entera ? 'tira entera de 60 cm' : 'cortar a ' + cm(q.ancho) + ' cm'} <small class="texto-gris">(entre lomos ${cm(q.luz)} cm)</small></td><td class="n">${m(q.alto)}</td></tr>`).join('')}
       </table></div>${tablaPlacas(mu, c)}`;
   }).join('') + '<p class="texto-gris" style="font-size:.8rem">Medidas en metros, de frente al muro, con el 0 en la pared de la izquierda. Las posiciones son al CENTRO del montante (los de las puntas, contra la pared). En azul, el que lleva la unión de dos placas; punteada, la junta horizontal. Los montantes son 1 cm más cortos que el alto: entran en las guías.</p>';
 }
@@ -450,7 +502,7 @@ function pintar() {
   X = O.materiales(datos.params);
   cabecera();
   if (pestana === '3d') { vTres(); return; }
-  const v = { guia: [vGuia, enlazarGuia], plano: [vPlano], mat: [vMat, enlazarMat], pedidos: [vPedidos, enlazarPedidos],
+  const v = { medir: [vMedir, enlazarMedir], guia: [vGuia, enlazarGuia], plano: [vPlano], mat: [vMat, enlazarMat], pedidos: [vPedidos, enlazarPedidos],
     stock: [vStock, enlazarStock], gastos: [vGastos, enlazarGastos] }[pestana];
   $('vista').innerHTML = v[0]();
   v[1]?.();
@@ -459,12 +511,12 @@ function pintar() {
 // ═══ Suscripción — AL FINAL ═══════════════════════════════
 onSnapshot(REF(), (s) => {
   const d = s.exists() ? s.data() : {};
-  datos = { params: d.params ?? {}, precios: d.precios ?? {}, proveedor: d.proveedor ?? {}, recibido: d.recibido ?? {}, pedido: d.pedido ?? {}, gastos: Array.isArray(d.gastos) ? d.gastos : [] };
+  datos = { params: d.params ?? {}, medido: d.medido ?? {}, precios: d.precios ?? {}, proveedor: d.proveedor ?? {}, recibido: d.recibido ?? {}, pedido: d.pedido ?? {}, gastos: Array.isArray(d.gastos) ? d.gastos : [] };
   // no se repinta el 3D por un cambio de datos: se perdería la vista que se está girando
   if (pestana === '3d') { cabecera(); return; }
   if (D.espera(pintar)) { cabecera(); return; }
   const foco = document.activeElement?.dataset;
-  if (foco && (foco.precio || foco.rec)) { cabecera(); return; }   // no pisar lo que se está escribiendo
+  if (foco && (foco.precio || foco.rec || foco.medida)) { cabecera(); return; }   // no pisar lo que se está escribiendo
   pintar();
 }, (e) => { console.error(e); CV2.toast('No se pudo leer: ' + (e.code ?? e.message), 'error'); $('vista').innerHTML = '<div class="vacio">No se pudo leer. ¿Falta publicar las reglas?</div>'; });
 </script>
