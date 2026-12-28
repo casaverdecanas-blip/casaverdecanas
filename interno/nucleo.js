@@ -448,6 +448,8 @@ CV2.NAV = [
 
   // ── Huéspedes ── recuerdos, QR, registro, sugerencias y parrillero; lo atiende 'huespedes', 'reservas' o 'contenido'.
   { id: 'recuerdos', label: 'Huéspedes y recuerdos', href: './recuerdos.html', icono: 'photo_library', permiso: ['huespedes', 'reservas', 'contenido'], grupo: 'huespedes' },
+  // 28-dic (Mauro): lo que abre el QR de cada alojamiento, tal cual lo ve el huésped y para corregirlo ahí. Es el editor, parado en esa vista.
+  { id: 'lo-que-ve', label: 'Lo que ve el huésped', href: './editar.html?p=la-casa.html&cab=1', icono: 'qr_code_2', permiso: 'contenido', grupo: 'huespedes' },
 
   // ── Reservas ── la Disponibilidad está en la barra. Tarifas es el ÚNICO lugar de los precios.
   { id: 'reservas', label: 'Reservas', href: './reservas.html', icono: 'king_bed', permiso: 'reservas', grupo: 'reservas' },

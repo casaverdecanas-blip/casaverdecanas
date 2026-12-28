@@ -69,6 +69,12 @@
   .langs button.on { background: var(--verde); border-color: var(--verde); color: #fff;
     font-weight: 700; }
 
+  /* «Lo que ve el huésped»: a qué alojamiento corresponde la guía que se está mirando. */
+  .huesped { flex: none; display: flex; gap: 6px; align-items: center; overflow-x: auto; padding: 8px 10px; background: #eef4ea; border-bottom: 1px solid var(--linea); }
+  .huesped span { flex: none; font-size: .82rem; font-weight: 600; color: var(--tinta); }
+  .huesped button { flex: none; border: 1px solid var(--linea); background: #fff; border-radius: 999px; padding: 0 14px; min-height: 44px; font: inherit; font-size: .86rem; color: var(--tinta); cursor: pointer; }
+  .huesped button.on { background: var(--verde); border-color: var(--verde); color: #fff; font-weight: 700; }
+
   #marco { flex: 1; width: 100%; border: 0; display: block; background: #faf4e6; }
 
   /* Barra de acciones pegada abajo, arriba del área segura del
@@ -211,7 +217,7 @@
       <option value="como-llegar.html">Cómo llegar</option>
     </optgroup>
     <optgroup label="Para los huéspedes">
-      <option value="la-casa.html">Todo antes de llegar: la casa y las guías</option>
+      <option value="la-casa.html">La casa y las guías (lo que abre el QR)</option>
       <option value="recuerdos.html">Recuerdos</option>
     </optgroup>
     <optgroup label="Una página por alojamiento">
@@ -234,6 +240,7 @@
   </div>
 </div>
 
+<div class="huesped" id="huesped" hidden></div>
 <iframe id="marco" title="El sitio público, editable"></iframe>
 
 <div class="piso">
@@ -325,7 +332,7 @@
 // ═══════════════════════════════════════════════════════════════
 import { CV2 } from './nucleo.js';
 import {
-  db, doc, setDoc, updateDoc, deleteField, serverTimestamp, collection, getDocs
+  db, doc, getDoc, setDoc, updateDoc, deleteField, serverTimestamp, collection, getDocs
 } from './firebase-init.js';
 
 // ── Arranque: sesión y permiso antes que nada ────────────────
@@ -368,7 +375,42 @@ let paginaActual = DEL_SITIO.test(pDeEnlace) ? pDeEnlace : 'index.html';
 let modo = 'corregir';
 // Desde Cabañas se llega con ?c=<id> a la tarjeta de esa cabaña: la portada ya sabe llevar hasta ella.
 const cabDeEnlace = (new URLSearchParams(location.search).get('c') || '').replace(/[^A-Za-z0-9_-]/g, '');
-marco.src = '../' + paginaActual + '?edit=1' + (cabDeEnlace ? '&c=' + encodeURIComponent(cabDeEnlace) : '');
+
+// ── «Lo que ve el huésped» (28-dic-2026) ─────────────────────
+// Lo que abre el QR de cada alojamiento, tal cual, para corregirlo ahí mismo: la-casa.html con &cab=<id>. El botón del menú
+// entra con ?p=la-casa.html&cab=1 (el primero de la lista). `cabana` = '' es la vista general, con todas las guías juntas.
+const soloId = (x) => String(x || '').replace(/[^A-Za-z0-9_-]/g, '');
+let cabana = paginaActual === 'la-casa.html' ? soloId(new URLSearchParams(location.search).get('cab')) : '';
+let alojamientos = null;
+async function pintarHuesped() {
+  const caja = $('huesped');
+  caja.hidden = paginaActual !== 'la-casa.html';
+  if (caja.hidden) return;
+  if (!alojamientos) {
+    try {
+      const s = await getDocs(collection(db, 'cabanas')), l = [];
+      s.forEach((d) => { const x = d.data(); if (x.activa !== false) l.push({ id: d.id, orden: x.orden || 0, nombre: (x.nombre && (x.nombre.es || x.nombre.pt)) || d.id }); });
+      alojamientos = l.sort((a, b) => a.orden - b.orden);
+    } catch (e) { console.warn('alojamientos', e); caja.hidden = true; return; }
+  }
+  caja.innerHTML = '<span>Huésped de:</span>' + alojamientos.map((a) =>
+    '<button data-cab="' + CV2.esc(a.id) + '"' + (a.id === cabana ? ' class="on" aria-pressed="true"' : '') + '>' + CV2.esc(a.nombre) + '</button>').join('')
+    + '<button data-cab=""' + (cabana ? '' : ' class="on" aria-pressed="true"') + '>Todas juntas</button>';
+  const on = caja.querySelector('.on');
+  if (on) caja.scrollLeft = on.offsetLeft - caja.offsetWidth / 2 + on.offsetWidth / 2;
+}
+$('huesped').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-cab]');
+  if (!b || b.dataset.cab === cabana) return;
+  // La parte que se está mirando (su alojamiento, espacios comunes…) se conserva al cambiar de alojamiento.
+  const panel = documento() && documento().querySelector('.panel.on');
+  irAPagina('la-casa.html', 'cab=' + b.dataset.cab, panel ? panel.dataset.panel : '');
+});
+if (cabana === '1') {
+  await pintarHuesped();
+  cabana = alojamientos && alojamientos.length ? alojamientos[0].id : '';
+}
+marco.src = '../' + paginaActual + '?edit=1' + (cabDeEnlace ? '&c=' + encodeURIComponent(cabDeEnlace) : '') + (cabana ? '&cab=' + cabana : '') + location.hash.replace(/[^#A-Za-z0-9_-]/g, '');
 
 /**
  * Cambia la página que se está editando.
@@ -394,15 +436,21 @@ function irAPagina(p, consulta, ancla) {
   paginaActual = p;
   $('paginas').value = p;
   // La dirección dice qué página se corrige: al volver con Atrás desde otra pantalla se cae en la misma.
-  history.replaceState(history.state, '', '?p=' + encodeURIComponent(p));
-  $('cuenta').textContent = 'Cargando la página…';
   const q = new URLSearchParams(consulta || '');
+  // Un enlace de adentro que vuelve a «La casa» sigue siendo el mismo huésped.
+  if (p !== 'la-casa.html') cabana = ''; else if (q.has('cab')) cabana = soloId(q.get('cab'));
+  q.delete('cab');
+  if (cabana) q.set('cab', cabana);
+  history.replaceState(history.state, '', '?p=' + encodeURIComponent(p) + (cabana ? '&cab=' + cabana : ''));
+  pintarHuesped();
+  $('cuenta').textContent = 'Cargando la página…';
   q.set('edit', '1');
   parte = String(ancla || '').replace(/[^A-Za-z0-9_-]/g, '');
   marco.src = '../' + p + '?' + q.toString() + (parte ? '#' + parte : '');
 }
 
 $('paginas').value = paginaActual;
+pintarHuesped();
 $('paginas').addEventListener('change', () => {
   const v = $('paginas').value;
   if (v.indexOf('panel:') !== 0) { irAPagina(v); return; }
@@ -442,6 +490,31 @@ marco.addEventListener('load', () => {
 
 function ventana() { return marco.contentWindow; }
 function documento() { return marco.contentDocument; }
+
+/** Abre UN texto para escribirlo encima. */
+function engancharTexto(el) {
+  if (el.dataset.cvListo) return;
+  el.dataset.cvListo = '1';
+  // 'plaintext-only' evita que el teclado de Android meta <br> y
+  // <div> al saltar de línea. Si el navegador no lo soporta, cae en
+  // 'true' y al guardar se toma textContent, que ignora ese HTML.
+  el.setAttribute('contenteditable', 'plaintext-only');
+  if (el.contentEditable !== 'plaintext-only') el.setAttribute('contenteditable', 'true');
+  el.setAttribute('spellcheck', 'false');
+  el.addEventListener('input', () => anotar(el));
+  el.addEventListener('keydown', (ev) => {
+    // 23-nov-2026: lo marcado data-multi (el bloque del predio) admite varios párrafos: ahí Enter escribe una
+    // línea nueva. En todo lo demás sigue cerrando la edición (un título o un rótulo no llevan saltos).
+    if (ev.key === 'Enter' && !el.hasAttribute('data-multi')) { ev.preventDefault(); el.blur(); }
+  });
+  // Al tocar un texto, el botón del ojo pasa a apuntarle. Se usa
+  // 'focus' y no 'click' porque un texto también se alcanza con el
+  // tabulador, y el botón tiene que seguir al cursor y no al dedo.
+  el.addEventListener('focus', () => {
+    claveEnfocada = claveDe(el);
+    marcarOjo();
+  });
+}
 
 /** Cuelga los oyentes de todo lo editable que haya en el marco. */
 function enganchar() {
@@ -511,29 +584,7 @@ function enganchar() {
   $('btnAbrir').hidden = true;
 
   // Textos
-  d.querySelectorAll('[data-edit]').forEach((el) => {
-    if (el.dataset.cvListo) return;
-    el.dataset.cvListo = '1';
-    // 'plaintext-only' evita que el teclado de Android meta <br> y
-    // <div> al saltar de línea. Si el navegador no lo soporta, cae en
-    // 'true' y al guardar se toma textContent, que ignora ese HTML.
-    el.setAttribute('contenteditable', 'plaintext-only');
-    if (el.contentEditable !== 'plaintext-only') el.setAttribute('contenteditable', 'true');
-    el.setAttribute('spellcheck', 'false');
-    el.addEventListener('input', () => anotar(el));
-    el.addEventListener('keydown', (ev) => {
-      // 23-nov-2026: lo marcado data-multi (el bloque del predio) admite varios párrafos: ahí Enter escribe una
-      // línea nueva. En todo lo demás sigue cerrando la edición (un título o un rótulo no llevan saltos).
-      if (ev.key === 'Enter' && !el.hasAttribute('data-multi')) { ev.preventDefault(); el.blur(); }
-    });
-    // Al tocar un texto, el botón del ojo pasa a apuntarle. Se usa
-    // 'focus' y no 'click' porque un texto también se alcanza con el
-    // tabulador, y el botón tiene que seguir al cursor y no al dedo.
-    el.addEventListener('focus', () => {
-      claveEnfocada = claveDe(el);
-      marcarOjo();
-    });
-  });
+  d.querySelectorAll('[data-edit]').forEach(engancharTexto);
 
   // Fotos existentes
   d.querySelectorAll('[data-edit-img]').forEach((el) => {
@@ -646,8 +697,17 @@ function aplicarModo() {
 function reaplicar() {
   const d = documento();
   if (!d) return;
+  // La guía por párrafos: se rearma entera desde lo escrito, salvo que se esté escribiendo ahora mismo.
+  const w = ventana();
+  d.querySelectorAll('[data-guia]').forEach((caja) => {
+    const k = caja.getAttribute('data-guia');
+    if (!pendientes.has(k) || !w.CVSITIO || !w.CVSITIO.guiaEditable || juntarTrozos(k) === pendientes.get(k)) return;
+    caja.innerHTML = w.CVSITIO.guiaEditable(pendientes.get(k), k);
+    caja.querySelectorAll('[data-edit]').forEach(engancharTexto);
+  });
   d.querySelectorAll('[data-edit]').forEach((el) => {
     const k = el.getAttribute('data-edit');
+    if (pendientes.has(k) && el.hasAttribute('data-trozo')) { el.classList.add('cv-tocado'); return; }
     if (pendientes.has(k)) {
       if (el.textContent !== pendientes.get(k)) el.textContent = pendientes.get(k);
       el.classList.add('cv-tocado');
@@ -665,6 +725,16 @@ function reaplicar() {
   });
 }
 
+const textoMulti = (el) => el.innerText.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+/** La guía de un alojamiento está en pantalla por párrafos (data-trozo): acá vuelve a ser un solo texto, con sus «# » de subtítulo. */
+function juntarTrozos(k) {
+  return Array.from(documento().querySelectorAll('[data-trozo]')).filter((el) => el.getAttribute('data-edit') === k).map((el) => {
+    if (el.dataset.trozo !== 't') return textoMulti(el);
+    const x = el.textContent.replace(/\s+/g, ' ').trim();
+    return x && '# ' + x;
+  }).filter(Boolean).join('\n\n');
+}
+
 /** Anota el texto de un elemento como cambio pendiente. */
 function anotar(el) {
   const k = el.getAttribute('data-edit');
@@ -672,11 +742,14 @@ function anotar(el) {
   // Guardar HTML del navegador es abrir la puerta a que un pegado
   // desde WhatsApp meta estilos que el sitio no controla.
   // Lo de varios párrafos (data-multi) conserva los saltos de línea; antes se perdían al guardar.
-  const valor = el.hasAttribute('data-multi')
-    ? el.innerText.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
-    : el.textContent.replace(/\s+/g, ' ').trim();
+  const valor = el.hasAttribute('data-trozo') ? juntarTrozos(k)
+    : el.hasAttribute('data-multi') ? textoMulti(el) : el.textContent.replace(/\s+/g, ' ').trim();
   pendientes.set(k, valor);
   el.classList.add('cv-tocado');
+  // El mismo campo puede estar dos veces (el nombre del alojamiento, en la bienvenida y en su ficha): cambia en los dos.
+  if (!el.hasAttribute('data-trozo')) documento().querySelectorAll('[data-edit]').forEach((o) => {
+    if (o !== el && o.getAttribute('data-edit') === k) { o.textContent = valor; o.classList.add('cv-tocado'); }
+  });
   contar();
 }
 
@@ -1280,6 +1353,23 @@ $('btnModo').addEventListener('click', () => {
   contar();
 });
 
+/**
+ * Las fotos de la guía son una lista de { url, pie } en UN campo: Firestore no deja tocar un renglón suelto. Se lee la lista de la
+ * base, se le aplica el álbum nuevo (si cambió) y los pies escritos, y se guarda entera. Cambia `campos` ahí mismo.
+ */
+async function armarGuiaFotos(ref, campos) {
+  const s = await getDoc(ref);
+  const base = ((s.exists() && s.data().guiaFotos) || []).filter((f) => f && f.url);
+  let lista = campos.guiaFotos ? campos.guiaFotos.map((u) => base.find((f) => f.url === u) || { url: u, pie: { es: '', pt: '', en: '' } }) : base;
+  lista = lista.map((f) => ({ ...f, pie: { ...(f.pie || {}) } }));
+  for (const c of Object.keys(campos).filter((x) => x.indexOf('guiaPie.') === 0)) {
+    const l = c.slice(8, 10), f = lista.find((x) => x.url === c.slice(11));
+    if (f) f.pie[l] = campos[c];
+    delete campos[c];
+  }
+  campos.guiaFotos = lista;
+}
+
 async function guardar() {
   if (!pendientes.size) return;
   const btn = $('btnGuardar');
@@ -1339,6 +1429,7 @@ async function guardar() {
     const partes = ruta.split('/');
     const ref = doc(db, partes[0], partes[1]);
     try {
+      if (Object.keys(campos).some((c) => c.indexOf('guiaFotos') === 0 || c.indexOf('guiaPie.') === 0)) await armarGuiaFotos(ref, campos);
       // updateDoc y no setDoc con merge: updateDoc entiende los campos
       // con puntos ('textos.es.titulo') como camino dentro del objeto,
       // que es justo lo que hace falta para no pisar los otros idiomas.

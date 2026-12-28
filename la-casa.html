@@ -316,6 +316,15 @@
      desapareciera del todo no habría dónde tocar para traerlo de vuelta,
      y sacar algo sin poder deshacerlo no es una función, es una trampa. */
   .cv-ed [hidden]{display:revert !important;opacity:.4}
+  /* «Lo que ve el huésped» (?edit=1&cab=…): lo que él no ve, acá tampoco; sólo queda, apagado, lo que alguien sacó del sitio. */
+  .cv-ed.cv-huesped [hidden]:not(.cv-oculto){display:none !important}
+  .cv-ed.cv-huesped .estadia, .cv-ed.cv-huesped .turnos{opacity:1}
+  .cv-mas-foto{display:block;width:100%;margin:4px 0 12px;padding:12px;border:1px dashed var(--selva);border-radius:12px;background:none;
+    color:var(--selva-osc);font:inherit;font-weight:600;cursor:pointer;pointer-events:auto !important}
+  html:not(.cv-ed) .cv-mas-foto, html:not(.cv-ed) .cv-vacio:empty{display:none !important}
+  html:not(.cv-ed) .cv-sin-guia{display:none}
+  .cv-ed .pestanas .on [data-edit]:focus{background:transparent}
+  .cv-ed .fotos-guia img{cursor:pointer}
   .cv-ed .cv-oculto{text-decoration:line-through;text-decoration-color:var(--terracota)}
   .cv-ed [data-edit].cv-oculto{outline-style:dotted;outline-color:var(--gris)}
 </style>
@@ -807,6 +816,10 @@ function t(k) {
 // piden permiso 'contenido' y no hay forma de saltearlas desde acá.
 var EDITAR = new URLSearchParams(location.search).get('edit') === '1';
 if (EDITAR) document.documentElement.classList.add('cv-ed');
+// la-casa-5 (28-dic-2026): con &cab=<id> se corrige EXACTAMENTE lo que ve el huésped de ese alojamiento al escanear su QR.
+// Va el id y no la clave: la clave abre algo y no tiene por qué pasar por el editor.
+var CAB = EDITAR ? (new URLSearchParams(location.search).get('cab') || '').replace(/[^A-Za-z0-9_-]/g, '') : '';
+function general() { return EDITAR && !MI; }   // el editor sin alojamiento elegido: todo a la vista
 
 /**
  * Marca los textos con su clave de config/sitio.
@@ -839,12 +852,18 @@ function marcarTextos() {
  * espacio. Sin la segunda pasada quedaba un renglón vacío con un ícono
  * suelto, que es peor que dejar el texto.
  */
+// Sólo se vuelve a mostrar lo que se escondió ACÁ. Antes ponía `hidden = false` a todo y destapaba lo que otra función había
+// escondido: el aviso «No pudimos abrir la guía» le salía a cada huésped, con la clave bien (la-casa-5).
+function ponerOculto(el, esconder) {
+  if (esconder) el.hidden = true;
+  else if (el.classList.contains('cv-oculto')) el.hidden = false;
+  el.classList.toggle('cv-oculto', esconder);
+}
 function aplicarOcultos() {
   var els = document.querySelectorAll('[data-t]');
   for (var i = 0; i < els.length; i++) {
     var esconder = OCULTOS.indexOf(els[i].dataset.t) !== -1;
-    els[i].hidden = esconder;
-    els[i].classList.toggle('cv-oculto', esconder);
+    ponerOculto(els[i], esconder);
   }
   var cajas = document.querySelectorAll('li, .regla, .grupo, .caja, .varia, .horas > div, section');
   for (var j = 0; j < cajas.length; j++) {
@@ -854,8 +873,9 @@ function aplicarOcultos() {
     for (var k = 0; k < dentro.length; k++) {
       if (!dentro[k].hidden) { todos = false; break; }
     }
-    cajas[j].hidden = todos;
-    cajas[j].classList.toggle('cv-oculto', todos);
+    // La ficha del alojamiento trae datos que no son data-t (la guía, las fotos): no se esconde por sus títulos.
+    if (cajas[j].matches('.cabina, #tuCasa')) continue;
+    ponerOculto(cajas[j], todos);
   }
 }
 
@@ -917,7 +937,14 @@ function recordarClave(c) {
   try { localStorage.setItem(MEMORIA, JSON.stringify({ clave: c, hasta: Date.now() + 45 * 86400000 })); } catch (e) { /* sin memoria */ }
 }
 
+async function elegirCabana() {
+  var c = CAB ? CABANAS.filter(function (x) { return x.id === CAB; })[0] : null;
+  MI = c || null;
+  document.documentElement.classList.toggle('cv-huesped', !!MI);
+  if (MI) await cargarEstadia();
+}
 async function cargarMiCabana() {
+  if (EDITAR) { await elegirCabana(); return; }
   var url = (new URLSearchParams(location.search).get('k') || '').trim();
   if (url && FORMA_CLAVE.test(url)) {
     recordarClave(url);
@@ -926,7 +953,7 @@ async function cargarMiCabana() {
   }
   CLAVE = (url && FORMA_CLAVE.test(url)) ? url : (claveRecordada() || url);   // con una de la URL mal formada y ninguna recordada, se avisa
   MI = null; FALLO_CLAVE = false;
-  if (!CLAVE || EDITAR) return;
+  if (!CLAVE) return;
   // Una clave con forma de basura (cortada al copiar) también es un fallo que se dice.
   if (!FORMA_CLAVE.test(CLAVE)) { FALLO_CLAVE = true; return; }
   try {
@@ -992,37 +1019,62 @@ function guiaHtml(texto) {
   }).join('');
 }
 
+// Las fotos de la guía que se muestran (sólo Cloudinary).
+function fotosGuia() {
+  return (MI && Array.isArray(MI.d.guiaFotos) ? MI.d.guiaFotos : []).filter(function (f) { return f && typeof f.url === 'string' && /^https:\/\/res\.cloudinary\.com\//.test(f.url); });
+}
+// La misma guía de guiaHtml, con cada párrafo abierto para escribir. Todos llevan la MISMA clave y data-trozo: el editor los
+// junta en orden (un título vuelve a ser «# …») y guarda un solo texto. Un párrafo vaciado se va; dos Enter arman uno nuevo.
+function guiaEditable(texto, clave) {
+  var bs = String(texto || '').split(/\n\s*\n/).map(function (b) { return b.trim(); }).filter(Boolean);
+  if (!bs.length) bs = [''];
+  return bs.map(function (b) {
+    var tit = b.indexOf('# ') === 0;
+    return tit ? '<h3 data-trozo="t" data-edit="' + clave + '">' + esc(b.slice(2)) + '</h3>'
+      : '<p data-trozo="p" data-multi="1" style="white-space:pre-wrap" data-edit="' + clave + '">' + esc(b) + '</p>';
+  }).join('');
+}
+
 function pintarMiCabana() {
-  $('avisoClave').hidden = !(FALLO_CLAVE || EDITAR);
+  $('avisoClave').hidden = !(FALLO_CLAVE || general());
   // la-casa-3: con la clave de su alojamiento aparecen la pestaña, su tarjeta en «de un vistazo» y su nombre en la bienvenida.
-  $('tabAloj').hidden = !(MI || EDITAR);
-  $('atajoAloj').hidden = !(MI || EDITAR);
-  $('dondeEstan').hidden = !MI && !EDITAR;
+  $('tabAloj').hidden = !(MI || general());
+  $('atajoAloj').hidden = !(MI || general());
+  $('dondeEstan').hidden = !MI && !general();
   $('dondeNombre').textContent = MI ? enIdioma(MI.d.nombre) : '';
+  // Corrigiendo: qué campo hay detrás de cada cosa de la ficha. En una visita normal estas marcas no se escriben.
+  var ref = EDITAR && MI ? 'cabanas/' + esc(MI.id) : '';
+  var marca = function (campo) { return ref ? ' data-edit="' + ref + ':' + campo + '"' : ''; };
+  if (ref) $('dondeNombre').setAttribute('data-edit', 'cabanas/' + MI.id + ':nombre.' + lang);
   pintarEstadia();
   // Quien ya está alojado tiene a quién escribir en la Bienvenida: el cierre «pedir presupuesto» es para quien todavía no vino.
-  $('cierre').hidden = !!MI && !EDITAR;
+  $('cierre').hidden = !!MI && !general();
   var sec = $('tuCasa');
-  if (EDITAR) { pintarGuiasEditor(); return; }
+  if (general()) { pintarGuiasEditor(); return; }
   if (!MI) { sec.hidden = true; sec.innerHTML = ''; return; }
   var d = MI.d, h = '';
-  h += '<div class="caja cabina"><h2>' + esc(t('casa_tucab_t')) + '</h2><p class="nombre">' + esc(enIdioma(d.nombre)) + '</p>';
+  h += '<div class="caja cabina"><h2 data-t="casa_tucab_t">' + esc(t('casa_tucab_t')) + '</h2><p class="nombre"' + marca('nombre.' + lang) + '>' + esc(enIdioma(d.nombre)) + '</p>';
   var g = enIdioma(d.guia);
   // El título general sólo si la guía no abre con su propio subtítulo (así no quedan dos títulos seguidos).
-  if (g) h += (g.trim().indexOf('# ') === 0 ? '' : '<h3>' + esc(t('casa_guia_t')) + '</h3>') + guiaHtml(g);
-  var fotos = Array.isArray(d.guiaFotos) ? d.guiaFotos : [];
-  var fh = fotos.filter(function (f) { return f && typeof f.url === 'string' && /^https:\/\/res\.cloudinary\.com\//.test(f.url); }).map(function (f) {
+  if (g || ref) h += (g.trim().indexOf('# ') === 0 ? '' : '<h3 data-t="casa_guia_t"' + (g ? '' : ' class="cv-sin-guia"') + '>' + esc(t('casa_guia_t')) + '</h3>')
+    + (ref ? '<div data-guia="' + ref + ':guia.' + lang + '">' + guiaEditable(g, ref + ':guia.' + lang) + '</div>' : guiaHtml(g));
+  var fotos = fotosGuia();
+  var fh = fotos.map(function (f, i) {
     var pie = enIdioma(f.pie);
-    return '<figure><img src="' + esc(f.url) + '" alt="' + esc(pie) + '" loading="lazy">' + (pie ? '<figcaption>' + esc(pie) + '</figcaption>' : '') + '</figure>';
+    return '<figure><img src="' + esc(f.url) + '" alt="' + esc(pie) + '" loading="lazy"' + (ref ? ' data-edit-img="' + ref + ':guiaFotos.' + i + '"' : '') + '>'
+      + (pie || ref ? '<figcaption' + (pie ? '' : ' class="cv-vacio"') + marca('guiaPie.' + lang + '.' + esc(f.url)) + '>' + esc(pie) + '</figcaption>' : '') + '</figure>';
   }).join('');
   if (fh) h += '<div class="fotos-guia">' + fh + '</div>';
+  if (ref) h += '<button type="button" class="cv-mas-foto" data-edit-add="' + ref + ':guiaFotos">📷 ' + (fh ? 'Agregar u ordenar las fotos' : 'Agregar fotos a esta guía') + '</button>';
   // El inventario con sus cantidades (aceptado por Mauro: ayuda a que se cuide lo que hay).
   var inv = (Array.isArray(d.inventarioBase) ? d.inventarioBase : []).map(function (x) {
     if (typeof x === 'string') return { item: x, cantidad: 0, cat: '' };
     return { item: String(x.item || x.nombre || ''), cantidad: Number(x.cantidad != null ? x.cantidad : x.cantidadBase) || 0, cat: String(x.categoria || '') };
   }).filter(function (x) { return x.item; });
   if (inv.length) {
-    h += '<h3>' + esc(t('casa_inv_t')) + '</h3><p>' + esc(t('casa_inv_p')) + '</p>';
+    h += '<h3 data-t="casa_inv_t">' + esc(t('casa_inv_t')) + '</h3><p data-t="casa_inv_p">' + esc(t('casa_inv_p')) + '</p>';
+    // Las cosas y sus cantidades son un dato del inventario: se cambian en su pantalla, parada en este alojamiento.
+    if (ref) h += '<div data-panel-ir="inventario.html?c=' + esc(MI.id) + '">';
     var cats = [];
     inv.forEach(function (x) { if (cats.indexOf(x.cat) === -1) cats.push(x.cat); });
     cats.forEach(function (c) {
@@ -1031,6 +1083,7 @@ function pintarMiCabana() {
         return '<li><span>' + esc(x.item) + '</span>' + (x.cantidad ? '<b>' + x.cantidad + '</b>' : '') + '</li>';
       }).join('') + '</ul>';
     });
+    if (ref) h += '</div>';
   }
   h += '</div>';
   sec.innerHTML = h;
@@ -1039,6 +1092,7 @@ function pintarMiCabana() {
 
 // ── Editando: la guía de cada alojamiento, con todos a la vista ──
 var CABANAS = [];
+var PIES = [];                            // lo ya visto del álbum: una foto quitada y vuelta a poner conserva su pie
 function pintarGuiasEditor() {
   var h = '<p class="cv-nota">Cada huésped ve sólo la guía de su alojamiento, con la clave de su QR. Acá están todas. Una línea en blanco separa párrafos; un renglón que empieza con «# » es un subtítulo.</p>';
   CABANAS.forEach(function (c) {
@@ -1195,7 +1249,7 @@ function etiquetaDia(iso) {
 
 async function cargarTurnos() {
   TURNOS = {};
-  if (EDITAR) return;
+  if (general()) return;
   try {
     var s = await getDocs(query(collection(db, 'parrillero'), where('fecha', '>=', isoLocal(new Date()))));
     s.forEach(function (d) { TURNOS[d.id] = d.data(); });
@@ -1209,8 +1263,9 @@ function msjParr(texto, ok) {
   m.classList.toggle('ok', !!ok);
 }
 
+function ponerSinClave() { $('parrSinClave').hidden = !!MI || $('parrSinClave').classList.contains('cv-oculto'); }
 function pintarTurnos() {
-  $('parrSinClave').hidden = !!MI && !EDITAR;
+  ponerSinClave();
   var hoy = new Date(), h = '';
   for (var i = 0; i < DIAS_PARR; i++) {
     var f = isoLocal(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i));
@@ -1344,15 +1399,25 @@ if (EDITAR) {
 // sigue igual: `cargarTodo` tiene su propio catch y la página se dibuja con
 // los textos que trae el HTML, que para eso están.
 try { await cargarFirebase(); } catch (e) { console.warn('Firebase no bajó:', e && e.message); }
-await cargarTodo(); aplicarIdioma(); },
+await cargarTodo(); await cargarMiCabana(); await cargarTurnos(); aplicarIdioma(); },
     diccionario: T,
     // Las fotos de las explicaciones (televisor, almacén, lavarropas): la clave completa dice cuál es.
+    // El álbum de la guía de este alojamiento; los pies de foto van aparte, cada uno con su foto.
     fotosDe: function (ref, clave) {
+      if (MI && clave === 'cabanas/' + MI.id + ':guiaFotos') return { nombre: 'la guía de ' + enIdioma(MI.d.nombre), fotos: Array.from(fotosGuia(), function (f) { return f.url; }) };
       var k = String(clave || '').split(':')[1];
       if (ref !== 'config/sitio' || !FABRICA[k]) return null;
       return { nombre: { foto_tv: 'el televisor', foto_kayaks: 'el almacén', foto_lavarropas: 'el lavarropas' }[k] || '', fotos: Array.from(fotosDeCasa(k), String) };
     },
+    guiaEditable: guiaEditable,
     verFotos: function (ref, fotos, clave) {
+      if (MI && clave === 'cabanas/' + MI.id + ':guiaFotos') {
+        var antes = fotosGuia();
+        PIES = antes.concat(PIES);
+        MI.d.guiaFotos = Array.from(fotos || [], function (u) { return PIES.filter(function (f) { return f.url === u; })[0] || { url: String(u), pie: {} }; });
+        aplicarIdioma();
+        return;
+      }
       var k = String(clave || '').split(':')[1];
       if (!FABRICA[k]) return;
       FOTOS_CASA[k] = Array.from(fotos || [], String); pintarFotosCasa();

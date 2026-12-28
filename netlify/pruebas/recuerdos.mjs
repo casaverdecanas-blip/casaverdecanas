@@ -77,7 +77,7 @@ await prueba("recuerdos.html: memoria de la clave de 45 días que se renueva al 
 await prueba("la-casa.html: avisa si la clave no sirve, recuerda 45 días y el libro de visitas está en la bienvenida", () => {
   assert.match(casa, /id="avisoClave"/);
   assert.match(casa, /FALLO_CLAVE\s*=\s*true/);
-  assert.match(casa, /avisoClave'\)\.hidden = !\(FALLO_CLAVE \|\| EDITAR\)/);
+  assert.match(casa, /avisoClave'\)\.hidden = !\(FALLO_CLAVE \|\| general\(\)\)/);
   assert.match(casa, /45 \* 86400000/);
   assert.match(casa, /removeItem\(MEMORIA\)/, "una clave que no sirve se olvida");
   const inicio = casa.slice(casa.indexOf('data-panel="inicio"'), casa.indexOf('data-panel="alojamiento"'));
@@ -85,6 +85,22 @@ await prueba("la-casa.html: avisa si la clave no sirve, recuerda 45 días y el l
   // sin red NO se acusa a la clave: el catch no marca el fallo
   const catchFinal = casa.slice(casa.indexOf("} catch (e) { console.warn('alojamiento'"));
   assert.ok(!/^[^\n]*FALLO_CLAVE\s*=\s*true/.test(catchFinal.split("\n")[0]), "el catch de red no tiene que culpar a la clave");
+});
+
+await prueba("la-casa-5: esconder textos no destapa lo que otra función escondió (el aviso de la clave le salía a todos)", () => {
+  const f = casa.slice(casa.indexOf("function ponerOculto("), casa.indexOf("function aplicarOcultos("));
+  const ponerOculto = new Function(f + "; return ponerOculto;")();
+  const nodo = (hidden) => { const c = new Set(); return { hidden, classList: { contains: (x) => c.has(x), toggle: (x, si) => { si ? c.add(x) : c.delete(x); } } }; };
+  const aviso = nodo(true); ponerOculto(aviso, false); assert.equal(aviso.hidden, true, "el aviso escondido tiene que seguir escondido");
+  const regla = nodo(false); ponerOculto(regla, true); assert.equal(regla.hidden, true); ponerOculto(regla, false); assert.equal(regla.hidden, false, "lo que se sacó del sitio vuelve");
+  assert.doesNotMatch(casa, /\.hidden = (todos|esconder);/);
+});
+
+await prueba("la-casa-5: «Lo que ve el huésped» va por el id del alojamiento, nunca por la clave del QR", () => {
+  const editor = leer("interno/editar.html"), nucleo = leer("interno/nucleo.js");
+  assert.match(nucleo, /id: 'lo-que-ve'.*editar\.html\?p=la-casa\.html&cab=1.*permiso: 'contenido', grupo: 'huespedes'/);
+  assert.doesNotMatch(editor, /claves_recuerdos|[?&]k=/);
+  assert.match(casa, /if \(EDITAR\) \{ await elegirCabana\(\); return; \}/);
 });
 
 await prueba("textos-sitio.js: casa_clave_t / casa_clave_p en pt, es y en, sin puntos en las claves", () => {
