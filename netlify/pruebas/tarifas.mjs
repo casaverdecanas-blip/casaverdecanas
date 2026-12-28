@@ -5,7 +5,7 @@
 // la calibración con el historial de Airbnb no inventa con pocos datos y no guarda nombres.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { leerTarifa, leerRegla, paraGuardarPublico, paraGuardarPrivado, precioDesde, precioDelDia, sugerencia, cotizar, reglaQueManda, pascua, temporadasIniciales,
+import { leerTarifa, leerRegla, paraGuardarPublico, paraGuardarPrivado, precioDesde, precioDelDia, sugerencia, cotizar, agruparNoches, lugarAlrededor, reglaQueManda, pascua, temporadasIniciales,
   leerCsvAirbnb, numeroDe, fechaDe, calibrar, reglasDeCalibracion, aplicarCalibracion, sumarDias } from "../../interno/tarifas-core.js";
 
 let pasadas = 0, fallidas = 0;
@@ -172,6 +172,18 @@ prueba("la calibración reemplaza las reglas iniciales de esos meses; Réveillon
   assert.ok(nombres.includes("Réveillon") && nombres.includes("Carnaval") && nombres.includes("Febrero") && nombres.includes("Feriado de Floripa"));
   assert.equal(aplicarCalibracion(juntas, nuevas).filter((r) => r.nombre === "Enero (calibrado)").length, 1, "calibrar dos veces no duplica");
   assert.equal(juntas.find((r) => r.nombre === "Enero (calibrado)").minNoches, 5, "el mínimo de noches de enero se hereda");
+});
+prueba("una estadía elegida en el calendario: la salida no se cobra, y las noches juntas suman lo mismo que la cotización (28-dic)", () => {
+  const T = leerTarifa({}, { capacidad: { base: 2 }, tarifas: { noche: 300, limpieza: 150, reglas: [{ id: "c", nombre: "Carnaval", tipo: "rango", desde: "2027-02-06", hasta: "2027-02-10", modo: "porc", valor: 200 }] } });
+  const q = cotizar(T, "2027-02-01", "2027-02-12", 2), g = agruparNoches(q.noches);
+  assert.equal(q.cantidad, 11); assert.equal(g.reduce((s, x) => s + x.noches, 0), 11); assert.equal(g.reduce((s, x) => s + x.subtotal, 0), q.subtotal);
+  assert.deepEqual(g.map((x) => [x.noches, x.precio]), [[6, 300], [5, 900]]); assert.equal(q.total, 6 * 300 + 5 * 900 + 150);
+});
+prueba("las noches sueltas que quedan pegadas a otra reserva: 0 es cambio en el día, null es que no hay ninguna cerca (28-dic)", () => {
+  const oc = new Set(["2027-01-28", "2027-02-12", "2027-02-13"]), f = (d) => oc.has(d);
+  assert.deepEqual(lugarAlrededor(f, "2027-02-01", "2027-02-12", "2026-12-28"), { antes: 3, despues: 0 });
+  assert.deepEqual(lugarAlrededor(f, "2027-03-20", "2027-03-25", "2026-12-28"), { antes: null, despues: null });
+  assert.deepEqual(lugarAlrededor(() => true, "2026-12-28", "2026-12-30", "2026-12-28"), { antes: null, despues: 0 }, "antes de hoy no se mira");
 });
 prueba("la pantalla está cableada: nav, caché, reglas y sin history.back", () => {
   const r = (f) => fs.readFileSync(new URL("../../interno/" + f, import.meta.url), "utf8");

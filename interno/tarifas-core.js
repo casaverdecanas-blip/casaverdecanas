@@ -2,7 +2,7 @@
 //  CASAVERDE 2.0 — tarifas-core.js
 //  Lo que sabe la pantalla «Tarifas» (tarifas.html), sin Firebase ni DOM:
 //  así lo prueba `node netlify/pruebas/tarifas.mjs`.
-//  Sello: tarifas-2 (30-nov-2026: todo lo de precios en UN lugar, público, y el sitio calcula por fecha)
+//  Sello: tarifas-4 (28-dic-2026: elegir un rango en el calendario; `agruparNoches` y `lugarAlrededor`) · tarifas-2 (30-nov-2026: todo lo de precios en UN lugar, público, y el sitio calcula por fecha)
 //  tarifas-1 (30-nov-2026)
 //
 //  Mauro, 30-nov-2026: «un punto que nos está faltando es el establecimiento
@@ -37,7 +37,7 @@
 //  filas (llevan nombres de huéspedes).
 // ════════════════════════════════════════════════════════════
 
-export const SELLO_TARIFAS = 'tarifas-2';
+export const SELLO_TARIFAS = 'tarifas-4';
 
 const DIA = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -191,6 +191,25 @@ export function cotizar(t, desde, hasta, personas = 0, ctx = {}) {
   const minNoches = Math.max(...noches.map((n) => n.minNoches));
   return { noches, cantidad: noches.length, subtotal, limpieza: t.limpieza, extra, total: subtotal + t.limpieza + extra,
     minNoches, cumpleMinimo: noches.length >= minNoches, moneda: t.moneda };
+}
+
+/** Las noches de una cotización juntas por precio y motivo, en el orden en que aparecen: [{ precio, noches, subtotal, motivo }]. */
+export function agruparNoches(noches) {
+  const g = new Map();
+  for (const n of noches) {
+    const motivo = n.motivos.join(' + '), k = n.precio + '|' + motivo, x = g.get(k) || { precio: n.precio, noches: 0, subtotal: 0, motivo };
+    x.noches++; x.subtotal += n.precio; g.set(k, x);
+  }
+  return [...g.values()];
+}
+
+/** Cuántas noches libres quedan pegadas antes de la entrada y desde la salida, hasta la reserva vecina: { antes, despues }. null = más de `tope`, o no hay reserva cerca.
+ *  `ocupada(dia)` dice si esa noche está tomada; antes de `hoy` no se mira. */
+export function lugarAlrededor(ocupada, desde, hasta, hoy, tope = 14) {
+  let antes = null, despues = null;
+  for (let i = 0; i <= tope; i++) { const d = sumarDias(desde, -1 - i); if (d < hoy) break; if (ocupada(d)) { antes = i; break; } }
+  for (let i = 0; i <= tope; i++) if (ocupada(sumarDias(hasta, i))) { despues = i; break; }
+  return { antes, despues };
 }
 
 // ── Las temporadas de Florianópolis (punto de partida) ───────

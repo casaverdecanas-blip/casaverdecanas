@@ -10,7 +10,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#2d5a27">
 <!--
-  tarifas.html — TODO lo de precios de cada cabaña, en un solo lugar. Sello: tarifas-3 (30-nov-2026).
+  tarifas.html — TODO lo de precios de cada cabaña, en un solo lugar. Sello: tarifas-4 (28-dic-2026).
+  tarifas-4, Mauro: «quiero poder seleccionar un rango de fechas y que me abra una pestaña emergente mostrándome la selección, la cantidad de noches,
+  la tarifa total y si encuentras otro dato pertinente». Se toca la entrada y después la salida (la noche de la salida no se cobra).
   tarifas-3: las reglas de origen «mercado» (búsquedas públicas de Airbnb en la zona) llevan su chip, y la nota dice de dónde salen.
   tarifas-2, Mauro: «centralicemos todo lo relativo a tarifas, limpiezas, bases y temporada dentro de la misma ventana,
   y que el sitio muestre y cargue a partir de esa información el precio que se sugiere automáticamente según el momento del año».
@@ -67,6 +69,19 @@
   .dia .min { position: absolute; top: 2px; right: 3px; font-size: .58rem; color: #7a4a00; font-weight: 700; }
   .ley { display: flex; flex-wrap: wrap; gap: 8px; font-size: .72rem; color: var(--gris); margin-top: 6px; align-items: center; }
   .ley i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 3px; }
+
+  .dia.sel { box-shadow: inset 0 0 0 2px var(--verde); }
+  .dia.punta { background: var(--verde); color: #fff; text-decoration: none; } .dia.punta .n, .dia.punta .min { color: #fff; } .dia.punta .p { text-decoration: none; }
+  .guia { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: .88rem; margin-bottom: 4px; } .guia span { flex: 1; min-width: 0; line-height: 1.3; }
+  .guia button { flex: none; border: 1.5px solid var(--linea); background: #fff; border-radius: 10px; min-height: 44px; padding: 0 12px; font: inherit; font-size: .84rem; cursor: pointer; color: var(--tinta); }
+
+  /* La estadía elegida */
+  .puntas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .puntas > div { background: var(--crema, #f3eee0); border-radius: 12px; padding: 8px 12px; } .puntas small { display: block; color: var(--gris); font-size: .76rem; } .puntas b { font-size: 1rem; }
+  .paso { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: .92rem; } .paso > span { flex: 1; } .paso b { min-width: 34px; text-align: center; font-size: 1.1rem; }
+  .paso button { border: 1.5px solid var(--linea); background: #fff; border-radius: 10px; width: 44px; height: 44px; font: inherit; font-size: 1.3rem; cursor: pointer; color: var(--tinta); } .paso button:disabled { opacity: .35; }
+  .res small { display: block; color: var(--gris); font-size: .76rem; }
+  .h3 { font-size: .86rem; font-weight: 700; margin: 14px 0 2px; }
 
   /* Reglas */
   .regla { display: flex; align-items: center; gap: 10px; border: 1px solid var(--linea); border-radius: 12px; padding: 8px 10px; margin-bottom: 6px; background: #fff; cursor: pointer; }
@@ -152,6 +167,18 @@
   </div>
 </dialog>
 
+<!-- ═══ La estadía elegida en el calendario ═══ -->
+<dialog id="dEst">
+  <div class="in">
+    <div class="cab"><h2 id="eTit">Estadía</h2><button data-cerrar aria-label="Cerrar"><span class="material-icons">close</span></button></div>
+    <div class="cuerpo" id="eCuerpo"></div>
+    <div class="pie">
+      <button class="btn" id="eEs"><span class="material-icons">content_copy</span> Copiar en español</button>
+      <button class="btn btn-primario" id="ePt"><span class="material-icons">content_copy</span> En portugués</button>
+    </div>
+  </div>
+</dialog>
+
 <!-- ═══ Una regla ═══ -->
 <dialog id="dRegla">
   <div class="in">
@@ -211,7 +238,7 @@
 <script type="module">
 import { db, collection, onSnapshot, doc, writeBatch, serverTimestamp, query, where } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
-import { leerTarifa, paraGuardarPublico, paraGuardarPrivado, precioDelDia, sugerencia, cotizar, temporadasIniciales, leerCsvAirbnb, calibrar,
+import { leerTarifa, paraGuardarPublico, paraGuardarPrivado, precioDelDia, sugerencia, cotizar, agruparNoches, lugarAlrededor, temporadasIniciales, leerCsvAirbnb, calibrar,
   reglasDeCalibracion, aplicarCalibracion, leerRegla, idNuevo, sumarDias, diasEntre, iso, deIso, esFecha, DIAS_SEMANA, nombreMes } from './tarifas-core.js';
 
 CV2.registrarSW();
@@ -228,6 +255,7 @@ const plata = (n, m = 'BRL') => (m === 'BRL' ? 'R$ ' : m + ' ') + Math.round(n).
 let cabanas = [], docs = new Map(), reservas = [];
 let cabId = null, t = null;
 let mes = hoy.slice(0, 7);
+let sel = { desde: null, hasta: null }, personas = null;      // lo elegido en el calendario: entrada y salida (la salida no se cobra)
 let sucio = false, temporizador = null, escribiendo = null;
 const listos = { c: false, t: false, r: false };
 const nombreDe = (c) => (c.nombre && (c.nombre.es || c.nombre.pt || c.nombre.en)) || c.id;
@@ -242,10 +270,10 @@ function ocupacion() {
   }
   return m;
 }
-function ctxDe(dia, occ) {
+function ctxDe(dia, occ, id = cabId) {
   const s = occ.get(dia) || new Set();
-  const otras = cabanas.filter((c) => c.id !== cabId);
-  return { hoy, ocupada: s.has(cabId), otrasOcupadas: otras.length ? otras.filter((c) => s.has(c.id)).length / otras.length : 0 };
+  const otras = cabanas.filter((c) => c.id !== id);
+  return { hoy, ocupada: s.has(id), otrasOcupadas: otras.length ? otras.filter((c) => s.has(c.id)).length / otras.length : 0 };
 }
 
 // ── Guardar ──────────────────────────────────────────────────
@@ -306,12 +334,16 @@ function pintarCalendario(occ) {
     const f = t.base ? s.precio / t.base : 1;
     const nivel = c.ocupada ? 'ocu' : f >= 3 ? 'f4' : f >= 2 ? 'f3' : f >= 1.45 ? 'f2' : f >= 1.08 ? 'f1' : '';
     const k = s.precio >= 1000 ? (Math.round(s.precio / 100) / 10).toLocaleString('es-AR') + ' mil' : s.precio;
-    h += `<button class="dia ${nivel} ${d === hoy ? 'hoy' : ''}" data-d="${d}">${s.minNoches > 1 ? `<span class="min">${s.minNoches}n</span>` : ''}<span class="n">${i}</span><span class="p">${k}</span></button>`;
+    const marca = d === sel.desde || d === sel.hasta ? 'punta' : sel.hasta && d > sel.desde && d < sel.hasta ? 'sel' : '';
+    h += `<button class="dia ${nivel} ${d === hoy ? 'hoy' : ''} ${marca}" data-d="${d}">${s.minNoches > 1 ? `<span class="min">${s.minNoches}n</span>` : ''}<span class="n">${i}</span><span class="p">${k}</span></button>`;
   }
   const titulo0 = new Date(Date.UTC(a, m - 1, 1)).toLocaleDateString('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const titulo = titulo0.charAt(0).toUpperCase() + titulo0.slice(1);
   return `<div class="mes-cab"><button data-mes="-1" aria-label="Mes anterior"><span class="material-icons">chevron_left</span></button><b>${esc(titulo)}</b>
     <button data-mes="1" aria-label="Mes siguiente"><span class="material-icons">chevron_right</span></button></div>
+    <div class="guia" aria-live="polite">${sel.hasta ? `<span><b>${diaCorto(sel.desde)} → ${diaCorto(sel.hasta)}</b> · ${diasEntre(sel.desde, sel.hasta)} noche${diasEntre(sel.desde, sel.hasta) === 1 ? '' : 's'}</span><button id="gVer">Ver total</button><button id="gBorrar" aria-label="Borrar la selección">✕</button>`
+      : sel.desde ? `<span><b>Entrada: ${diaCorto(sel.desde)}.</b> Ahora tocá el día de salida.</span><button id="gNoche">Ver esta noche</button><button id="gBorrar" aria-label="Borrar la selección">✕</button>`
+      : '<span>Tocá el día de <b>entrada</b> y después el de <b>salida</b> para ver el total.</span>'}</div>
     <div class="grilla" id="grilla">${h}</div>
     <div class="ley"><span><i style="background:#f7f7f2;border:1px solid #ddd"></i>base</span><span><i style="background:#fdf3d8"></i>+10 %</span><span><i style="background:#fbdfb0"></i>+45 %</span>
       <span><i style="background:#f6b98a"></i>×2</span><span><i style="background:#ee8f74"></i>×3</span><span><i style="background:repeating-linear-gradient(135deg,#e7e7e2 0 3px,#f2f2ee 3px 6px)"></i>ocupada</span>
@@ -343,8 +375,8 @@ function pintar() {
 
     <div class="tarjeta">
       <h2><span class="material-icons">calendar_month</span>Precio sugerido por noche</h2>
-      ${pintarCalendario(occ)}
-      <p class="nota">Tocá una noche para ver por qué tiene ese precio. Una noche libre en los próximos ${t.ajustes.ultimoMinuto.dias} días baja ${t.ajustes.ultimoMinuto.porc} %;
+      <div id="cal">${pintarCalendario(occ)}</div>
+      <p class="nota">Para ver por qué una noche tiene ese precio, tocala y elegí «Ver esta noche». Una noche libre en los próximos ${t.ajustes.ultimoMinuto.dias} días baja ${t.ajustes.ultimoMinuto.porc} %;
       si el resto de la casa ya está ocupado, sube ${t.ajustes.demanda.porc} %.</p>
     </div>
 
@@ -406,12 +438,14 @@ function pintarCotizacion() {
     <div class="tot"><span>Total</span><span>${plata(q.total, q.moneda)}</span></div>
     <div class="acciones"><button class="btn" id="bCopiarEs"><span class="material-icons">content_copy</span> Copiar (español)</button>
       <button class="btn" id="bCopiarPt"><span class="material-icons">content_copy</span> Copiar (português)</button></div>`;
-  const fl = (s) => s.split('-').reverse().join('/');
-  const texto = (pt) => pt
-    ? `${nombreDe(cab())}: de ${fl(desde)} a ${fl(hasta)} (${q.cantidad} noite${q.cantidad === 1 ? '' : 's'}), ${pers} pessoa${pers === 1 ? '' : 's'}.\nHospedagem ${plata(q.subtotal)} + limpeza ${plata(q.limpieza)}${q.extra ? ` + pessoas extra ${plata(q.extra)}` : ''} = total ${plata(q.total)}.`
-    : `${nombreDe(cab())}: del ${fl(desde)} al ${fl(hasta)} (${q.cantidad} noche${q.cantidad === 1 ? '' : 's'}), ${pers} persona${pers === 1 ? '' : 's'}.\nAlojamiento ${plata(q.subtotal)} + limpieza ${plata(q.limpieza)}${q.extra ? ` + personas extra ${plata(q.extra)}` : ''} = total ${plata(q.total)}.`;
-  $('bCopiarEs').onclick = () => copiar(texto(false));
-  $('bCopiarPt').onclick = () => copiar(texto(true));
+  $('bCopiarEs').onclick = () => copiar(textoCotizacion(q, desde, hasta, pers, false));
+  $('bCopiarPt').onclick = () => copiar(textoCotizacion(q, desde, hasta, pers, true));
+}
+function textoCotizacion(q, desde, hasta, pers, pt) {
+  const fl = (s) => s.split('-').reverse().join('/'), c = cab(), nom = (pt && c.nombre && c.nombre.pt) || nombreDe(c);
+  return pt
+    ? `${nom}: de ${fl(desde)} a ${fl(hasta)} (${q.cantidad} noite${q.cantidad === 1 ? '' : 's'}), ${pers} pessoa${pers === 1 ? '' : 's'}.\nHospedagem ${plata(q.subtotal)} + limpeza ${plata(q.limpieza)}${q.extra ? ` + pessoas extra ${plata(q.extra)}` : ''} = total ${plata(q.total)}.`
+    : `${nom}: del ${fl(desde)} al ${fl(hasta)} (${q.cantidad} noche${q.cantidad === 1 ? '' : 's'}), ${pers} persona${pers === 1 ? '' : 's'}.\nAlojamiento ${plata(q.subtotal)} + limpieza ${plata(q.limpieza)}${q.extra ? ` + personas extra ${plata(q.extra)}` : ''} = total ${plata(q.total)}.`;
 }
 async function copiar(txt) {
   try { await navigator.clipboard.writeText(txt); CV2.toast('✓ Copiado', 'success'); }
@@ -425,8 +459,11 @@ $('cabs').addEventListener('click', async (ev) => {
 });
 $('cuerpo').addEventListener('click', (ev) => {
   const b = ev.target.closest('button, .regla'); if (!b) return;
-  if (b.dataset.mes) { const [a, m] = mes.split('-').map(Number); const d = new Date(Date.UTC(a, m - 1 + Number(b.dataset.mes), 1)); mes = iso(d).slice(0, 7); return pintar(); }
-  if (b.dataset.d) return abrirDia(b.dataset.d);
+  if (b.dataset.mes) { const [a, m] = mes.split('-').map(Number); const d = new Date(Date.UTC(a, m - 1 + Number(b.dataset.mes), 1)); mes = iso(d).slice(0, 7); return pintarCal(); }
+  if (b.dataset.d) return tocarDia(b.dataset.d);
+  if (b.id === 'gNoche') return abrirDia(sel.desde);
+  if (b.id === 'gVer') return abrirEstadia();
+  if (b.id === 'gBorrar') { sel = { desde: null, hasta: null }; return pintarCal(); }
   if (b.dataset.r) return abrirRegla(t.reglas.find((r) => r.id === b.dataset.r));
   if (b.id === 'bNueva') return abrirRegla(null);
   if (b.id === 'bIniciales') return cargarIniciales();
@@ -455,6 +492,66 @@ function cargarIniciales() {
   t.reglas.push(...temporadasIniciales(anio).map(leerRegla).filter(Boolean));
   cambio();
 }
+
+// ── Elegir una estadía en el calendario ──────────────────────
+// Primer toque: entrada. Segundo, más adelante: salida, y se abre el total. Si se toca antes de la entrada, esa pasa a ser la entrada;
+// tocar la misma muestra esa noche. Se puede cambiar de mes entre un toque y el otro.
+const diaCorto = (d) => { const x = deIso(d); return `${DIAS_SEMANA[x.getUTCDay()]} ${x.getUTCDate()} ${nombreMes(x.getUTCMonth() + 1).slice(0, 3)}`; };
+function pintarCal() { if ($('cal')) $('cal').innerHTML = pintarCalendario(ocupacion()); }
+function tocarDia(d) {
+  if (sel.desde && !sel.hasta && d === sel.desde) return abrirDia(d);
+  if (sel.desde && !sel.hasta && d > sel.desde) { sel.hasta = d; pintarCal(); return abrirEstadia(); }
+  sel = { desde: d, hasta: null }; pintarCal();
+}
+function cotizarEn(id, occ) {
+  const c = cabanas.find((x) => x.id === id), tar = id === cabId ? t : leerTarifa(docs.get(id), c), ctx = {}; let ocupadas = 0;
+  for (let d = sel.desde; d < sel.hasta; d = sumarDias(d, 1)) { const x = ctxDe(d, occ, id); if (x.ocupada) ocupadas++; ctx[d] = { ...x, ocupada: false }; }
+  return { c, tar, ocupadas, q: cotizar(tar, sel.desde, sel.hasta, personas, ctx) };
+}
+let estadia = null;
+function abrirEstadia() { if (personas === null) personas = t.personasBase || 2; pintarEstadia(); if (!$('dEst').open) $('dEst').showModal(); }
+function pintarEstadia() {
+  const occ = ocupacion(), { q, ocupadas } = cotizarEn(cabId, occ), n = q.cantidad, s = (x) => (x === 1 ? '' : 's'), P = (x) => plata(x, q.moneda);
+  estadia = q;
+  const sitio = cotizar(t, sel.desde, sel.hasta, personas), cap = Number(cab().capacidad && cab().capacidad.max) || 0;
+  const lado = lugarAlrededor((d) => (occ.get(d) || new Set()).has(cabId), sel.desde, sel.hasta, hoy);
+  const sueltas = [lado.antes && `${lado.antes} noche${s(lado.antes)} libre${s(lado.antes)} entre la reserva anterior y la entrada`, lado.despues && `${lado.despues} noche${s(lado.despues)} libre${s(lado.despues)} entre la salida y la reserva siguiente`].filter(Boolean);
+  const pegada = [lado.antes === 0 && 'el día de la entrada sale otra reserva', lado.despues === 0 && 'el día de la salida entra otra reserva'].filter(Boolean);
+  const otras = cabanas.filter((c) => c.id !== cabId).map((c) => cotizarEn(c.id, occ));
+  const avisos = [
+    ocupadas && `${ocupadas} de esas noches ya ${ocupadas === 1 ? 'está ocupada' : 'están ocupadas'} en esta cabaña.`,
+    !q.cumpleMinimo && `En esas fechas el mínimo es de ${q.minNoches} noches: ${q.minNoches - n === 1 ? 'falta 1' : 'faltan ' + (q.minNoches - n)}.`,
+    sel.desde < hoy && 'La entrada es una fecha que ya pasó.',
+    cap && personas > cap && `Entran ${cap} personas como máximo.`,
+    !(t.base > 0) && 'Esta cabaña no tiene diaria base cargada.',
+  ].filter(Boolean);
+  $('eTit').textContent = nombreDe(cab());
+  $('eCuerpo').innerHTML = `
+    <div class="puntas"><div><small>Entrada</small><b>${diaCorto(sel.desde)}</b></div><div><small>Salida</small><b>${diaCorto(sel.hasta)}</b></div></div>
+    <div class="paso"><span>Noches</span><button data-n="-1" aria-label="Una noche menos" ${n < 2 ? 'disabled' : ''}>−</button><b>${n}</b><button data-n="1" aria-label="Una noche más">+</button></div>
+    <div class="paso"><span>Personas</span><button data-pe="-1" aria-label="Una persona menos" ${personas < 2 ? 'disabled' : ''}>−</button><b>${personas}</b><button data-pe="1" aria-label="Una persona más">+</button></div>
+    ${avisos.map((a) => `<div class="aviso">⚠ ${esc(a)}</div>`).join('')}
+    <div class="res">
+      ${agruparNoches(q.noches).map((g) => `<div><span>${g.noches} noche${s(g.noches)} a ${P(g.precio)}<small>${esc(g.motivo)}</small></span><b>${P(g.subtotal)}</b></div>`).join('')}
+      ${q.limpieza ? `<div><span>Limpieza</span><b>${P(q.limpieza)}</b></div>` : ''}
+      ${q.extra ? `<div><span>Personas extra<small>${personas - t.personasBase} por encima de ${t.personasBase}, a ${P(t.extraPersona)} la noche</small></span><b>${P(q.extra)}</b></div>` : ''}
+      <div class="tot"><span>Total</span><span>${P(q.total)}</span></div>
+      <div><span>Promedio por noche, sin limpieza</span><span>${P((q.subtotal + q.extra) / n)}</span></div>
+      <div><span>Por persona, toda la estadía</span><span>${P(q.total / personas)}</span></div>
+      ${sitio.total !== q.total ? `<div><span>Lo que muestra el sitio<small>no cuenta los ajustes por ocupación</small></span><span>${P(sitio.total)}</span></div>` : ''}
+    </div>
+    ${sueltas.length || pegada.length ? `<p class="nota">${sueltas.length ? `Alrededor: ${esc(sueltas.join(' y '))}. ` : ''}${pegada.length ? `Ojo con la limpieza: ${esc(pegada.join(' y '))}.` : ''}</p>` : ''}
+    ${otras.length ? `<p class="h3">Las mismas fechas en las otras cabañas</p><div class="res" style="margin-top:0">${otras.map((o) => {
+      const max = Number(o.c.capacidad && o.c.capacidad.max) || 0, no = o.ocupadas ? 'ocupada' : max && personas > max ? `entran ${max}` : !(o.tar.base > 0) ? 'sin precio' : '';
+      return `<div><span>${esc(nombreDe(o.c))}${!no && !o.q.cumpleMinimo ? `<small>mínimo ${o.q.minNoches} noches</small>` : ''}</span>${no ? `<span style="color:var(--gris)">${no}</span>` : `<b>${plata(o.q.total, o.q.moneda)}</b>`}</div>`; }).join('')}</div>` : ''}`;
+}
+$('eCuerpo').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.n) { sel.hasta = sumarDias(sel.hasta, Number(b.dataset.n)); pintarCal(); return pintarEstadia(); }
+  if (b.dataset.pe) { personas = Math.max(1, personas + Number(b.dataset.pe)); return pintarEstadia(); }
+});
+$('eEs').addEventListener('click', () => copiar(textoCotizacion(estadia, sel.desde, sel.hasta, personas, false)));
+$('ePt').addEventListener('click', () => copiar(textoCotizacion(estadia, sel.desde, sel.hasta, personas, true)));
 
 // ── Una noche ────────────────────────────────────────────────
 let diaAbierto = null;
@@ -561,7 +658,7 @@ $('cAplicar').addEventListener('click', () => {
 
 // ── Elegir y escuchar la base (al final, regla 3.2) ──────────
 function elegir(id) {
-  cabId = id; try { localStorage.setItem('tarifas-cab', id); } catch {}
+  cabId = id; personas = null; try { localStorage.setItem('tarifas-cab', id); } catch {}
   t = leerTarifa(docs.get(id), cab()); marcar(''); pintar();
 }
 function rearmar() {
