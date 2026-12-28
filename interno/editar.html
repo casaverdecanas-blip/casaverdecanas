@@ -211,7 +211,7 @@
       <option value="como-llegar.html">Cómo llegar</option>
     </optgroup>
     <optgroup label="Para los huéspedes">
-      <option value="la-casa.html">La casa y las guías</option>
+      <option value="la-casa.html">Todo antes de llegar: la casa y las guías</option>
       <option value="recuerdos.html">Recuerdos</option>
     </optgroup>
     <optgroup label="Una página por alojamiento">
@@ -474,20 +474,38 @@ function enganchar() {
       if (modo !== 'navegar' && (ev.target.closest('[data-edit]') || a.querySelector('img'))) { ofrecerAbrir(a); return; }
       seguirEnlace(a);
     }, true);
-    const seguirEnlace = (a) => {
+    // Adónde va un enlace, si es una página nuestra que se corrige acá; null = sale del sitio (WhatsApp, mapas…).
+    const destinoDe = (a) => {
       const u = new URL(a.getAttribute('href') || '', d.baseURI);
-      const aqui = new URL(d.baseURI);
       const raiz = new URL('../', location.href).pathname;
       const nombre = u.pathname.slice(raiz.length) || 'index.html';
-      if (u.origin !== location.origin || !u.pathname.startsWith(raiz) || !DEL_SITIO.test(nombre)) {
-        CV2.toast('Ese enlace sale del sitio: desde el editor no se abre', 'info');
-        return;
-      }
-      if (u.pathname === aqui.pathname && u.hash && u.search === '') { d.defaultView.location.hash = u.hash; return; }
+      return u.origin === location.origin && u.pathname.startsWith(raiz) && DEL_SITIO.test(nombre) ? { u, nombre } : null;
+    };
+    const seguirEnlace = (a) => {
+      const x = destinoDe(a);
+      if (!x) { CV2.toast('Ese enlace sale del sitio: desde el editor no se abre', 'info'); return; }
+      const { u, nombre } = x;
+      if (u.pathname === new URL(d.baseURI).pathname && u.hash && u.search === '') { d.defaultView.location.hash = u.hash; return; }
       u.searchParams.delete('edit');
       irAPagina(nombre, u.searchParams.toString(), u.hash.slice(1));
     };
-    const ofrecerAbrir = (a) => { if (!a.getAttribute('href')) return; enlaceTocado = () => seguirEnlace(a); $('btnAbrir').textContent = 'Abrir →'; $('btnAbrir').hidden = false; };
+    // El «Abrir» sale pegado al enlace y no en la barra de abajo: ahí lo tapaba el teclado (Mauro, 28-dic-2026).
+    const sacarGlobo = () => { const g = d.getElementById('cv-abrir'); if (g) g.remove(); };
+    const ofrecerAbrir = (a) => {
+      sacarGlobo();
+      const x = a.getAttribute('href') && destinoDe(a);
+      if (!x) return;
+      const op = Array.from($('paginas').options).find((o) => o.value === x.nombre), g = d.createElement('button');
+      g.id = 'cv-abrir'; g.type = 'button';
+      g.textContent = x.nombre === paginaActual ? 'Ir ahí →' : 'Abrir y corregir «' + (op ? op.textContent : x.nombre) + '» →';
+      const c = a.getBoundingClientRect(), v = d.defaultView, ancho = d.documentElement.clientWidth;
+      g.style.top = (c.bottom + v.scrollY + 8) + 'px';
+      g.style.maxWidth = (ancho - 24) + 'px';
+      d.body.appendChild(g);
+      g.style.left = Math.max(12, Math.min(c.left, ancho - g.offsetWidth - 12)) + v.scrollX + 'px';
+      g.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); sacarGlobo(); seguirEnlace(a); });
+    };
+    d.addEventListener('pointerdown', (ev) => { if (!ev.target.closest('#cv-abrir')) sacarGlobo(); }, true);
     d.addEventListener('focusin', (ev) => { if (!ev.target.closest('a')) $('btnAbrir').hidden = true; });
   }
   $('btnAbrir').hidden = true;
@@ -596,6 +614,10 @@ function aplicarModo() {
     const s = d.createElement('style');
     s.id = 'cv-modo-css';
     s.textContent = '.cv-ed [data-panel-ir]{pointer-events:auto!important;outline:1px dotted rgba(60,90,120,.65);outline-offset:3px;border-radius:3px;cursor:pointer}'
+      // Los enlaces responden aunque el sitio los apague en edición: el freno de `enganchar` ya está puesto y ninguno navega solo.
+      + '.cv-ed a[href]{pointer-events:auto!important}'
+      + '#cv-abrir{position:absolute;z-index:2147483000;pointer-events:auto!important;box-sizing:border-box;min-height:44px;padding:10px 16px;border:0;border-radius:22px;background:#2d5a27;color:#fff;font:600 15px/1.25 system-ui,sans-serif;text-align:left;box-shadow:0 4px 16px rgba(0,0,0,.35);cursor:pointer}'
+      + 'html:not(.cv-ed) #cv-abrir{display:none}'
       + '.cv-ed .cv-nota{font-size:.85rem;opacity:.8}'
       + 'html:not(.cv-ed) button[data-panel-ir]{display:none!important}'
       + 'html:not(.cv-ed) [data-edit-add], html:not(.cv-ed) .cv-nfotos{display:none!important}'
