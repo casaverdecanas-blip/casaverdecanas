@@ -109,6 +109,7 @@ import { CV2 } from './nucleo.js';
 import { Core } from './actividades-core.js';
 import { detallador } from './detalle-vista.js';
 import { anteriorDe, siguienteDe } from './continuidad-core.js';
+import { tramos, cuandoDe, apura } from './parrillero-core.js';
 
 CV2.registrarSW();
 // Se apaga el reloj de guardia de arriba apenas se sabe que el módulo corre.
@@ -199,6 +200,19 @@ function recortar(items, tope, href) {
     icono: 'more_horiz', titulo: 'y ' + (items.length - tope) + ' más',
     detalle: 'Abrir la lista completa', tono: 'neutro', href: href
   }]);
+}
+
+// ── 0 · El parrillero (28-dic-2026) ──────────────────────────
+// Mauro: «es un asunto importante a coordinar… también generar un aviso en la página de administradores». Va primero y queda hasta que pasa.
+if (CV2.puedeAlguno(['huespedes', 'reservas', 'contenido'])) {
+  try {
+    const [sp, sc] = await Promise.all([getDocs(query(collection(db, 'parrillero'), where('fecha', '>=', hoy))), getDocs(collection(db, 'cabanas'))]);
+    const cab = {}; sc.forEach((d) => { const n = d.data().nombre; cab[d.id] = (n && (n.es || n.pt)) || d.id; });
+    agregar('parrillero', 'Parrillero reservado', 'outdoor_grill', './parrillero.html', recortar(tramos(sp.docs.map((d) => d.data())).map((t) => ({
+      icono: 'outdoor_grill', titulo: t.cabanaId === 'casa' ? 'Uso de la casa' : cab[t.cabanaId] || t.cabanaId, detalle: cuandoDe(t, hoy) + ' · ' + (t.origen === 'equipo' ? 'lo anotó el equipo' : 'lo pidió el huésped'),
+      tono: apura(t, hoy) ? 'urgente' : 'aviso', href: './parrillero.html', nuevo: t.creado > visitaPrevia, cuando: ''
+    })), 5, './parrillero.html'));
+  } catch (e) { console.warn('parrillero', e); }
 }
 
 // ── 1 · Actividades ──────────────────────────────────────────

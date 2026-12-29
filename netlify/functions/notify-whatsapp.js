@@ -81,8 +81,9 @@ exports.handler = async function (event) {
                 return { statusCode: 400, headers: headers, body: JSON.stringify({ ok: false, error: 'La clave de CallMeBot no tiene forma de clave.' }) };
             }
         } else {
-            phone = process.env.CALLMEBOT_PHONE;
-            apikey = process.env.CALLMEBOT_APIKEY;
+            // 28-dic-2026: CallMeBot lo rechazaba («format is incorrect»). Quiere sólo números: se pega como se pegue, viaja pelado.
+            phone = String(process.env.CALLMEBOT_PHONE || '').replace(/\D/g, '');
+            apikey = String(process.env.CALLMEBOT_APIKEY || '').trim();
             if (!phone || !apikey) {
                 return { statusCode: 500, headers: headers, body: JSON.stringify({ ok: false, error: 'WhatsApp no configurado (faltan CALLMEBOT_PHONE o CALLMEBOT_APIKEY).' }) };
             }

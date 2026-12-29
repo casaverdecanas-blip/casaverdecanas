@@ -71,6 +71,7 @@ import { db, collection, query, where, onSnapshot, doc, writeBatch, serverTimest
 import { CV2 } from './nucleo.js';
 import { detallador } from './detalle-vista.js';
 import { lugaresDelCalendario } from './calendario-core.js';
+import { textoDelAviso } from './parrillero-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -153,6 +154,13 @@ function pintarDia() {
   $('dReservar').disabled = guardando || !elegido.cabana || tomados.length > 0 || lejos;
   $('dReservar').textContent = guardando ? 'Reservando…' : elegido.cabana ? `Reservar para ${nombreCab(elegido.cabana)}` : 'Elegí para quién es';
 }
+/** Al resto de quienes atienden huéspedes, por donde cada uno pidió (Mis avisos). Quien lo hizo no se avisa a sí mismo. Nunca frena la reserva. */
+async function avisar(lista, liberado) {
+  const r = await CV2.avisar({ evento: 'parrillero', asunto: 'Casa Verde · Parrillero ' + (liberado ? 'liberado' : 'reservado'), texto: textoDelAviso(lista, nombreCab, u.nombre, liberado),
+    excluir: u.uid, quienes: (x) => x.rol === 'admin' || ['huespedes', 'reservas', 'contenido'].some((p) => x.permisos?.[p] === true), enlace: './parrillero.html' });
+  const wa = (r.informe || []).filter((x) => x.canal === 'whatsapp'), de = (e) => [...new Set(wa.filter((x) => x.estado === e && !/esperar un minuto|No pude leer/.test(x.detalle)).map((x) => x.nombre))].join(' y ');
+  if (de('enviado')) CV2.toast('Aviso por WhatsApp a ' + de('enviado'), 'success'); if (de('falló') || r.error) CV2.toast('El WhatsApp no salió' + (de('falló') ? ' para ' + de('falló') : '') + ': avisale vos', 'error');
+}
 async function reservar() {
   const { ids, tomados, lejos } = pedido(), cab = elegido.cabana; if (guardando || !cab || tomados.length || lejos) return;
   guardando = true; pintarDia();
@@ -160,8 +168,8 @@ async function reservar() {
     // UN lote: o quedan todos los turnos o ninguno. Si alguien tomó uno recién, la regla no deja pisarlo.
     const b = writeBatch(db);
     for (const x of ids) b.set(doc(db, 'parrillero', x.id), { fecha: x.fecha, franja: x.franja, cabanaId: cab, uid: u.uid, creadoEn: serverTimestamp(), origen: 'equipo' });
-    await b.commit();
-    CV2.toast('✓ Parrillero reservado para ' + nombreCab(cab), 'success'); $('dDia').close();
+    await b.commit(); CV2.toast('✓ Parrillero reservado para ' + nombreCab(cab), 'success'); $('dDia').close();
+    avisar(ids.map((x) => ({ ...x, cabanaId: cab, origen: 'equipo' })), false);
   } catch (e) { CV2.toast('No se pudo (¿lo tomó alguien recién?): ' + (e.code ?? e.message), 'error'); }
   finally { guardando = false; if ($('dDia').open) pintarDia(); }
 }
@@ -173,6 +181,7 @@ async function liberar(id) {
     b.delete(doc(db, 'parrillero', id));
     b.delete(doc(db, 'parrillero_claves', id));     // si no existe (lo anotó el equipo), no pasa nada
     await b.commit(); CV2.toast('Turno liberado', 'success');
+    avisar([t], true);
   } catch (e) { CV2.toast('No se pudo: ' + (e.code ?? e.message), 'error'); }
 }
 

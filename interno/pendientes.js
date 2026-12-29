@@ -1,4 +1,4 @@
-// pendientes.js — Lo que en Casa Verde espera a alguien, para mostrarlo en Timón. Sello: pendientes-2 (23-dic-2026): `lista`, cuáles son.
+// pendientes.js — Lo que en Casa Verde espera a alguien, para mostrarlo en Timón. Sello: pendientes-3 (28-dic-2026, el parrillero); pendientes-2 (23-dic-2026): `lista`, cuáles son.
 // pendientes-1 (23-dic-2026).
 // Mauro, 23-dic-2026: «Timón tiene que coordinar y levantar todas las informaciones de Casa Verde también. Para el caso de los que tenemos la
 // aplicación de Timón, la aplicación de Casa Verde es un accesorio».
@@ -7,6 +7,8 @@
 // para la flechita) y se resuelve en SU pantalla: acá no se
 // escribe nada. Sólo se pregunta lo que la persona puede leer (las mismas llaves que el menú) y si una lectura falla, las demás salen igual.
 // Las cuentas no se copian: el hueco libre es CV2.huecoDelPedido y el vencimiento, CV2.estadoDelPago. Sin montos, teléfonos ni correos.
+
+import { tramos, cuandoDe, apura } from './parrillero-core.js';
 
 const corto = (t, n = 110) => { const s = String(t || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const dm = (iso) => (/^\d{4}-\d{2}-\d{2}/.test(String(iso ?? '')) ? Number(iso.slice(8, 10)) + '/' + Number(iso.slice(5, 7)) : '');
@@ -42,6 +44,13 @@ export async function pendientes({ mod, CV2 }, quien, hoy) {
   if (resp.length) poner('respuestas', cuantas(resp.length, 'consulta por contestar', 'consultas por contestar'), 'respuestas.html', 'Con la respuesta ya escrita', true, resp.map((r) => corto([r.para, r.consulta].filter(Boolean).join(': '))));
   if (suger.length) poner('sugerencias', cuantas(suger.length, 'sugerencia de un huésped sin leer', 'sugerencias de huéspedes sin leer'), 'recuerdos.html', '', false, suger.map((s) => corto([s.nombre, s.texto].filter(Boolean).join(': '))));
   if (cambios.length) poner('cambios', cuantas(cambios.length, 'cambio de reserva por confirmar', 'cambios de reservas por confirmar'), 'reservas.html', '', false, cambios.map((c) => corto([[c.clienteNombre, dm(c.checkIn)].filter(Boolean).join(', '), 'cambia ' + (Object.keys(c.cambios || {}).map((k) => CAMPO[k] || k).join(', ') || 'algo') + (c.motivo ? ' (' + c.motivo + ')' : '')].filter(Boolean).join(': '), 200)));
+  // El parrillero: lo de hoy y mañana, y lo que se pidió en las últimas 24 horas (28-dic, Mauro: «es un asunto importante a coordinar»).
+  if (puede('huespedes', 'reservas', 'contenido')) {
+    let ts = []; try { ts = (await getDocs(query(collection(db, 'parrillero'), where('fecha', '>=', hoy)))).docs.map((d) => d.data()); } catch (e) { console.warn('pendientes parrillero', e?.code || e?.message); }
+    const l = tramos(ts).filter((t) => apura(t, hoy) || Date.now() - t.creado < 864e5);
+    if (l.length) { const cs = await leer('cabanas'), nom = (id) => { const n = cs.find((c) => c.id === id)?.nombre; return id === 'casa' ? 'Uso de la casa' : n?.es || n?.pt || id; };
+      poner('parrillero', cuantas(l.length, 'reserva del parrillero para coordinar', 'reservas del parrillero para coordinar'), 'parrillero.html', nom(l[0].cabanaId) + ' · ' + cuandoDe(l[0], hoy), l.some((t) => apura(t, hoy)), l.map((t) => corto(nom(t.cabanaId) + ' · ' + cuandoDe(t, hoy)))); }
+  }
   const acuerdos = new Set(presup.map((r) => r.grupoId || r.id)).size;   // un acuerdo con tres cabañas es UN presupuesto
   if (acuerdos) poner('presupuestos', cuantas(acuerdos, 'presupuesto sin confirmar', 'presupuestos sin confirmar'), 'reservas.html', '', false, [...new Map(presup.map((r) => [r.grupoId || r.id, r])).values()].map((r) => corto([r.clienteNombre, r.checkIn ? 'del ' + dm(r.checkIn) + ' al ' + dm(r.checkOut) : ''].filter(Boolean).join(', '))));
   if (pedidos.length && CV2) {

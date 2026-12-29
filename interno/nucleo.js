@@ -1576,7 +1576,7 @@ CV2.estadoDelPago = estadoDelPago;
 CV2.pagosPorHacer = pagosPorHacer;
 CV2.totalesPorMoneda = totalesPorMoneda;
 
-CV2.VERSION = 'nucleo-avisos-36';   // 22-dic-2026: menú en siete secciones y seis puertas con pestañas; Disponibilidad al medio
+CV2.VERSION = 'nucleo-avisos-37';   // 28-dic: aviso del parrillero, por permiso · 22-dic-2026: menú en siete secciones y seis puertas con pestañas; Disponibilidad al medio
 
 // El Netlify PROPIO de Casa Verde: lo que es sólo de este sitio (las fotos del
 // editor, los calendarios de Airbnb).
@@ -1613,6 +1613,10 @@ CV2.EVENTOS = [
     id: 'actividad_nueva', label: 'Actividades nuevas del equipo', icono: 'playlist_add',
     detalle: 'Cuando alguien crea una actividad para todo el equipo. Las limpiezas '
       + 'que se generan solas por una reserva NO avisan: aparecen en el Inicio.'
+  },
+  {
+    id: 'parrillero', label: 'Reservas del parrillero', icono: 'outdoor_grill',
+    detalle: 'Cuando alguien del equipo reserva o libera el parrillero, para coordinarlo.'
   }
 ];
 
@@ -1841,6 +1845,7 @@ CV2.avisar = async function (op) {
       if (x.activo === false) { anotar(uid, nombre, '—', 'salteado', 'está desactivado'); return; }
       if (o.excluir && uid === o.excluir) { anotar(uid, nombre, '—', 'salteado', 'es quien lo produjo'); return; }
       if (!CV2._leToca(uid, o.para)) { anotar(uid, nombre, '—', 'salteado', 'no es de la audiencia de este aviso'); return; }
+      if (o.quienes && !o.quienes(x)) { anotar(uid, nombre, '—', 'salteado', 'este aviso no es de su trabajo'); return; }   // 28-dic: por permiso, no por lista
       const n = x.notif || {};
       // Cada evento está encendido salvo que la persona lo haya apagado.
       if (n[o.evento] === false) { anotar(uid, nombre, '—', 'salteado', 'apagó este aviso en Mis avisos'); return; }
