@@ -1,4 +1,4 @@
-// pendientes.js — Lo que en Casa Verde espera a alguien, para mostrarlo en Timón. Sello: pendientes-3 (28-dic-2026, el parrillero); pendientes-2 (23-dic-2026): `lista`, cuáles son.
+// pendientes.js — Lo que en Casa Verde espera a alguien, para mostrarlo en Timón. Sello: pendientes-4 (29-dic-2026, los mensajes sin leer); pendientes-3 (28-dic-2026, el parrillero); pendientes-2 (23-dic-2026): `lista`, cuáles son.
 // pendientes-1 (23-dic-2026).
 // Mauro, 23-dic-2026: «Timón tiene que coordinar y levantar todas las informaciones de Casa Verde también. Para el caso de los que tenemos la
 // aplicación de Timón, la aplicación de Casa Verde es un accesorio».
@@ -23,7 +23,7 @@ export async function pendientes({ mod, CV2 }, quien, hoy) {
     catch (e) { console.warn('pendientes', col, e?.code || e?.message); return []; }
   };
   const nada = Promise.resolve([]), plata = puede('finanzas');
-  const [resp, suger, pedidos, cambios, presup, recuerdos, pagar, hon, liq] = await Promise.all([
+  const [resp, suger, pedidos, cambios, presup, recuerdos, pagar, hon, liq, msjs] = await Promise.all([
     puede('huespedes', 'reservas', 'contenido') ? leer('respuestas', 'estado', 'nuevo') : nada,
     puede('huespedes', 'reservas', 'contenido') ? leer('sugerencias', 'estado', 'nueva') : nada,
     leer('pedidos_alquiler', 'estado', 'nuevo'),
@@ -33,8 +33,12 @@ export async function pendientes({ mod, CV2 }, quien, hoy) {
     plata ? leer('por_pagar') : nada,
     plata ? leer('honorarios', 'estado', 'pendiente') : leer('honorarios', 'uid', quien.uid),
     plata ? leer('liquidaciones') : nada,
+    leer('avisos', 'uid', quien.uid),
   ]);
   const out = [], poner = (id, titulo, href, detalle = '', urgente = false, lista = []) => out.push({ id, titulo, detalle, href, urgente, lista: lista.filter(Boolean).slice(0, 8) });
+
+  const sinLeer = msjs.filter((m) => !m.leido);
+  if (sinLeer.length) poner('mensajes', cuantas(sinLeer.length, 'mensaje de Casa Verde sin leer', 'mensajes de Casa Verde sin leer'), 'mensajes.html', '', false, sinLeer.map((m) => corto(m.texto, 160)));
 
   const vence = pagar.filter((p) => p.estado !== 'pagado').map((p) => ({ p, est: CV2 ? CV2.estadoDelPago(p.vence, hoy) : '' })).filter((x) => x.est === 'vencido' || x.est === 'pronto')
     .sort((a, b) => String(a.p.vence).localeCompare(String(b.p.vence)));

@@ -14,6 +14,10 @@ rules_version = '2';
 //  nunca por fragmentos, y los casos especiales (config/integraciones)
 //  se excluyen a mano del bloque general.
 //
+//  CAMBIO 29-dic-2026 · v4 · MENSAJES DEL EQUIPO  [BUZON]
+//  avisos/{id}: alguien del equipo le deja un mensaje a otra persona; se ve en
+//  la pantalla Mensajes, sin sonar.
+//
 //  CAMBIO 26-dic-2026 · v3 · INSTAGRAM  [INSTAGRAM]
 //  instagram/{id}: los posteos. Aprobar es de un administrador; el agente propone.
 //
@@ -195,7 +199,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v3-68c4fa65" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v4-1a688672" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
 
     // ── Ayudantes ──────────────────────────────────────────────
@@ -1226,7 +1230,21 @@ service cloud.firestore {
     // Pizarra. Sólo los suyos —la consulta de la app filtra por su uid, y la
     // regla lo exige—; sólo puede marcarlos leídos o borrarlos. El agente los
     // crea por el comodín de escritura de arriba.
+    // 29-dic-2026 (v4): también los crea el equipo (CV2.avisar), firmados, para
+    // alguien con ficha, con la forma exacta y nunca a nombre de otro.
     match /avisos/{id} {
+      allow create: if activo()
+        && request.resource.data.keys().hasOnly(['uid', 'sitio', 'tema', 'texto', 'creadoEn', 'leido', 'de', 'enlace'])
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.uid is string
+        && exists(/databases/$(database)/documents/usuarios/$(request.resource.data.uid))
+        && request.resource.data.sitio == 'casaverde'
+        && request.resource.data.tema == 'equipo'
+        && request.resource.data.creadoEn == request.time
+        && request.resource.data.leido is bool
+        && request.resource.data.texto is string
+        && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 600
+        && request.resource.data.enlace is string && request.resource.data.enlace.size() <= 200;
       allow read, delete: if activo() && resource.data.uid == request.auth.uid;
       allow update: if activo() && resource.data.uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leido']);

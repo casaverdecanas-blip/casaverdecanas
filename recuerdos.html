@@ -761,14 +761,12 @@ $('quitarFoto').addEventListener('click', () => {
 // nunca la llamó y le faltaban tres variables de entorno. Se retiró.
 //
 // Ahora el aviso sale desde acá con lo que YA existe y está probado:
-//   · WhatsApp por la función 'notify-whatsapp', que sin destinatario cae en
-//     el número del negocio. Es la misma que usa el panel.
+//   · Por WhatsApp NO (29-dic-2026): ahí va sólo lo importante. Queda en el Inicio del panel y en Timón, «por revisar».
 //   · Correo por EmailJS con la clave PÚBLICA, igual que CV2.enviarMail.
 // Cero variables nuevas, cero despliegues, una función menos que mantener.
 //
 // NADA de esto puede hacer fracasar el recuerdo: se llama sin await, después
 // de que el documento ya está guardado, y cada envío se traga su propio error.
-const SERVIDOR = 'https://timon-servidor.netlify.app/.netlify/functions';   // el servidor del ecosistema (8-nov-2026)
 const EMAILJS = {
   serviceId: 'Mailcasaverde',
   templateId: 'template_txtqg87',
@@ -783,12 +781,6 @@ function avisarAlEquipo(nombre, texto, etiqueta) {
     + '\nDe: ' + String(nombre || 'Un huésped').slice(0, 60)
     + '\n"' + corto + '"'
     + '\nEntrá al panel, Recuerdos, para publicarlo.';
-
-  fetch(SERVIDOR + '/notify-whatsapp', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: cuerpo })
-  }).catch((e) => console.warn('aviso wa:', e));
 
   fetch('https://api.emailjs.com/api/v1.0/email/send', {
     method: 'POST',

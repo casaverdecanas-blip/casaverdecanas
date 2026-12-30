@@ -1,0 +1,23 @@
+// netlify/pruebas/reglas-mensajes.mjs — reglas de avisos/ (v4, 29-dic-2026) contra el EMULADOR (ver reglas-huespedes.mjs).
+import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
+import { doc, setDoc, updateDoc, getDocs, collection, query, where, serverTimestamp } from "firebase/firestore";
+import fs from "fs";
+const reglas = fs.readFileSync(process.env.REGLAS || new URL("../../interno/firestore.rules", import.meta.url), "utf8").replaceAll("UID-DEL-AGENTE", "ag");
+const env = await initializeTestEnvironment({ projectId: "cv-prueba-msj", firestore: { rules: reglas, host: "127.0.0.1", port: 8089 } });
+await env.withSecurityRulesDisabled(async (c) => { const d = c.firestore();
+  for (const u of ["flor", "est"]) await setDoc(doc(d, "usuarios/" + u), { rol: "colaborador", activo: true, permisos: {} });
+  await setDoc(doc(d, "usuarios/ex"), { rol: "colaborador", activo: false }); });
+const db = (u) => env.authenticatedContext(u).firestore();
+const M = (x = {}) => ({ uid: "est", sitio: "casaverde", tema: "equipo", texto: "hola", creadoEn: serverTimestamp(), leido: false, de: "flor", enlace: "./parrillero.html", ...x });
+let ok = 0, mal = 0, k = 0;
+const t = async (n, p) => { try { await p; ok++; console.log("  ✓ " + n); } catch (e) { mal++; console.log("  ✗ " + n + " — " + e.message.slice(0, 140)); } };
+const crear = (u, x) => setDoc(doc(db(u), "avisos/n" + k++), M(x));
+await t("el equipo le deja un mensaje a otra persona", assertSucceeds(setDoc(doc(db("flor"), "avisos/a"), M())));
+await t("no a nombre de otro", assertFails(crear("flor", { de: "est" })));
+await t("no haciéndose pasar por Claude", assertFails(crear("flor", { tema: "urgente" })));
+await t("no a quien no tiene ficha", assertFails(crear("flor", { uid: "nadie" })));
+await t("ni vacío, ni largo, ni con campos de más", (async () => { await assertFails(crear("flor", { texto: "" })); await assertFails(crear("flor", { texto: "x".repeat(601) })); await assertFails(crear("flor", { otro: 1 })); })());
+await t("quien se fue y quien no tiene ficha no mandan", (async () => { await assertFails(crear("ex", { de: "ex" })); await assertFails(crear("anon", { de: "anon" })); })());
+await t("lo lee sólo su dueño", (async () => { await assertSucceeds(getDocs(query(collection(db("est"), "avisos"), where("uid", "==", "est")))); await assertFails(getDocs(query(collection(db("flor"), "avisos"), where("uid", "==", "est")))); })());
+await t("lo marca leído, y nada más", (async () => { await assertSucceeds(updateDoc(doc(db("est"), "avisos/a"), { leido: true })); await assertFails(updateDoc(doc(db("est"), "avisos/a"), { texto: "x" })); await assertFails(updateDoc(doc(db("flor"), "avisos/a"), { leido: false })); })());
+console.log(`\n${ok} pasadas, ${mal} fallidas`); await env.cleanup(); process.exit(mal ? 1 : 0);

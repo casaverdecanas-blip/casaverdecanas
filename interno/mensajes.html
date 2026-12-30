@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CasaVerde 2.0 · Mensajes</title>
+<!-- mensajes.html — lo que le avisaron a esta persona, para mirarlo. Sello: mensajes-1 (29-dic-2026).
+     Mauro: «para quienes no la tienen [Timón], como por ejemplo Esteban, pueda tenerse una visualización de los mensajes pero sin lanzar
+     alertas, solamente visualizar en la página». Lee avisos/ (los de Claude y los del equipo, CV2.avisar), sólo los propios. No suena ni pide
+     permisos. Lo leído de hace más de 60 días se borra solo al entrar, para que la lista no crezca sin fin. -->
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="design-system.css">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a27">
+<style>
+  .msj { background:#fff; border:1px solid var(--linea); border-radius:var(--radio); padding:12px 14px; margin:10px 0; }
+  .msj.nuevo { background:#f1f7ef; }
+  .msj .cab { display:flex; align-items:flex-start; gap:8px; }
+  .msj .cab > div { flex:1; min-width:0; }
+  .msj p { margin:2px 0 0; white-space:pre-line; overflow-wrap:anywhere; }
+  .msj small { color:var(--gris); }
+  .msj .ir { display:inline-flex; align-items:center; min-height:44px; color:var(--verde); font-weight:600; }
+  .vacio { text-align:center; color:var(--gris); padding:26px 10px; }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div class="contenedor">
+  <h1>Mensajes</h1>
+  <p class="texto-gris" style="margin-top:-6px;">Lo que te avisaron, del más nuevo al más viejo. Acá no suena nada.</p>
+  <div id="lista" aria-live="polite"><div class="vacio">Cargando…</div></div>
+</div>
+<script type="module">
+import { db, collection, query, where, onSnapshot, doc, updateDoc, deleteDoc } from './firebase-init.js';
+import { CV2 } from './nucleo.js';
+import { detallador } from './detalle-vista.js';
+
+CV2.registrarSW();
+window.__cvArranco = true;
+const u = await CV2.verificarAuth();
+CV2.renderNav('mensajes');
+const $ = (id) => document.getElementById(id), esc = CV2.esc;
+const ms = (t) => (t && t.toMillis ? t.toMillis() : 0), VIEJO = 60 * 864e5;
+const cuando = (t) => (ms(t) ? new Date(ms(t)).toLocaleString('es-UY', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'recién');
+const nuevos = new Set();   // los que estaban sin leer al entrar: siguen marcados mientras se mira
+let lista = [];
+
+const D = detallador({ otros: { m: (id) => { const m = lista.find((x) => x.id === id); return m && { datos: [
+  { k: 'Lo mandó', v: m.tema === 'equipo' ? 'alguien del equipo' : 'Claude' }, { k: 'Llegó el', v: cuando(m.creadoEn) }] }; } } });
+
+/** El texto, con los enlaces de nuestro sitio para tocar. Primero se escapa. */
+const conEnlaces = (t) => esc(t).replace(/https:\/\/(?:www\.)?casaverdecanas\.com\.br\/[\w./?=&;#%-]*/g, (x) => `<a href="${x}">${x.replace(/^https:\/\//, '')}</a>`);
+const enlace = (e) => (/^\.\/[a-z-]+\.html(?:[?#][\w=&%.-]*)?$/.test(e || '') ? `<a class="ir" href="${esc(e)}">Abrir →</a>` : '');
+
+function pintar() {
+  if (D.escribiendo()) return;
+  $('lista').innerHTML = lista.map((m) => `<article class="msj${nuevos.has(m.id) ? ' nuevo' : ''}"><div class="cab"><div><small>${esc(cuando(m.creadoEn))}${nuevos.has(m.id) ? ' · nuevo' : ''}</small>
+    <p>${conEnlaces(m.texto || '')}</p>${enlace(m.enlace)}</div>${D.flecha('m:' + m.id, 'este mensaje')}</div>${D.pliegue('m:' + m.id)}</article>`).join('')
+    || '<div class="vacio">No tenés mensajes.</div>';
+}
+D.enganchar($('lista'), pintar);
+
+let limpio = false;
+onSnapshot(query(collection(db, 'avisos'), where('uid', '==', u.uid)), (s) => {
+  lista = s.docs.map((d) => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id })).sort((a, b) => ms(b.creadoEn) - ms(a.creadoEn));
+  // Verlos acá es haberlos leído.
+  for (const m of lista) if (!m.leido && !nuevos.has(m.id)) { nuevos.add(m.id); updateDoc(doc(db, 'avisos', m.id), { leido: true }).catch((e) => console.warn('leido', e.code ?? e.message)); }
+  if (!limpio) { limpio = true; for (const m of lista) if (m.leido && ms(m.creadoEn) && Date.now() - ms(m.creadoEn) > VIEJO) deleteDoc(doc(db, 'avisos', m.id)).catch(() => {}); }
+  pintar();
+}, (e) => { $('lista').innerHTML = `<div class="vacio">No se pudo leer (${esc(e.code ?? e.message)}).</div>`; });
+</script>
+</body>
+</html>

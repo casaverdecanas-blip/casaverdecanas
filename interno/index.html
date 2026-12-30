@@ -647,6 +647,15 @@ if (CV2.puede('contenido')) {
   } catch (e) { console.warn('recuerdos', e); }
 }
 
+// ── 7 bis · Mensajes sin leer (29-dic-2026): se ven acá, sin sonar ──
+try {
+  const l = (await getDocs(query(collection(db, 'avisos'), where('uid', '==', u.uid)))).docs.map((d) => d.data()).filter((m) => !m.leido).sort((a, b) => ms(b.creadoEn) - ms(a.creadoEn));
+  if (l.length) agregar('mensajes', 'Mensajes', 'mail', './mensajes.html', recortar(l.map((m) => {
+    const [t, ...r] = String(m.texto || '').split('\n');
+    return { icono: 'mail', titulo: t.slice(0, 90), detalle: r.join(' ').slice(0, 110), tono: 'aviso', href: './mensajes.html', nuevo: esNuevo(m.creadoEn), cuando: haceCuanto(m.creadoEn) };
+  }), 3, './mensajes.html'));
+} catch (e) { console.warn('mensajes', e); }
+
 // ── 8 · Pedidos de Facebook que caen en fechas libres ────────
 // pizarra-56 (21-oct-2026). Mauro: «cuando se encuentra una publicación que
 // llena un hueco libre se deja una notificación en el sitio». La Pizarra del
@@ -702,10 +711,10 @@ $('cuerpo').innerHTML = bloques.length
     </div>`;
 D.enganchar($('cuerpo'));
 
-// Pedidos para mí + (dentro de la APK) agenda de avisos del teléfono. Si las reglas aún no están publicadas, no rompe nada.
+// Pedidos para mí y tareas de hoy sin respuesta. Si las reglas aún no están publicadas, no rompe nada.
 try {
-  const { sincronizar } = await import('./avisos-app.js');
-  const s = await sincronizar(u, hoy, acts);
+  const { esperan } = await import('./avisos-app.js');
+  const s = await esperan(u, hoy, acts);
   // Las tareas de hoy sin respuesta, arriba de todo hasta que alguien conteste (23-dic-2026).
   if (s.sinResponder.length) {
     const c = document.createElement('div');

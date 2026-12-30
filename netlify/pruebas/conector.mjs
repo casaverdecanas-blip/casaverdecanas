@@ -40,8 +40,8 @@ prueba("cada cosa de Dia existe", () => { for (const n of lista("Dia")) assert.o
   const admin = await Dia.pendientes({ mod, CV2 }, { uid: "a", rol: "admin" }, "2026-12-23");
   prueba("  el administrador ve todo lo que espera, aunque una lectura falle", () => { assert.deepEqual(admin.map((x) => x.id), ["pagar:por_pagar0", "darf", "respuestas", "presupuestos", "alquiler", "honorarios"]); assert.match(admin.find((x) => x.id === "presupuestos").titulo, /^2 /); assert.ok(admin[0].urgente); assert.ok(!/777|888/.test(JSON.stringify(admin))); });
   pedidas.length = 0; await Dia.pendientes({ mod, CV2 }, { uid: "e", rol: "colaborador", permisos: {} }, "2026-12-23");
-  prueba("  quien no tiene permisos sólo pide los pedidos y lo suyo", () => assert.deepEqual([...new Set(pedidas)].sort(), ["cabanas", "disponibilidad", "honorarios", "pedidos_alquiler"]));
-  prueba("  avisa Timón mientras su fecha no pasó; sin fecha, avisa Casa Verde", () => { assert.ok(Dia.avisaTimon({ timon: { hasta: "2026-12-29" } }, "2026-12-23")); assert.ok(!Dia.avisaTimon({ timon: { hasta: "2026-12-22" } }, "2026-12-23")); assert.ok(!Dia.avisaTimon({}, "2026-12-23")); assert.ok(!Dia.avisaTimon(null, "2026-12-23")); });
+  prueba("  quien no tiene permisos sólo pide los pedidos y lo suyo (también sus mensajes)", () => assert.deepEqual([...new Set(pedidas)].sort(), ["avisos", "cabanas", "disponibilidad", "honorarios", "pedidos_alquiler"]));
+  prueba("  avisa Timón mientras su fecha no pasó; sin fecha, no", () => { assert.ok(Dia.avisaTimon({ timon: { hasta: "2026-12-29" } }, "2026-12-23")); assert.ok(!Dia.avisaTimon({ timon: { hasta: "2026-12-22" } }, "2026-12-23")); assert.ok(!Dia.avisaTimon({}, "2026-12-23")); assert.ok(!Dia.avisaTimon(null, "2026-12-23")); });
 }
 const Det = await import("../../interno/detalle-core.js");
 prueba("cada cosa de Detalle existe", () => { for (const n of lista("Detalle")) assert.equal(typeof Det[n], "function", "falta Detalle." + n); });
@@ -62,10 +62,11 @@ prueba("cada cosa de Detalle existe", () => { for (const n of lista("Detalle")) 
   D.mei_depositos({ docs: [{ id: "a", data: () => ({ fecha: "2026-12-05", monto: 300, estado: "recibido", origen: "airbnb" }) }, { id: "b", data: () => ({ fecha: "2026-12-30", monto: 50, estado: "esperado" }) }] }); dejar();
   prueba("  el MEI se escucha y la cuenta es la de mei-core; se puede dejar de escuchar", () => { assert.equal(antes, null); assert.equal(r.r.acumulado, 400); assert.equal(r.r.restante, 600); assert.equal(r.r.enCamino, 50); assert.equal(D.dejo, 2); });
 }
-prueba("la app de Casa Verde se calla ANTES de programar nada cuando avisa Timón", () => { const a = leer("avisos-app.js"); assert.ok(a.indexOf("avisaTimon(eu.data()") > 0 && a.indexOf("avisaTimon(eu.data()") < a.indexOf("agendaDelDia(actividades, u.uid")); });
-prueba("y se calla en cualquier pantalla: lo mira la puerta por la que entran todas, sin frenarla; al salir no quedan alarmas", () => {
-  const n = leer("nucleo.js"), puerta = n.slice(n.indexOf("CV2.verificarAuth = "), n.indexOf("CV2._salirLimpio = ")); assert.match(puerta, /if \(window\.CasaNativa\) import\('\.\/avisos-app\.js'\)\.then\(\(m\) => m\.callarSiTimon\(fbUser\.uid, CV2\.hoyISO\(\)\)\)\.catch/);
-  assert.match(leer("avisos-app.js"), /export async function callarSiTimon[\s\S]*?N\.agendar\('\[\]'\);\s*return true;/); assert.match(n, /window\.CasaNativa\.vaciar\(\)/); });
+prueba("en el teléfono avisa sólo Timón: esta app no programa nada y borra las alarmas viejas en cualquier pantalla (29-dic-2026)", () => {
+  const n = leer("nucleo.js"), puerta = n.slice(n.indexOf("CV2.verificarAuth = "), n.indexOf("CV2._salirLimpio = ")), a = leer("avisos-app.js");
+  assert.match(puerta, /if \(window\.CasaNativa\) import\('\.\/avisos-app\.js'\)\.then\(\(m\) => m\.callar\(\)\)\.catch/); assert.match(n, /window\.CasaNativa\.vaciar\(\)/);
+  assert.deepEqual([...a.matchAll(/N\.(?:agendar|avisar)\([^)]*\)/g)].map((m) => m[0]), ["N.agendar('[]')"]);
+  for (const x of ["hoy.html", "index.html", "mensajes.html"]) assert.doesNotMatch(leer(x), /CasaNativa\.(?:agendar|avisar)|Notification/, x); });
 prueba("sólo importa archivos de Casa Verde, y en diferido", () => {
   assert.doesNotMatch(con, /^import /m);
   const imps = [...con.matchAll(/import\('([^']+)'\)/g)].map((m) => m[1]).sort();

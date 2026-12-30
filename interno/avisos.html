@@ -88,7 +88,7 @@
 <div class="contenedor">
   <h1>Mis avisos</h1>
   <p class="aclara" style="color:var(--gris);font-size:.85rem;margin-top:-4px;">
-    Elegí qué te avisa el sistema y por dónde. Se guarda solo, apenas tocás cada llave.
+    Todo lo que te avisan queda en <a href="./mensajes.html">Mensajes</a>, sin sonar. Acá elegís si además te llega por otro lado. Se guarda solo, apenas tocás cada llave.
     <br><small id="sello" style="font-size:.72rem;"></small>
   </p>
 
@@ -99,13 +99,13 @@
        eso el enlace va a la guía y no directo a la descarga. -->
   <div class="tarj">
     <h2>📲 Los avisos en tu teléfono</h2>
-    <p class="aclara">Instalá la <b>Pizarra</b>, la app del equipo para Android: te llegan los avisos de Claude de todos los sitios como notificación, aunque no uses WhatsApp. No viene de Play Store, así que el teléfono te va a advertir: <b>leé la guía antes de instalar</b>.</p>
+    <p class="aclara">Instalá <b>Timón</b>, la app del equipo para Android: es la que hace sonar el teléfono con lo importante. Te llegan los avisos de Claude de todos los sitios como notificación, aunque no uses WhatsApp. No viene de Play Store, así que el teléfono te va a advertir: <b>leé la guía antes de instalar</b>.</p>
     <p style="margin:6px 0 0;"><a href="https://maurogasta-crypto.github.io/datos/pizarra.html" target="_blank" rel="noopener">Cómo se instala, paso a paso →</a></p>
   </div>
 
   <!-- ═══ Por dónde ═══════════════════════════════════════ -->
   <div class="tarj">
-    <h2>¿Por dónde te avisamos?</h2>
+    <h2>¿Te avisamos también por otro lado?</h2>
     <div class="fila">
       <div class="txt">
         <b>Correo</b>
@@ -118,7 +118,7 @@
     <div class="fila">
       <div class="txt">
         <b>WhatsApp</b>
-        <small>Suena en el teléfono. Hay que dar de alta tu número una vez, más abajo.</small>
+        <small>Sólo lo importante, como las reservas del parrillero, y una sola vez. Hay que dar de alta tu número, más abajo.</small>
       </div>
       <label class="llave">
         <input type="checkbox" id="kWa"><span></span>
@@ -681,13 +681,13 @@ $('btnSimularReal').addEventListener('click', () => {
 // ═══ Cargas iniciales — AL FINAL ══════════════════════════
 // El sello dice qué versión de nucleo.js está corriendo de verdad. Si no
 // coincide con la esperada, lo que se probó no es lo que se cree.
-$('sello').textContent = 'pantalla: avisos-7 · motor: ' + (CV2.VERSION ?? 'DESCONOCIDA — nucleo.js viejo');
+$('sello').textContent = 'pantalla: avisos-8 · motor: ' + (CV2.VERSION ?? 'DESCONOCIDA — nucleo.js viejo');
 // El selector del simulacro sale de la MISMA lista que los interruptores: un
 // evento que no está en CV2.EVENTOS no existe para nadie.
 $('simEvento').innerHTML = CV2.EVENTOS.map((ev) =>
   '<option value="' + esc(ev.id) + '">' + esc(ev.label) + '</option>').join('');
 $('miMail').textContent = u.email ?? 'sin correo cargado';
-$('kEmail').checked = notif.canalEmail !== false;
+$('kEmail').checked = notif.canalEmail === true;
 $('kWa').checked = notif.canalWhatsapp === true;
 pintarEventos();
 

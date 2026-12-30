@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CasaVerde 2.0 · Tareas de hoy</title>
-<!-- hoy.html — qué se esperaba hacer hoy y qué pasó con cada cosa. Sello: hoy-5 (27-dic-2026): es lo que abre «Tareas»; el lápiz lleva a editar. hoy-4 (27-dic-2026): por lugar, un toque para marcar y lo hecho antes de tiempo. hoy-3 (26-dic-2026): cada uno elige de qué se encarga. hoy-2 (23-dic-2026): la flechita con el detalle. hoy-1 (23-dic-2026).
-     Los avisos del teléfono (9:00 y 18:00, avisos-app.js) abren acá. La cuenta vive en hoy-core.js; lo que se escribe, en Core.responderDia. -->
+<!-- hoy.html — qué se esperaba hacer hoy y qué pasó con cada cosa. Sello: hoy-6 (29-dic-2026): esta app ya no hace sonar el teléfono, avisa Timón. hoy-5 (27-dic-2026): es lo que abre «Tareas»; el lápiz lleva a editar. hoy-4 (27-dic-2026): por lugar, un toque para marcar y lo hecho antes de tiempo. hoy-3 (26-dic-2026): cada uno elige de qué se encarga. hoy-2 (23-dic-2026): la flechita con el detalle. hoy-1 (23-dic-2026).
+     La cuenta vive en hoy-core.js; lo que se escribe, en Core.responderDia. -->
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 <link rel="stylesheet" href="design-system.css">
 <link rel="manifest" href="manifest.json">
@@ -64,7 +64,6 @@ import { db, collection, onSnapshot } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
 import { Core } from './actividades-core.js';
 import * as H from './hoy-core.js';
-import { sincronizar } from './avisos-app.js';
 import { detallador, botonEncargarse } from './detalle-vista.js';
 import { LO_LAVA } from './recambio-core.js';
 
@@ -74,8 +73,6 @@ const u = await CV2.verificarAuth();
 CV2.renderNav('hoy');
 const $ = (id) => document.getElementById(id), esc = CV2.esc;
 let acts = [], equipo = [], cargado = false, eligiendo = null, guardando = false, mas = null, lugar = new URLSearchParams(location.search).get('l') || '';
-// Los avisos de este teléfono se rehacen con lo último que se sabe: lo contestado deja de sonar.
-const alTelefono = () => { if (window.CasaNativa) sincronizar(u, hoy(), acts).then((r) => { if (r.porTimon && !$('porTimon')) $('sub').insertAdjacentHTML('afterend', '<p id="porTimon" style="font-size:.85rem;color:#666;">Los avisos de Casa Verde te llegan por Timón.</p>'); }).catch((e) => console.warn('avisos', e)); };
 const notas = {};   // id → comentario a medio escribir
 
 const hoy = () => CV2.hoyISO();
@@ -134,7 +131,7 @@ async function responder(id, r, boton) {
     delete notas[id]; eligiendo = null; mas = null;
     CV2.toast(x.controlSalida ? 'Guardado. Se abrió el control de salida.' : 'Guardado.', 'success');
   } catch (e) { boton.disabled = false; CV2.toast(e.message || 'No se pudo guardar.', 'error'); }
-  guardando = false; pintar(); setTimeout(alTelefono, 1500);
+  guardando = false; pintar();
 }
 
 D.enganchar(document.querySelector('.contenedor'), pintar);
@@ -155,7 +152,7 @@ $('lista').addEventListener('click', (e) => {
 });
 
 // Suscripciones AL FINAL.
-onSnapshot(Core.consultaActividades(u, CV2.esAdmin()), (s) => { acts = s.docs.map((d) => ({ id: d.id, ...d.data() })); const primera = !cargado; cargado = true; pintar(); if (primera) alTelefono(); },
+onSnapshot(Core.consultaActividades(u, CV2.esAdmin()), (s) => { acts = s.docs.map((d) => ({ id: d.id, ...d.data() })); cargado = true; pintar(); },
   (e) => { console.warn('actividades', e); $('sub').textContent = 'No se pudieron leer las tareas. Revisá la conexión y volvé a entrar.'; });
 onSnapshot(collection(db, 'usuarios'), (s) => { equipo = s.docs.map((d) => ({ uid: d.id, ...d.data() })).filter((x) => x.activo !== false && x.nombre).sort((a, b) => a.nombre.localeCompare(b.nombre)); pintar(); }, (e) => console.warn('usuarios', e));
 </script>

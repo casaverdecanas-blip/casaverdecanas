@@ -122,8 +122,8 @@ CV2.verificarAuth = async function () {
         if (guardia) clearTimeout(guardia);
         if (quitar) { try { quitar(); } catch { /* ya cortada */ } }
         if (CV2.usuario.rol === 'admin') CV2._listonAdmin();
-        // En la APK: si a esta persona le avisa Timón, las alarmas de esta app se borran en cualquier pantalla (27-dic-2026: llegaban dobles).
-        if (window.CasaNativa) import('./avisos-app.js').then((m) => m.callarSiTimon(fbUser.uid, CV2.hoyISO())).catch((e) => console.warn('avisos-app', e));
+        // En la APK: esta app no hace sonar el teléfono; si quedó alguna alarma de antes, se borra en cualquier pantalla (29-dic-2026).
+        if (window.CasaNativa) import('./avisos-app.js').then((m) => m.callar()).catch((e) => console.warn('avisos-app', e));
         resolver(CV2.usuario);
       } catch (e) {
         // §3.9: el catch de auth NO redirige en silencio. El código viaja
@@ -439,6 +439,8 @@ CV2.NAV = [
   // ── Hoy ── avisos fijos con hora y pedidos entre personas; llegan al teléfono desde la APK.
   // Es la segunda pestaña de «Tareas» (la barra de abajo).
   { id: 'recorridos', label: 'Recorridos y pedidos', href: './recorridos.html', icono: 'directions_walk', permiso: null, grupo: 'hoy', puerta: 'hoy' },
+  // 29-dic (Mauro): lo que te avisaron, para mirarlo acá, sin que suene. El que hace sonar el teléfono es Timón.
+  { id: 'mensajes', label: 'Mensajes', href: './mensajes.html', icono: 'mail', permiso: null, grupo: 'hoy', puerta: 'hoy' },
 
   // ── Consultas ── UNA puerta con tres pestañas (CV2.PUERTAS): lo que alguien preguntó, venga de donde venga.
   // Pedidos de Facebook es para todo el equipo con sesión activa (Mauro); las otras dos, para quien atiende huéspedes.
@@ -1576,7 +1578,7 @@ CV2.estadoDelPago = estadoDelPago;
 CV2.pagosPorHacer = pagosPorHacer;
 CV2.totalesPorMoneda = totalesPorMoneda;
 
-CV2.VERSION = 'nucleo-avisos-37';   // 28-dic: aviso del parrillero, por permiso · 22-dic-2026: menú en siete secciones y seis puertas con pestañas; Disponibilidad al medio
+CV2.VERSION = 'nucleo-avisos-38';   // 29-dic: un mensaje, una sola vez (CV2.avisar) y la pantalla Mensajes · 28-dic: aviso del parrillero, por permiso · 22-dic-2026: menú en siete secciones y seis puertas con pestañas; Disponibilidad al medio
 
 // El Netlify PROPIO de Casa Verde: lo que es sólo de este sitio (las fotos del
 // editor, los calendarios de Airbnb).
@@ -1615,7 +1617,8 @@ CV2.EVENTOS = [
       + 'que se generan solas por una reserva NO avisan: aparecen en el Inicio.'
   },
   {
-    id: 'parrillero', label: 'Reservas del parrillero', icono: 'outdoor_grill',
+    // `whatsapp`: es de los importantes, y por eso puede salir por WhatsApp. Sumar uno lo decide Mauro (PROTOCOLO-AVISOS § 2).
+    id: 'parrillero', label: 'Reservas del parrillero', icono: 'outdoor_grill', whatsapp: true,
     detalle: 'Cuando alguien del equipo reserva o libera el parrillero, para coordinarlo.'
   }
 ];
@@ -1625,12 +1628,10 @@ CV2.EVENTOS = [
  * navegador de QUIEN AVISA tiene que poder leer las del destinatario para
  * saber si le manda o no, y /usuarios/ lo lee todo el equipo.
  *
- * Los valores por defecto están del lado seguro y son asimétricos a
- * propósito: el mail queda ENCENDIDO (llega solo, no molesta a nadie) y el
- * WhatsApp APAGADO (suena en el bolsillo un sábado a la noche, y además
- * necesita que la persona dé de alta su número).
+ * Los dos canales que salen de la página vienen APAGADOS (29-dic-2026, Mauro: quien no tiene Timón ve los mensajes en la
+ * página, sin alertas): todo queda en Mensajes, y el correo y el WhatsApp los prende cada persona.
  */
-CV2.NOTIF_POR_DEFECTO = { canalEmail: true, canalWhatsapp: false };
+CV2.NOTIF_POR_DEFECTO = { canalEmail: false, canalWhatsapp: false };
 
 CV2.miNotif = function () {
   return (CV2.usuario && CV2.usuario.notif) || {};
@@ -1800,8 +1801,11 @@ CV2._leToca = function (uid, para) {
 };
 
 /**
- * EL DISPARADOR. Recorre el equipo y avisa a quien corresponda, por donde
- * cada uno pidió.
+ * EL DISPARADOR. Recorre el equipo y le deja el mensaje a quien corresponda, UNA sola vez (29-dic-2026, Mauro: «que no se
+ * repitan mismos mensajes en una y otra aplicación, que se envíe una sola vez»):
+ *   · a todos les queda en la pantalla Mensajes (avisos/), que no suena;
+ *   · por WhatsApp, sólo los eventos importantes (`whatsapp: true`) y a quien lo prendió; ahí queda ya leído en Mensajes;
+ *   · por correo, a quien lo prendió y no le fue por WhatsApp. Un número o un correo repetido en dos cuentas recibe uno.
  *
  *   CV2.avisar({
  *     evento: 'mensaje',              // tiene que estar en CV2.EVENTOS
@@ -1837,7 +1841,8 @@ CV2.avisar = async function (op) {
     // Promise.all de promesas anónimas dice cuántas fallaron y ninguna otra
     // cosa. Con esto, el simulacro de 'Mis avisos' puede decir "a Flor no le
     // llega porque tiene la llave de WhatsApp apagada" en vez de "0 de 3".
-    const tareas = [];
+    const tareas = [], a = [], usados = new Set();
+    const importante = CV2.EVENTOS.some((e) => e.id === o.evento && e.whatsapp === true);
     snapU.forEach((d) => {
       const x = d.data() || {};
       const uid = d.id;
@@ -1850,10 +1855,17 @@ CV2.avisar = async function (op) {
       // Cada evento está encendido salvo que la persona lo haya apagado.
       if (n[o.evento] === false) { anotar(uid, nombre, '—', 'salteado', 'apagó este aviso en Mis avisos'); return; }
 
-      if (n.canalEmail === false) anotar(uid, nombre, 'mail', 'salteado', 'tiene el correo apagado');
+      const c = contactos[uid], tel = String((c && c.telefono) || '').replace(/\D/g, '');
+      const vaWa = importante && n.canalWhatsapp === true && !!(tel && c.apikey);
+      a.push({ uid, nombre });
+
+      if (n.canalEmail !== true) anotar(uid, nombre, 'mail', 'salteado', 'tiene el correo apagado');
+      else if (vaWa) anotar(uid, nombre, 'mail', 'salteado', 'ya le va por WhatsApp');
+      else if (usados.has(x.email)) anotar(uid, nombre, 'mail', 'salteado', 'ese correo ya lo recibe por otra cuenta');
       else if (!x.email) anotar(uid, nombre, 'mail', 'salteado', 'no tiene correo cargado en su perfil');
-      else if (o.simular) anotar(uid, nombre, 'mail', 'iría', x.email);
+      else if (o.simular) { usados.add(x.email); anotar(uid, nombre, 'mail', 'iría', x.email); }
       else {
+        usados.add(x.email);
         tareas.push({
           uid, nombre, canal: 'mail', a: x.email,
           promesa: CV2.enviarMail(o.asunto || 'Aviso de Casa Verde',
@@ -1861,14 +1873,15 @@ CV2.avisar = async function (op) {
         });
       }
 
-      const c = contactos[uid];
-      const tieneWa = !!(c && c.telefono && c.apikey);
-      if (n.canalWhatsapp !== true) anotar(uid, nombre, 'whatsapp', 'salteado', 'tiene la llave de WhatsApp apagada');
+      if (!importante) anotar(uid, nombre, 'whatsapp', 'salteado', 'no es de los importantes: queda en Mensajes');
+      else if (n.canalWhatsapp !== true) anotar(uid, nombre, 'whatsapp', 'salteado', 'tiene la llave de WhatsApp apagada');
       // Sin número cargado no hay a dónde mandar. NO se cae al número por
       // defecto: le sonaría el teléfono al admin por un aviso ajeno.
-      else if (!tieneWa) anotar(uid, nombre, 'whatsapp', 'salteado', 'encendió la llave pero no cargó su número y su clave');
-      else if (o.simular) anotar(uid, nombre, 'whatsapp', 'iría', c.telefono);
+      else if (!vaWa) anotar(uid, nombre, 'whatsapp', 'salteado', 'encendió la llave pero no cargó su número y su clave');
+      else if (usados.has(tel)) anotar(uid, nombre, 'whatsapp', 'salteado', 'ese número ya lo recibe por otra cuenta');
+      else if (o.simular) { usados.add(tel); anotar(uid, nombre, 'whatsapp', 'iría', c.telefono); }
       else {
+        usados.add(tel);
         tareas.push({
           uid, nombre, canal: 'whatsapp', a: c.telefono,
           promesa: CV2.enviarWhatsApp(o.texto, { telefono: c.telefono, apikey: c.apikey })
@@ -1886,6 +1899,17 @@ CV2.avisar = async function (op) {
       if (r.ok) { enviados++; anotar(t.uid, t.nombre, t.canal, 'enviado', t.a); }
       else anotar(t.uid, t.nombre, t.canal, 'falló', (r.motivo ? r.motivo + ' · ' : '') + (det || 'sin detalle'));
     });
+    // Y a cada uno le queda en Mensajes. Va al final para saber si ya le llegó por WhatsApp: entonces queda leído.
+    const yo = CV2.usuario && CV2.usuario.uid;
+    for (const q of a) {
+      if (o.simular) { anotar(q.uid, q.nombre, 'mensajes', 'iría', 'queda en su pantalla, sin sonar'); continue; }
+      const porWa = tareas.some((t, i) => t.uid === q.uid && t.canal === 'whatsapp' && res[i] && res[i].ok);
+      try {
+        await addDoc(collection(db, 'avisos'), { uid: q.uid, sitio: 'casaverde', tema: 'equipo', texto: String(o.texto).slice(0, 600), creadoEn: serverTimestamp(),
+          leido: porWa, de: yo, enlace: /^\.\/[a-z-]+\.html/.test(o.enlace || '') ? String(o.enlace).slice(0, 200) : '' });
+        anotar(q.uid, q.nombre, 'mensajes', 'enviado', porWa ? 'queda leído: ya le fue por WhatsApp' : 'queda en su pantalla, sin sonar');
+      } catch (e) { anotar(q.uid, q.nombre, 'mensajes', 'falló', (e && e.code) || 'no se pudo guardar'); }
+    }
     return { intentos: tareas.length, enviados, informe, simulado: !!o.simular };
   } catch (e) {
     // Un aviso que falla se anota y se olvida. Lo que importaba ya está
