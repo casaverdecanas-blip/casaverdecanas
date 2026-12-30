@@ -6,9 +6,12 @@
 //    · interno/fotos.html   → para cruzar cada foto contra su carpeta real.
 //
 //  CONTRATO (no cambiarlo sin tocar esas dos pantallas):
-//    GET  /cloudinary-listar
-//    GET  /cloudinary-listar?cursor=XXX          ← la página siguiente
-//    GET  /cloudinary-listar?carpetas=sitio,Espacios
+//    POST /cloudinary-listar                      cuerpo: { token }
+//    POST /cloudinary-listar?cursor=XXX          ← la página siguiente
+//    POST /cloudinary-listar?carpetas=sitio,Espacios
+//    El token es la sesión de quien está en el panel (30-dic-2026): sin ficha
+//    activa contesta 401 o 403. Va en el cuerpo y no en una cabecera, así la
+//    página anda igual con la versión anterior de esta función.
 //    →  { fotos: [ { url, mini, nombre, publicId, carpeta } ],
 //         cursor: "…" | null,
 //         diagnostico: { … } }
@@ -68,6 +71,8 @@
 //  desplegarlo a mano desde Netlify.
 // ═══════════════════════════════════════════════════════════════
 
+import { noEsDelEquipo, ORIGENES } from '../../api/sesion.mjs';
+
 // La cuenta de Cloudinary del sitio. Público por diseño (viaja en cada URL de foto).
 const CLOUD_POR_DEFECTO = 'dnwfu8ffn';
 
@@ -82,12 +87,20 @@ const PROHIBIDAS = ['gastos'];
 const ENTREGA = 'f_auto,q_auto';
 const MINIATURA = 'f_auto,q_auto,w_300,h_300,c_fill';
 
-const CABECERAS = {
-  'Content-Type': 'application/json; charset=utf-8',
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS'
-};
+/** Las cabeceras: un navegador, sólo desde el sitio. */
+function cabecerasPara(event) {
+  const h = {};
+  for (const [k, v] of Object.entries(event.headers || {})) h[k.toLowerCase()] = v;
+  return {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    ...(ORIGENES.includes(h.origin) ? {
+      'Access-Control-Allow-Origin': h.origin, Vary: 'Origin',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS'
+    } : {})
+  };
+}
 
 /** Lee la primera variable de entorno que exista, de varios nombres. */
 function variable(nombres) {
@@ -169,13 +182,21 @@ function urlDe(cloud, recurso, transformacion) {
     + transformacion + '/' + recurso.public_id + ext;
 }
 
-exports._expresion = expresion;
-exports._credenciales = credenciales;
+export const _expresion = expresion;
+export const _credenciales = credenciales;
 
-exports.handler = async function (event) {
+export const handler = (event) => manejar(event);
+
+export async function manejar(event, deps = {}) {
+  const CABECERAS = cabecerasPara(event);
   if (event.httpMethod === 'OPTIONS') {
     return { statusCode: 204, headers: CABECERAS, body: '' };
   }
+
+  let token = '';
+  try { token = String(JSON.parse(event.body || '{}').token || ''); } catch { /* sin cuerpo, sin cuenta */ }
+  const no = await noEsDelEquipo(token, deps);
+  if (no) return { statusCode: no.codigo, headers: CABECERAS, body: JSON.stringify({ error: no.error }) };
 
   const { cloud, key, secret } = credenciales();
   if (!cloud || !key || !secret) {
@@ -289,4 +310,4 @@ exports.handler = async function (event) {
       })
     };
   }
-};
+}

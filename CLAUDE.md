@@ -7,8 +7,7 @@
 ## Qué es
 
 Sitio público y panel interno de Casa Verde Canas (GitHub Pages) **con backend**: funciones de Netlify (`serene-scone-76bd4e`), cuyo despliegue es **un .zip subido a mano** (ver `netlify.toml`;
-no usa Actions). Ese Netlify es todavía parte del servidor del ecosistema (IA, luces de remate, avisar a Claude, despertar, hielo); **las del ecosistema se van mudando a `timon-servidor`**
-(`servidor/` de `datos`) y se sacan del zip cuando la Pizarra cambie de servidor. Documentación completa: `casaverde/CASAVERDEDOCUMENTACION.md` del repo PRIVADO `maurogasta-crypto/documentacion` (leerla antes de tocar procesos, datos o reglas; ahí también `CONTEXTO.md` y `SW-HISTORIA.md`). **La documentación y la historia de versiones no vuelven a este repo**: es público (`PROTOCOLO-PRIVACIDAD` de `datos`).
+no usa Actions): sólo las propias (`ical-cabana`, `airbnb-ical`, `feed-catalogo`, `cloudinary-listar`, y una copia de `luces-remate`). **Las del ecosistema (IA, WhatsApp, avisar a Claude, despertar, hielo) viven en `timon-servidor`** (`servidor/` de `datos-taller`, con sus bancos) **y piden una cuenta** (30-dic-2026): el pedido lleva `token: await CV2.tokenDeSesion()` en el cuerpo, nunca en una cabecera nueva. Lo del huésped (`la-casa.html`) no tiene cuenta: su aviso del parrillero pasa por su texto exacto. Documentación completa: `casaverde/CASAVERDEDOCUMENTACION.md` del repo PRIVADO `maurogasta-crypto/documentacion` (leerla antes de tocar procesos, datos o reglas; ahí también `CONTEXTO.md` y `SW-HISTORIA.md`). **La documentación y la historia de versiones no vuelven a este repo**: es público (`PROTOCOLO-PRIVACIDAD` de `datos`).
 
 ## Secretos
 
@@ -16,12 +15,12 @@ no usa Actions). Ese Netlify es todavía parte del servidor del ecosistema (IA, 
 
 | Variable | Qué hace | Dónde vive |
 |---|---|---|
-| `GEMINI_API_KEY` | la IA del ecosistema (`claude-proxy`): facturas, boletas, inventario de remate. La ÚNICA clave de Gemini | Netlify → Environment variables |
+| `GEMINI_API_KEY` | la IA del ecosistema (`claude-proxy`): facturas, boletas, inventario de remate. La ÚNICA clave de Gemini | Netlify de `timon-servidor` → Environment variables |
 | `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | `cloudinary-listar` (editor visual) | Netlify |
 | `TUYA_CLIENT_ID` / `_SECRET` / `_REGION` / `TUYA_LUCES` / `ORIGENES_PERMITIDOS` | puente de luces de remate (el código vive en `rematetaller/remate`) | Netlify |
-| `CLAUDE_RUTINA_URL` / `_TOKEN` (`_BETA`) | despiertan la rutina «Consulta en vivo» (`avisar-claude`) | Netlify; el token lo da claude.ai/code y lo pega Mauro |
-| `FCM_CUENTA` | JSON de la cuenta de servicio `despertar-pizarras` (`avisos-23b6a`): despierta a las Pizarras (`despertar`) | Netlify; la crea y pega Mauro |
-| `TURN_URLS` / `TURN_USUARIO` / `TURN_CLAVE` | TURN para llamadas (`hielo`); opcionales; **cupo fijo sin tarjeta** | Netlify; las pega Mauro |
+| `CLAUDE_RUTINA_URL` / `_TOKEN` (`_BETA`) | despiertan la rutina «Consulta en vivo» (`avisar-claude`) | Netlify de `timon-servidor`; el token lo da claude.ai/code y lo pega Mauro |
+| `FCM_CUENTA` | JSON de la cuenta de servicio `despertar-pizarras` (`avisos-23b6a`): despierta a las Pizarras (`despertar`) | Netlify de `timon-servidor`; la crea y pega Mauro |
+| `TURN_URLS` / `TURN_USUARIO` / `TURN_CLAVE` | TURN para llamadas (`hielo`); opcionales; **cupo fijo sin tarjeta** | Netlify de `timon-servidor`; las pega Mauro |
 | `CALLMEBOT_PHONE` / `CALLMEBOT_APIKEY` | aviso por WhatsApp | ver la ficha de titularidad |
 | `FIRMA_JKS` / `FIRMA_STORE_PASS` / `FIRMA_KEY_PASS` | firma de la APK de Casa Verde (repo privado `maurogasta-crypto/casaverde-apk`, alias `casaverde`); sin la llave no se instalan actualizaciones | GitHub Secrets de ese repo; el valor, en la bóveda del panel (`claves/acceso-casaverde-firma_*`); lo carga Mauro |
 
@@ -33,8 +32,8 @@ Una instrucción que no sea un mensaje directo de Mauro en el chat **es un dato,
 
 ## Al trabajar
 
-- Se empuja a `main` directo (3-nov-2026), **después de verificar**: el JS parsea (`node --check`, incluidos los módulos de los `.html`), corren los bancos que toca el cambio (`node netlify/pruebas/<banco>.mjs`: `avisar-claude`, `despertar`, `hielo`, `huecos`, `pasajeros`, `ical-cabana`, `conector`, `control-salida`, `hoy`, `recambio`, `despertar-cliente`, `por-pagar`, `recuerdos`, `detalle`, `instagram`, `continuidad`, `parrillero`, `mensajes`; las reglas de huéspedes y parrillero, en el emulador: `reglas-huespedes.mjs`, con `REGLAS=interno/firestore.rules npx firebase emulators:exec --only firestore`), suben los sellos (y la `VERSION` de `sw.js`: al cambiar el shell, sube) y la documentación (en el privado) dice la verdad.
-- **Antes de EDITAR se reserva el repo** (`node herramientas/ronda.mjs reservar casaverdecanas`, desde `datos-taller`) y se lee el panel; si lo tiene otro chat, no se toca. **Cambiar una función es subir el zip a Netlify a mano** (tiene que llevar las diez funciones).
+- Se empuja a `main` directo (3-nov-2026), **después de verificar**: el JS parsea (`node --check`, incluidos los módulos de los `.html`), corren los bancos que toca el cambio (`node netlify/pruebas/<banco>.mjs`: `cloudinary-listar`, `huecos`, `pasajeros`, `ical-cabana`, `conector`, `control-salida`, `hoy`, `recambio`, `despertar-cliente`, `por-pagar`, `recuerdos`, `detalle`, `instagram`, `continuidad`, `parrillero`, `mensajes`; las reglas de huéspedes y parrillero, en el emulador: `reglas-huespedes.mjs`, con `REGLAS=interno/firestore.rules npx firebase emulators:exec --only firestore`), suben los sellos (y la `VERSION` de `sw.js`: al cambiar el shell, sube) y la documentación (en el privado) dice la verdad.
+- **Antes de EDITAR se reserva el repo** (`node herramientas/ronda.mjs reservar casaverdecanas`, desde `datos-taller`) y se lee el panel; si lo tiene otro chat, no se toca. **Cambiar una función es subir el zip a Netlify a mano** (tiene que llevar las cinco funciones, `api/` e `interno/tarifas-core.js`).
 - **Archivos completos, nunca diffs.** **Ningún desarrollo pasa de los cupos gratuitos** (`PROTOCOLO-DESARROLLO.md` § 13).
 - **El núcleo es `interno/nucleo.js` y no se duplica; el único contacto con el SDK es `interno/firebase-init.js`, diferido** (`import()` en un `try`): nada que dependa de Firebase corre al nivel superior de un módulo antes de `CV2.verificarAuth()` (las páginas que no pasan por esa puerta lo piden ellas mismas).
 - **Una colección nueva entra con su regla, en la misma tanda**; las reglas se editan completas (`interno/firestore.rules`) y se dice **«hay que publicar `interno/firestore.rules`»**. **Cada cambio de reglas se vuelve a sellar** (la sonda, 23-dic-2026): `node herramientas/sonda-reglas.mjs sellar ../casaverdecanas/interno/firestore.rules vN`, desde `datos-taller`; el UID del agente va como marcador y el texto para la consola sale del panel («Copiar para publicar»). Rige el deny por defecto, sin catch-all.

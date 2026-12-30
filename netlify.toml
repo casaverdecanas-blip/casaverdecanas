@@ -20,10 +20,16 @@
 # (Nota: el candado NO ahorra minutos de construcción, solo evita publicar.
 #  Lo que ahorra los minutos es no tener el repositorio enganchado.)
 #
-# El zip REEMPLAZA todo el proyecto: tiene que llevar SIEMPRE las DIEZ
+# El zip REEMPLAZA todo el proyecto: tiene que llevar SIEMPRE las CINCO
 # funciones, no solo la que cambió. Una que falte se apaga en silencio.
+# Lleva también api/ (sesion.mjs y las dos de luces) e interno/tarifas-core.js:
+# las usan cloudinary-listar, luces-remate y feed-catalogo.
 #
-# La sexta NO vive en este repositorio: es el puente de luces de remateTaller
+# Desde el 30-dic-2026 las comunes (claude-proxy, notify-whatsapp,
+# avisar-claude, despertar, hielo) viven SÓLO en timon-servidor, con sus
+# bancos (servidor/ de datos-taller), y piden una cuenta: acá no vuelven.
+#
+# Una NO vive en este repositorio: es el puente de luces de remateTaller
 # (desde el 1-oct-2026). Su código está en rematetaller/remate y viaja en el
 # zip con las MISMAS rutas que allá, porque el import es relativo:
 #     netlify/functions/luces-remate.mjs
@@ -36,40 +42,19 @@
 # Las funciones no usan librerías externas —solo fetch, que viene con
 # Node 24—, así que no hace falta package.json ni node_modules.
 #
-# ── LAS DIEZ FUNCIONES ────────────────────────────────────────────
-#   claude-proxy        la IA: facturas, boletas de        GEMINI_API_KEY
-#                       Tiempos, inventario de remate
-#                       (v6: `buscar` = búsqueda Google)
-#   notify-whatsapp     avisos por CallMeBot               CALLMEBOT_PHONE,
-#                                                          CALLMEBOT_APIKEY
+# ── LAS CINCO FUNCIONES ───────────────────────────────────────────
 #   ical-cabana         publica NUESTRA ocupación (.ics)   ninguna
 #   feed-catalogo       publica las cabañas (CSV) para el  ninguna (sólo lo público:
 #                       catálogo de Meta / WhatsApp        cabanas y disponibilidad)
 #                       Business (14-dic). Banco: netlify/pruebas/feed-catalogo.mjs
 #   airbnb-ical         lee el .ics de Airbnb              ninguna
 #   cloudinary-listar   lista fotos para el editor         CLOUDINARY_API_KEY,
-#                       visual del sitio                   CLOUDINARY_API_SECRET
+#                       visual del sitio; sólo para el     CLOUDINARY_API_SECRET
+#                       equipo (api/sesion.mjs)
 #   luces-remate        el puente de luces de remate       TUYA_CLIENT_ID,
-#                       (código en rematetaller/remate)    TUYA_CLIENT_SECRET,
-#                                                          TUYA_REGION, TUYA_LUCES,
-#                                                          ORIGENES_PERMITIDOS
-#   avisar-claude       despierta al chat de Claude cuando  CLAUDE_RUTINA_URL,
-#                       alguien del equipo manda una        CLAUDE_RUTINA_TOKEN
-#                       consulta desde un sitio (3-oct),    (CLAUDE_RUTINA_BETA,
-#                       o un invitado del panel un pedido   opcional)
-#                       (6-oct, base «panel»).
-#                       Banco: netlify/pruebas/
-#   despertar           despierta a las Pizarras en el acto FCM_CUENTA (el JSON
-#                       cuando alguien guarda algo (24-oct, de la cuenta de
-#                       general:C1): aviso SIN contenido  servicio de
-#                       por Firebase Cloud Messaging al   avisos-23b6a, con
-#                       tema pizarra-<base>.              sólo el rol de
-#                       Banco: netlify/pruebas/despertar  mandar avisos)
-#   hielo               los servidores de conexión para   TURN_URLS, TURN_USUARIO,
-#                       las llamadas entre Pizarras        TURN_CLAVE (opcionales:
-#                       (24-oct, general:C2): STUN gratis  sin ellas, sólo STUN).
-#                       siempre, TURN sólo con sesión.     El TURN, de cupo fijo
-#                       Banco: netlify/pruebas/hielo       sin tarjeta (§ 13)
+#                       (código en rematetaller/remate;    TUYA_CLIENT_SECRET,
+#                       remate y Timón ya usan el de       TUYA_REGION, TUYA_LUCES,
+#                       timon-servidor: éste queda igual)  ORIGENES_PERMITIDOS
 #
 # notify-recuerdo se retiró en julio de 2026 (estaba muerta: le faltaban las
 # variables y la página pública nunca la llamó). Este zip ya no la lleva.
@@ -79,8 +64,7 @@
   functions = "netlify/functions"
 
 # esbuild empaqueta cada función. El límite de una función en el plan
-# gratuito es de 26 segundos, y claude-proxy lo necesita entero cuando
-# interpreta la foto de una factura con Gemini.
+# gratuito es de 26 segundos.
 [functions]
   node_bundler = "esbuild"
 

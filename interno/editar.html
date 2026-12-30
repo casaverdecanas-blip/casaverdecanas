@@ -1250,7 +1250,7 @@ async function pedirNube(filtro, cursor) {
     if (filtro) q.push('carpetas=' + encodeURIComponent(filtro));
     if (cursor) q.push('cursor=' + encodeURIComponent(cursor));
     if (q.length) url += '?' + q.join('&');
-    const r = await fetch(url);
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: await CV2.tokenDeSesion() }) });
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
     base.fotos = base.fotos.concat(data.fotos || []);

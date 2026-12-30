@@ -4,9 +4,17 @@
 // de una variable PÚBLICA (el nombre de la cuenta); los comprobantes de Dinero nunca viajan;
 // y un fallo dice qué falta en vez de devolver una lista vacía.
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-const require = createRequire(import.meta.url);
-const f = require("../functions/cloudinary-listar.js");
+import crypto from "node:crypto";
+import fs from "node:fs";
+import * as f from "../functions/cloudinary-listar.mjs";
+import { noEsDelEquipo } from "../../api/sesion.mjs";
+const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
+const firmar = (x = {}, clave = privateKey) => { const t = b64({ alg: "RS256", kid: "k1" }) + "." + b64({ aud: "casaverde-20", iss: "https://securetoken.google.com/casaverde-20", sub: "ana", exp: Date.now() / 1000 + 600, firebase: { sign_in_provider: "password" }, ...x });
+  return t + "." + crypto.createSign("RSA-SHA256").update(t).sign(clave).toString("base64url"); };
+const ficha = (activo, ok = true) => async () => ({ ok, json: async () => ({ fields: { activo: { booleanValue: activo } } }) });
+const deps = { certificados: async () => ({ k1: publicKey.export({ type: "spki", format: "pem" }) }), fetch: ficha(true) };
+const EQUIPO = JSON.stringify({ token: firmar() });
 
 let pasadas = 0, fallidas = 0;
 const prueba = async (n, fn) => { try { await fn(); pasadas++; console.log("  ✓ " + n); } catch (e) { fallidas++; console.log("  ✗ " + n + "\n      " + e.message); } };
@@ -28,7 +36,7 @@ await prueba("CLOUDINARY_URL de una sola pieza también sirve", async () => {
 });
 await prueba("sin clave ni secreto: 500 que dice cuál falta (y no pide el nombre de la cuenta)", async () => {
   limpiar();
-  const r = await f.handler({ httpMethod: "GET", queryStringParameters: {} });
+  const r = await f.manejar({ httpMethod: "POST", body: EQUIPO, queryStringParameters: {} }, deps);
   assert.equal(r.statusCode, 500);
   const b = JSON.parse(r.body);
   assert.match(b.error, /CLOUDINARY_API_KEY/); assert.match(b.error, /CLOUDINARY_API_SECRET/);
@@ -45,7 +53,7 @@ await prueba("de punta a punta: arma las URLs y la miniatura, y devuelve el curs
   globalThis.fetch = async (url, op) => { pedido = { url, op }; return { ok: true, json: async () => ({ total_count: 2, next_cursor: "SIG", resources: [
     { public_id: "cabanas/cabana1/a", format: "jpg", resource_type: "image", type: "upload", asset_folder: "cabanas/cabana1", display_name: "a" },
     { public_id: "sitio/b", format: "png", resource_type: "image", type: "upload", folder: "sitio" } ] }) }; };
-  const r = await f.handler({ httpMethod: "GET", queryStringParameters: { carpetas: "cabanas/cabana1" } });
+  const r = await f.manejar({ httpMethod: "POST", body: EQUIPO, queryStringParameters: { carpetas: "cabanas/cabana1" } }, deps);
   assert.equal(r.statusCode, 200);
   assert.ok(pedido.url.includes("/dnwfu8ffn/resources/search"));
   assert.ok(JSON.parse(pedido.op.body).expression.includes('asset_folder="cabanas/cabana1/*"'));
@@ -58,8 +66,28 @@ await prueba("de punta a punta: arma las URLs y la miniatura, y devuelve el curs
 await prueba("si Cloudinary contesta con error, se lo dice a la persona", async () => {
   limpiar(); process.env.CLOUDINARY_API_KEY = "k"; process.env.CLOUDINARY_API_SECRET = "s";
   globalThis.fetch = async () => ({ ok: false, status: 401, json: async () => ({ error: { message: "Invalid credentials" } }) });
-  const r = await f.handler({ httpMethod: "GET", queryStringParameters: {} });
+  const r = await f.manejar({ httpMethod: "POST", body: EQUIPO, queryStringParameters: {} }, deps);
   assert.equal(r.statusCode, 401); assert.match(JSON.parse(r.body).error, /Invalid credentials/);
+});
+
+await prueba("sin cuenta, vencida, anónima, de otro proyecto o mal firmada: 401, y a Cloudinary no se le pregunta nada", async () => {
+  let llamadas = 0; globalThis.fetch = async () => { llamadas++; throw new Error("no"); };
+  const otra = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey;
+  for (const body of [undefined, "{}", "no es json", ...[firmar({ exp: 1 }), firmar({ firebase: { sign_in_provider: "anonymous" } }), firmar({ aud: "otro" }), firmar({}, otra)].map((token) => JSON.stringify({ token }))]) {
+    const r = await f.manejar({ httpMethod: body ? "POST" : "GET", body }, deps); assert.equal(r.statusCode, 401, body); assert.ok(!JSON.parse(r.body).fotos);
+  }
+  assert.equal(llamadas, 0);
+});
+await prueba("ficha apagada o que las reglas no dejan leer: 403", async () => {
+  for (const g of [ficha(false), ficha(true, false)]) assert.equal((await noEsDelEquipo(firmar(), { ...deps, fetch: g })).codigo, 403);
+  assert.equal(await noEsDelEquipo(firmar(), deps), null);
+});
+await prueba("sólo contesta a un navegador desde el sitio, y las dos pantallas mandan la cuenta en el cuerpo", async () => {
+  const de = async (origin) => (await f.manejar({ httpMethod: "OPTIONS", headers: { origin } })).headers["Access-Control-Allow-Origin"];
+  assert.equal(await de("https://casaverdecanas.com.br"), "https://casaverdecanas.com.br"); assert.equal(await de("https://otro.com"), undefined);
+  const lee = (n) => fs.readFileSync(new URL("../../interno/" + n, import.meta.url), "utf8");
+  for (const n of ["editar.html", "fotos.html", "seguimiento.html"]) assert.match(lee(n), /token: await CV2\.tokenDeSesion\(\)/, n);
+  assert.doesNotMatch(lee("seguimiento.html"), /CV2\.NETLIFY/); assert.match(lee("nucleo.js"), /notify-whatsapp[\s\S]{0,700}\{ \.\.\.cuerpo, token \}/);
 });
 
 console.log("\n" + pasadas + " pasan, " + fallidas + " fallan");

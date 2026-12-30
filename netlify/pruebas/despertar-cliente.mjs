@@ -7,7 +7,10 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { envolverEscrituras, queCambio, QUE_DE_COLECCION } from "../../interno/firebase-init.js";
-import { QUE } from "../functions/despertar.mjs";
+// Lo que acepta `despertar` (vive en datos-taller desde el 30-dic-2026). Si está al lado, además se comparan.
+const QUE = ["mensajes", "tareas", "agenda", "alertas", "avisos", "reservas", "pedidos", "plata", "llamadas", "todo"];
+const ALLA = new URL("../../../datos-taller/servidor/netlify/functions/despertar.mjs", import.meta.url);
+if (fs.existsSync(ALLA)) assert.deepEqual((await import(ALLA)).QUE, QUE, "la lista del servidor cambió");
 
 let pasadas = 0, fallidas = 0;
 const prueba = async (n, f) => { try { await f(); pasadas++; console.log("  ✓ " + n); }

@@ -317,7 +317,7 @@ async function revisar() {
   // todo lo demás se hace igual.
   listadoNube = null;
   try {
-    const r = await fetch(CV2.NETLIFY + '/cloudinary-listar');
+    const r = await fetch(CV2.NETLIFY + '/cloudinary-listar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: await CV2.tokenDeSesion() }) });
     const d = await r.json();
     if (r.ok && Array.isArray(d.fotos) && d.fotos.length) listadoNube = d.fotos;
   } catch (e) {

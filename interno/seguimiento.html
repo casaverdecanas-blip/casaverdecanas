@@ -325,9 +325,10 @@ $('pIA').addEventListener('click', async () => {
   const txt = $('pTexto').value.trim(); if (!txt) { CV2.toast('Pegá primero la conversación', 'error'); return; }
   $('pIA').disabled = true; $('pPrev').innerHTML = '<div class="prev">Leyendo la conversación…</div>';
   try {
-    const r = await fetch(CV2.NETLIFY + '/claude-proxy', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'gemini-2.5-flash-lite', max_tokens: 4000, messages: [{ role: 'user', content: [{ type: 'text', text: promptChat(txt, { hoy }) }] }] }) });
+    const r = await fetch(CV2.SERVIDOR + '/claude-proxy', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: await CV2.tokenDeSesion(), model: 'gemini-2.5-flash-lite', max_tokens: 4000, messages: [{ role: 'user', content: [{ type: 'text', text: promptChat(txt, { hoy }) }] }] }) });
     const j = await r.json();
+    if (!r.ok) throw new Error((j.error && j.error.message) || j.error || 'el servidor contestó ' + r.status);
     const ia = leerRespuestaIA((j.content || []).map((x) => x.text || '').join(''), { hoy });
     if (!ia) throw new Error('la IA no devolvió algo usable');
     await vistaPrevia(ia);

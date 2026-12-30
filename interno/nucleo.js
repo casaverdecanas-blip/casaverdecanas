@@ -1133,6 +1133,9 @@ CV2._enviarReporte = async function (cerrar) {
    quedó guardado y la ronda diaria lo trae igual. La usan los otros sitios
    con la misma forma (CasaYourte, remate y Tiempos tienen su copia en su
    núcleo, porque cada uno tiene su propio SDK y su propia sesión). */
+/** La cuenta de quien está usando el panel, para el servidor (30-dic-2026, casaverde:S1): viaja en el cuerpo del pedido, campo `token`. Sin sesión, vacío. */
+CV2.tokenDeSesion = async () => { try { const u = auth && auth.currentUser; return u && !u.isAnonymous ? await u.getIdToken() : ''; } catch (e) { return ''; } };
+
 CV2.avisarClaude = async function (base, reporteId) {
   try {
     const u = auth && auth.currentUser;
@@ -1578,7 +1581,7 @@ CV2.estadoDelPago = estadoDelPago;
 CV2.pagosPorHacer = pagosPorHacer;
 CV2.totalesPorMoneda = totalesPorMoneda;
 
-CV2.VERSION = 'nucleo-avisos-38';   // 29-dic: un mensaje, una sola vez (CV2.avisar) y la pantalla Mensajes · 28-dic: aviso del parrillero, por permiso · 22-dic-2026: menú en siete secciones y seis puertas con pestañas; Disponibilidad al medio
+CV2.VERSION = 'nucleo-avisos-39';   // 30-dic: el servidor sabe quién pide (tokenDeSesion) · 29-dic: un mensaje, una sola vez (CV2.avisar) y la pantalla Mensajes · 28-dic: aviso del parrillero, por permiso · 22-dic-2026: menú en siete secciones y seis puertas con pestañas; Disponibilidad al medio
 
 // El Netlify PROPIO de Casa Verde: lo que es sólo de este sitio (las fotos del
 // editor, los calendarios de Airbnb).
@@ -1695,7 +1698,7 @@ CV2.enviarWhatsApp = function (texto, contacto) {
     cuerpo.phone = String(c.telefono).replace(/[^\d]/g, '');
     cuerpo.apikey = c.apikey;
   }
-  return fetch(CV2.SERVIDOR + '/notify-whatsapp', {
+  return CV2.tokenDeSesion().then((token) => fetch(CV2.SERVIDOR + '/notify-whatsapp', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     // keepalive: el aviso sale SIN await y la persona puede cambiar de página
@@ -1703,8 +1706,8 @@ CV2.enviarWhatsApp = function (texto, contacto) {
     // allá enseguida—. Sin esto el navegador corta el pedido a la mitad y el
     // aviso se pierde sin dejar rastro en ningún lado.
     keepalive: true,
-    body: JSON.stringify(cuerpo)
-  })
+    body: JSON.stringify(token ? { ...cuerpo, token } : cuerpo)
+  }))
     .then((r) => r.json())
     .then(async (d) => {
       // La función de Netlify ya falló por su cuenta (falta una variable, el
