@@ -110,6 +110,7 @@ import { Core } from './actividades-core.js';
 import { detallador } from './detalle-vista.js';
 import { anteriorDe, siguienteDe } from './continuidad-core.js';
 import { tramos, cuandoDe, apura } from './parrillero-core.js';
+import { porTurno, esAjena, meEncargo, encargados, textoEncargados } from './hoy-core.js';
 
 CV2.registrarSW();
 // Se apaga el reloj de guardia de arriba apenas se sabe que el módulo corre.
@@ -176,13 +177,16 @@ function leerVistos(data) {
 // Cada bloque respeta el orden del menú (CV2.NAV) para que la
 // portada y la navegación se lean igual.
 const bloques = [];
+// 30-dic (Mauro): de cada lista, primero lo que tomé yo y al final —más suave, con el nombre— lo que ya tomó otra persona.
+const actDe = (o) => (o && o.act ? acts.find((a) => a.id === o.act) : null);
+const ordenados = (items) => porTurno(items, u.uid, actDe);
 const agregar = (id, titulo, icono, href, items) => {
-  if (items && items.length) bloques.push({ id, titulo, icono, href, items });
+  if (items && items.length) bloques.push({ id, titulo, icono, href, items: ordenados(items) });
 };
 
 // La flechita de las tareas: qué está pasando con cada una, sin salir del Inicio (detalle-vista.js, 23-dic-2026). El Inicio se dibuja una vez: se despliega en el lugar.
 const D = detallador({ actividades: () => acts });
-const fila = (o) => (o.act ? `<div class="nov-ren" data-con-detalle>${filaSola(o)}${D.flecha('a:' + o.act, o.titulo)}</div>` : filaSola(o));
+const fila = (o) => (o.act ? `<div class="nov-ren${esAjena(actDe(o), u.uid) ? ' cv-ajena' : ''}" data-con-detalle>${filaSola({ ...o, detalle: [textoEncargados(actDe(o), u.uid), o.detalle].filter(Boolean).join(' · ') })}${D.flecha('a:' + o.act, o.titulo)}</div>` : filaSola(o));
 const filaSola = (o) => `
   <a class="nov ${o.tono || 'neutro'}" href="${esc(o.href)}">
     <span class="ic"><span class="material-icons">${esc(o.icono)}</span></span>
@@ -196,6 +200,7 @@ const filaSola = (o) => `
 // Ninguna lista se estira sin fin: se corta y se avisa cuántas quedaron.
 function recortar(items, tope, href) {
   if (items.length <= tope) return items;
+  items = ordenados(items);
   return items.slice(0, tope).concat([{
     icono: 'more_horiz', titulo: 'y ' + (items.length - tope) + ' más',
     detalle: 'Abrir la lista completa', tono: 'neutro', href: href
@@ -367,16 +372,16 @@ const porId = Object.fromEntries(acts.map((a) => [a.id, a]));
 const pendientes = vivas.filter((a) => !conHijos.has(a.id) && !(Number(a.recurrenciaDias) > 0)
   && !a.reservaId && !a.faltantesData && !a.esCompra && !a.eliminado
   && !(a.fechaVencimiento && a.fechaVencimiento <= hoy))   // las vencidas ya salen arriba
-  .map((a) => ({ a, mia: (a.competencias ?? []).includes(u.uid), nadie: !(a.competencias ?? []).length }))
+  .map((a) => ({ a, mia: (a.competencias ?? []).includes(u.uid) || meEncargo(a, u.uid), nadie: !(a.competencias ?? []).length && !encargados(a).length, enc: encargados(a).length > 0 }))
   .sort((x, y) => (Number(y.mia) - Number(x.mia)) || (PRIO[x.a.prioridad ?? ''] ?? 2) - (PRIO[y.a.prioridad ?? ''] ?? 2)
     || String(x.a.titulo ?? '').localeCompare(String(y.a.titulo ?? '')));
 agregar('actividades', 'Pendientes del equipo', 'assignment', './actividades.html',
-  recortar(pendientes.map(({ a, mia, nadie }) => {
+  recortar(pendientes.map(({ a, mia, nadie, enc }) => {
     const madre = a.parentId && porId[a.parentId] ? porId[a.parentId].titulo : '';
     return {
       icono: mia ? 'person' : (nadie ? 'person_add' : 'groups'),
       titulo: a.titulo || '(sin título)',
-      detalle: (madre ? madre + ' · ' : '') + (mia ? 'La tenés vos' : nadie ? 'Sin responsable: ¿te encargás?' : 'Con responsable'),
+      detalle: (madre ? madre + ' · ' : '') + (enc ? '' : mia ? 'La tenés vos' : nadie ? 'Sin responsable: ¿te encargás?' : 'Con responsable'),
       tono: mia ? 'ok' : (a.prioridad === 'rojo' ? 'urgente' : 'neutro'), href: aActividad(a), act: a.id
     };
   }), 12, './actividades.html'));
@@ -722,7 +727,7 @@ try {
     c.innerHTML = '<h2><span class="material-icons">today</span>Tareas de hoy <a href="./hoy.html">responder →</a></h2>'
       + '<a class="fila" href="./hoy.html" style="display:block;padding:12px;margin:6px 0;background:#fff;border:1px solid var(--linea);border-radius:var(--radio);text-decoration:none;color:inherit;">'
       + '<b>' + (s.sinResponder.length === 1 ? 'Queda 1 sin responder' : 'Quedan ' + s.sinResponder.length + ' sin responder') + '</b><br><small>'
-      + esc(s.sinResponder.slice(0, 4).map((t) => t.titulo).join(' · ')) + (s.sinResponder.length > 4 ? ' y más' : '') + '</small></a>';
+      + esc(porTurno(s.sinResponder, u.uid).slice(0, 4).map((t) => t.titulo).join(' · ')) + (s.sinResponder.length > 4 ? ' y más' : '') + '</small></a>';
     $('cuerpo').prepend(c);
   }
   if (s.pendientes.length) {

@@ -478,7 +478,7 @@ import { Core } from './actividades-core.js';
 import { datosDe, textoDe } from './detalle-core.js';
 import { detallador, botonEncargarse } from './detalle-vista.js';
 import { tieneAdentro } from './hoy-core.js';
-import { textoEncargados } from './hoy-core.js';
+import { textoEncargados, esAjena } from './hoy-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -913,7 +913,7 @@ function nodoHTML(id) {
   const alTocar = tieneHijos ? "toggleAbierto('" + id + "')" : "abrirDetalle('" + id + "')";
 
   let h = `<div class="cv-nodo" id="nodo-${id}">
-    <div class="cv-nodo-fila${it.hecho ? ' hecha' : ''}" style="background:${col.p};${esRaiz ? `border-left:5px solid ${col.a};` : ''}"
+    <div class="cv-nodo-fila${it.hecho ? ' hecha' : ''}${!it.hecho && esAjena(it, CV2.usuario?.uid) ? ' cv-ajena' : ''}" style="background:${col.p};${esRaiz ? `border-left:5px solid ${col.a};` : ''}"
          onclick="${alTocar}">
       <span class="cv-caret">${tieneHijos ? (ab ? '▾' : '▸') : ''}</span>
       ${star ? '<span class="material-icons estrella" style="font-size:17px;flex:none;">star</span>' : ''}

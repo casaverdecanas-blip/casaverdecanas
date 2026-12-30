@@ -4,7 +4,7 @@
 //  ciclo con reprogramación de recurrentes y HONORARIOS
 //  PROPORCIONALES. Diseño heredado del v5.2 del sistema viejo,
 //  reescrito limpio. Fuente única: /sesiones/ y /honorarios/.
-//  Sello: core-8 (26-dic-2026) — encargarse: cada uno elige de qué se
+//  Sello: core-9 (30-dic-2026) — también se anota a otra persona · core-8 (26-dic-2026) — encargarse: cada uno elige de qué se
 //  ocupa; cualquiera puede igual hacerla o contestarla.
 //  core-7 (26-dic-2026) — crear y cambiarDia: anotar una tarea del
 //  equipo y moverla de día también desde Timón.
@@ -362,8 +362,9 @@ Core.tildar = async (actId, u) => {
 };
 
 // ── De qué se encarga cada uno (core-8, 26-dic-2026) ─────────
-// Cada persona se anota o se borra a SÍ misma, con su nombre; nadie anota a
-// otro. No cambia quién la ve ni quién puede contestarla (hoy-core.js).
+// `u` es la persona que se encarga: uno mismo o alguien del equipo (30-dic,
+// Mauro: «cualquiera puede asumir cualquier tarea y decir que se encarga él y
+// otra persona»). Pueden ser varias. No cambia quién la ve ni quién puede contestarla (hoy-core.js).
 Core.encargarse = async (actId, u, si = true) => {
   const nombre = String(u.nombre || '').trim();
   if (si && !nombre) throw new Error('falta tu nombre en la ficha');

@@ -1,4 +1,4 @@
-// hoy-core.js — «Tareas de hoy»: qué se espera para hoy y qué se contestó. Sello: hoy-core-4 (27-dic-2026): cada aviso dice su día y no se repite. hoy-core-3 (27-dic-2026): por lugar y lo hecho antes de tiempo. hoy-core-2 (26-dic-2026): quién se encarga.
+// hoy-core.js — «Tareas de hoy»: qué se espera para hoy y qué se contestó. Sello: hoy-core-5 (30-dic-2026): lo mío primero y lo que ya tomó otra persona, al final. hoy-core-4 (27-dic-2026): cada aviso dice su día y no se repite. hoy-core-3 (27-dic-2026): por lugar y lo hecho antes de tiempo. hoy-core-2 (26-dic-2026): quién se encarga.
 // Puro: sin Firebase ni DOM (lo usan interno/hoy.html, interno/avisos-app.js, el Inicio y el banco netlify/pruebas/hoy.mjs).
 //
 // Mauro, 23-dic-2026: «Tiene que haber un recordatorio para las tareas que se esperan ser realizadas ese día. Se hace la notificación en
@@ -63,8 +63,20 @@ export function esperadas(actividades, uid) {
 /** ¿Tiene adentro algo sin terminar? Cerrarla sacaría todo eso de la vista. */
 export const tieneAdentro = (id, actividades) => (actividades || []).some((a) => a.parentId === id && !a.hecho && !a.eliminado);
 
-/** Las tareas por lugar, en el orden de la casa: lo que se repite, las limpiezas de reservas y el resto. [{ id, nombre, tareas }] */
-export function porLugar(tareas, actividades) {
+// hoy-core-5 (30-dic-2026, Mauro: «si alguien se encarga, para esa persona aparece con prioridad como pendiente; para el resto se muestra la tarea pero
+// en menor prioridad y un poco desvanecida con la indicación de quién se encarga»). Nada se esconde: cambia el orden y cómo se ve.
+/** ¿Ya la tomó otra persona (y yo no)? Es lo que se dibuja desvanecido. */
+export const esAjena = (it, uid) => turnoDe(it, uid) === 2;
+/** Lo mío, lo libre y lo de otra persona, sin mover nada más. */
+export const porTurno = (l, uid, de = (x) => x) => l.map((x, i) => [turnoDe(de(x), uid), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+
+/** Las tareas por lugar, en el orden de la casa: lo que se repite, las limpiezas de reservas y el resto. [{ id, nombre, tareas }]
+    Con `uid`, primero un grupo con lo que tomó esa persona y al final otro con lo que ya tomaron los demás. */
+export function porLugar(tareas, actividades, uid = '') {
+  if (uid) {
+    const de = (n) => tareas.filter((t) => turnoDe(t, uid) === n), mias = de(0), ajenas = de(2);
+    return [...(mias.length ? [{ id: 'mias', nombre: 'Te encargás vos', tareas: mias }] : []), ...porLugar(de(1), actividades), ...(ajenas.length ? [{ id: 'ajenas', nombre: 'Ya tienen quien se encarga', tareas: ajenas }] : [])];
+  }
   const by = new Map((actividades || []).map((a) => [a.id, a])), g = new Map();
   for (const t of tareas) {
     const deReserva = !!(t.reservaId && t.fase), id = deReserva ? 'reservas' : t.parentId && by.has(t.parentId) ? t.parentId : 'otras';

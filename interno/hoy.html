@@ -84,7 +84,7 @@ function tarjeta(t) {
   const cuando = !t.atraso ? '' : t.atraso === 1 ? 'Falta desde ayer' : 'Falta desde el ' + CV2.fmtFecha(t.dia);
   // La limpieza de entrada pide antes el control del inventario: se termina en Actividades, como siempre.
   const control = Core.esLimpiezaEntrada(t) && !t.controlEntradaHecho, abierta = mas === t.id || eligiendo === t.id, linea = H.enUnaLinea(t), quienes = H.textoEncargados(t, u.uid);
-  return `<article class="tarea" data-id="${esc(t.id)}"><div class="cab"><h3>${esc(t.titulo || 'Sin título')}</h3>${D.flecha('a:' + t.id, t.titulo)}</div>
+  return `<article class="tarea${H.esAjena(t, u.uid) ? ' cv-ajena' : ''}" data-id="${esc(t.id)}"><div class="cab"><h3>${esc(t.titulo || 'Sin título')}</h3>${D.flecha('a:' + t.id, t.titulo)}</div>
     ${linea ? `<p class="de">${esc(linea)}</p>` : ''}
     <p class="de">${[t.hora && 'A las ' + esc(t.hora), cuando && '<span class="tarde">' + esc(cuando) + '</span>', quienes && '<b>' + esc(quienes) + '</b>'].filter(Boolean).join(' · ')}</p>
     ${D.pliegue('a:' + t.id)}
@@ -109,14 +109,16 @@ function pintar() {
   if (!cargado || guardando) return;
   const foco = document.activeElement;
   if (D.escribiendo() || (foco && foco.matches && foco.matches('.tarea input'))) return;   // no se le borra a quien escribe
-  const faltan = H.sinResponder(acts, u.uid, hoy()).sort((a, b) => H.turnoDe(a, u.uid) - H.turnoDe(b, u.uid)), dichas = H.respondidas(acts, u.uid, hoy());
+  const faltan = H.porTurno(H.sinResponder(acts, u.uid, hoy()), u.uid), ajenas = faltan.filter((t) => H.esAjena(t, u.uid)).length, dichas = H.respondidas(acts, u.uid, hoy());
   const grupos = H.porLugar(faltan, acts), antes = H.antesDeTiempo(acts, u.uid, hoy());
   if (lugar && !grupos.some((g) => g.id === lugar)) lugar = '';
+  // «Todo» separa lo mío, lo libre y lo de otra persona; al elegir un lugar se ve ese lugar entero, en ese mismo orden.
+  const vista = lugar ? grupos.filter((g) => g.id === lugar) : H.porLugar(faltan, acts, u.uid);
   $('sub').textContent = faltan.length
-    ? 'Tocá «La hice yo» en cada cosa que hiciste. ' + (faltan.length === 1 ? 'Queda 1.' : 'Quedan ' + faltan.length + '.')
+    ? 'Tocá «La hice yo» en cada cosa que hiciste. ' + (faltan.length === 1 ? 'Queda 1.' : 'Quedan ' + faltan.length + '.') + (ajenas ? (ajenas === 1 ? ' De 1 ya se encarga' : ' De ' + ajenas + ' ya se encarga') + ' otra persona.' : '')
     : 'Todo respondido por hoy.';
   $('lugares').innerHTML = grupos.length < 2 ? '' : [{ id: '', nombre: 'Todo', tareas: faltan }, ...grupos].map((g) => `<button type="button" data-lugar="${esc(g.id)}" aria-pressed="${lugar === g.id}">${esc(g.nombre)} <b>${g.tareas.length}</b></button>`).join('');
-  $('lista').innerHTML = grupos.filter((g) => !lugar || g.id === lugar).map((g) => `<h2 class="lugar">${esc(g.nombre)}</h2>${g.tareas.map(tarjeta).join('')}`).join('')
+  $('lista').innerHTML = vista.map((g) => `<h2 class="lugar">${esc(g.nombre)}</h2>${g.tareas.map(tarjeta).join('')}`).join('')
     || '<div class="vacio"><span class="material-icons">task_alt</span><br>No falta ninguna respuesta.</div>';
   $('antes').hidden = !antes.length;
   $('antesLista').innerHTML = antes.map((t) => `<div class="tarea antes" data-id="${esc(t.id)}"><div><b>${esc(t.titulo)}</b><small>${esc([rutaDe(t).split(' › ').pop(), 'tocaba el ' + CV2.fmtFecha(t.dia)].filter(Boolean).join(' · '))}</small></div><button type="button" class="btn" data-r="yo">La hice yo</button></div>`).join('');

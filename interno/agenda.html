@@ -231,7 +231,7 @@ import { db, doc, getDoc, setDoc, deleteField, serverTimestamp, onSnapshot } fro
 import { Core } from './actividades-core.js';
 import { CV2 } from './nucleo.js';
 import { detallador } from './detalle-vista.js';
-import { textoEncargados, meEncargo } from './hoy-core.js';
+import { textoEncargados, meEncargo, esAjena } from './hoy-core.js';
 
 CV2.registrarSW();
 const u = await CV2.verificarAuth();
@@ -443,7 +443,7 @@ function pastillaHTML(it, dia, tr) {
   const total = largo ? dias(tr.desde, tr.hasta) + 1 : 0;
   const abierto = editando === it.id;
 
-  return '<div class="pas' + '" data-pas="' + esc(it.id) + '" data-dia="' + esc(dia) + '">'
+  return '<div class="pas' + (!it.hecho && esAjena(it, CV2.usuario?.uid) ? ' cv-ajena' : '') + '" data-pas="' + esc(it.id) + '" data-dia="' + esc(dia) + '">'
     + '<div class="pas-fila">'
     + '<span class="pas-agarre" data-agarre="' + esc(it.id) + '" title="Arrastrar">'
     + '<span class="material-icons">drag_indicator</span></span>'

@@ -1,4 +1,4 @@
-// detalle-vista.js — La flechita que despliega el detalle AHÍ MISMO, debajo del renglón. Sello: detalle-vista-3 (26-dic-2026): «Me encargo yo» en toda actividad.
+// detalle-vista.js — La flechita que despliega el detalle AHÍ MISMO, debajo del renglón. Sello: detalle-vista-4 (30-dic-2026): también se dice que se encarga otra persona, o varias. detalle-vista-3 (26-dic-2026): «Me encargo yo» en toda actividad.
 // Es la misma en todas las listas de Casa Verde (y la misma idea que en Timón, PROTOCOLO-INTERFAZ § 16): una abierta por vez, adentro lo que se
 // sabe del ítem (detalle-core.js) y el lugar para escribir lo que falte. Una lista la usa así:
 //   const D = detallador({ actividades: () => acts, … });   D.flecha(clave, titulo)   D.pliegue(clave)   D.enganchar(contenedor, repintar)
@@ -7,7 +7,7 @@
 //   texto + guardar: lo escrito y quién lo guarda (sin `guardar` sólo se lee; `tope`: el largo que admite su regla) · datos: [{ k, v }] de detalle-core.js · html, acciones, enlace: ya escapados.
 // La fila lleva `data-con-detalle` y `D.pliegue(clave)` al final. Una tarjeta que ya se abría al tocarla usa sólo `flechaSola`.
 
-import { db, doc, getDoc } from './firebase-init.js';
+import { db, doc, getDoc, getDocs, collection } from './firebase-init.js';
 import { CV2 } from './nucleo.js';
 import { Core } from './actividades-core.js';
 import { meEncargo } from './hoy-core.js';
@@ -22,14 +22,29 @@ const rotuloDe = (abierta, titulo) => ' aria-expanded="' + !!abierta + '" aria-l
 /** La misma flechita para una tarjeta que ya se despliega al tocarla: el toque lo atiende la tarjeta. */
 export const flechaSola = (abierta, titulo) => '<button type="button" class="cv-flecha"' + rotuloDe(abierta, titulo) + '>' + flechaIco + '</button>';
 
-/** «Me encargo yo» / «Ya no me encargo»: cada uno se anota a sí mismo; hacerla o contestarla sigue abierto a todos. Lo atiende este módulo en
- *  cualquier pantalla que lo dibuje (un solo escucha para la página). */
-export const botonEncargarse = (it) => (!it || it.hecho || it.eliminado || it.alcance === 'personal' || !CV2.usuario ? '' : '<button type="button" class="btn" data-encargarse="' + esc(it.id) + '" data-si="' + (meEncargo(it, CV2.usuario.uid) ? '' : '1') + '">' + (meEncargo(it, CV2.usuario.uid) ? 'Ya no me encargo' : 'Me encargo yo') + '</button>');
+/** Quién se encarga: «Me encargo yo» de un toque y «¿Quién más?» para anotar (o sacar) a cualquiera del equipo; pueden ser varios. Es un aviso:
+ *  hacerla o contestarla sigue abierto a todos. Lo atiende este módulo en cualquier pantalla que lo dibuje (un solo escucha para la página). */
+let equipoEnc = null, eligiendoEnc = '';
+const chipsEnc = (it) => '<div class="cv-encargo" role="group" aria-label="Quién se encarga"><span>¿Quién se encarga? Podés marcar a más de uno.</span>' + (equipoEnc || []).map((x) => '<button type="button" data-encarga-a="' + esc(it.id) + '" data-uid="' + esc(x.uid) + '" aria-pressed="' + meEncargo(it, x.uid) + '">' + esc(x.uid === CV2.usuario.uid ? 'Yo' : x.nombre) + '</button>').join('') + '</div>';
+export const botonEncargarse = (it) => { if (!it || it.hecho || it.eliminado || it.alcance === 'personal' || !CV2.usuario) return '';
+  const mia = meEncargo(it, CV2.usuario.uid), abre = eligiendoEnc === it.id && !!equipoEnc;
+  return '<button type="button" class="btn" data-encargarse="' + esc(it.id) + '" data-si="' + (mia ? '' : '1') + '">' + (mia ? 'Ya no me encargo' : 'Me encargo yo') + '</button><button type="button" class="btn" data-encargo-elegir="' + esc(it.id) + '" aria-expanded="' + abre + '">Se encarga otra persona</button>' + (abre ? chipsEnc(it) : ''); };
+/** La pantalla que no escucha la base se entera igual: cada `detallador` lo anota en su lista y redibuja. */
+const avisarEnc = (id, persona, si) => document.dispatchEvent(new CustomEvent('cv-encargo', { detail: { id, persona, si } }));
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest?.('[data-encargarse]'); if (!b) return;
+  const b = e.target.closest?.('[data-encargarse],[data-encargo-elegir],[data-encarga-a]'); if (!b) return;
   e.preventDefault(); e.stopPropagation(); b.disabled = true;
-  try { await Core.encargarse(b.dataset.encargarse, CV2.usuario, !!b.dataset.si); CV2.toast(b.dataset.si ? 'Te encargás vos. El equipo lo ve.' : 'Quedó libre.', 'success'); }
-  catch (x) { CV2.toast('No se pudo guardar: ' + (x.message || x), 'error'); }
+  const d = b.dataset, yo = CV2.usuario;
+  try {
+    if (d.encargoElegir) {
+      equipoEnc = equipoEnc || (await getDocs(collection(db, 'usuarios'))).docs.map((x) => ({ ...x.data(), uid: x.id })).filter((x) => x.activo !== false && x.nombre).sort((x, y) => (y.uid === yo.uid) - (x.uid === yo.uid) || x.nombre.localeCompare(y.nombre));
+      eligiendoEnc = eligiendoEnc === d.encargoElegir ? '' : d.encargoElegir; avisarEnc(d.encargoElegir);
+    } else {
+      const id = d.encargarse || d.encargaA, si = d.encargaA ? b.getAttribute('aria-pressed') !== 'true' : !!d.si, p = d.encargaA ? equipoEnc.find((x) => x.uid === d.uid) : yo, mio = p.uid === yo.uid;
+      await Core.encargarse(id, p, si); avisarEnc(id, p, si);
+      CV2.toast(si ? (mio ? 'Te encargás vos. El equipo lo ve.' : 'Se encarga ' + p.nombre + '. El equipo lo ve.') : mio ? 'Ya no te encargás.' : p.nombre + ' ya no se encarga.', 'success');
+    }
+  } catch (x) { CV2.toast('No se pudo guardar: ' + (x.message || x), 'error'); }
   b.disabled = false;
 }, true);
 
@@ -124,5 +139,10 @@ export function detallador({ actividades = () => [], reservas: listaReservas = (
     });
     cont.addEventListener('input', (e) => { if (e.target.matches('[data-pliegue-texto]')) borrador[e.target.closest('.cv-pliegue').dataset.pliegue] = e.target.value; });
   }
+  document.addEventListener('cv-encargo', ({ detail: { id, persona, si } }) => {
+    const it = actividades().find((x) => x.id === id);
+    if (it && persona) { it.seEncarga = { ...(it.seEncarga || {}) }; if (si) it.seEncarga[persona.uid] = persona.nombre; else delete it.seEncarga[persona.uid]; }
+    if (repintarLista) repintarLista(); else refrescar();
+  });
   return { flecha, pliegue, enganchar, escribiendo, espera, refrescar };
 }

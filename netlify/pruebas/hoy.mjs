@@ -2,7 +2,7 @@
 // Lo que importa (23-dic-2026): cada tarea esperada para hoy queda a la vista hasta que ALGUIEN contesta, y el teléfono avisa sólo los días con algo.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { textoEncargados, turnoDe, diaEsperado, vivas, sinResponder, respondidas, textoRespuesta, puedeEsperar, agendaDelDia, sumar, porLugar, antesDeTiempo, tieneAdentro, enUnaLinea } from "../../interno/hoy-core.js";
+import { esAjena, porTurno, textoEncargados, turnoDe, diaEsperado, vivas, sinResponder, respondidas, textoRespuesta, puedeEsperar, agendaDelDia, sumar, porLugar, antesDeTiempo, tieneAdentro, enUnaLinea } from "../../interno/hoy-core.js";
 const leer = (r) => fs.readFileSync(new URL("../../interno/" + r, import.meta.url), "utf8");
 let pasadas = 0, fallidas = 0;
 const prueba = (n, f) => { try { f(); pasadas++; console.log("  ✓ " + n); } catch (e) { fallidas++; console.log("  ✗ " + n + "\n      " + e.message); } };
@@ -110,6 +110,13 @@ prueba("quién se encarga: se dice con nombres, y primero va lo mío, después l
   const una = [{ id: "a", titulo: "Pasto", fechaVencimiento: HOY, seEncarga: { beto: "Beto" } }];
   assert.deepEqual(agendaDelDia(una, "ana", HOY).map((x) => x.h), [18]); assert.deepEqual(agendaDelDia(una, "beto", HOY).map((x) => x.h), [9, 18]);
   assert.equal(sinResponder(una, "ana", HOY).length, 1);   // tomada por otra persona, sigue a la vista y se puede contestar
+});
+prueba("hoy-core-5: lo que tomé yo va primero, lo de otra persona al final y nada se esconde; sin uid, como siempre", () => {
+  const acts = [{ id: "pat", titulo: "Patio" }, { id: "a", titulo: "Barrer", parentId: "pat", seEncarga: { beto: "Beto" } }, { id: "b", titulo: "Regar", parentId: "pat" }, { id: "c", titulo: "Podar", parentId: "pat", seEncarga: { ana: "Ana", beto: "Beto" } }], l = acts.slice(1);
+  assert.deepEqual(porLugar(l, acts, "ana").map((g) => [g.id, g.tareas.map((t) => t.id).join()]), [["mias", "c"], ["pat", "b"], ["ajenas", "a"]]);
+  assert.deepEqual(porLugar(l, acts, "caro").map((g) => g.id), ["pat", "ajenas"]); assert.deepEqual(porLugar(l, acts).map((g) => g.tareas.length), [3]);
+  assert.deepEqual(porTurno(l, "ana").map((t) => t.id), ["c", "b", "a"]); assert.deepEqual([esAjena(l[0], "ana"), esAjena(l[2], "ana"), esAjena(l[0], "beto")], [true, false, false]);
+  for (const n of ["hoy", "index", "actividades", "agenda"]) assert.match(fs.readFileSync(new URL("../../interno/" + n + ".html", import.meta.url), "utf8"), /cv-ajena/, n);
 });
 await pruebaA("motor: cada uno se anota y se borra; otro la puede hacer igual, y la que se repite vuelve libre", async () => {
   const BETO = { uid: "beto", nombre: "Beto" };
